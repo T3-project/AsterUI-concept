@@ -8957,6 +8957,135 @@ select {
 .shell-concept .shell-sample-header>div:first-child {min-width:0;}
 .shell-concept .shell-sample-body {min-width:0;}
 .shell-concept .shell-tool-inspector {max-width:45%;min-width:0;overflow-x:hidden;}
+
+
+/* Stable tab geometry: selection must never expand a tab or reflow its neighbors.
+   Use one width per tab family, independent of label length and active state.
+   Preserve the close slot and identical text metrics even when inactive. */
+.shell-concept {
+  --session-tab-width: 200px;
+  --workbench-tab-width: 116px;
+  --file-tab-width: 192px;
+  --dock-tab-width: 90px;
+  --tab-close-slot: 22px;
+}
+
+.shell-concept.density-compact {
+  --session-tab-width: 180px;
+  --workbench-tab-width: 108px;
+  --file-tab-width: 176px;
+  --dock-tab-width: 82px;
+}
+
+.shell-concept .shell-session-bar .session-tabs > .session-tab {
+  --stable-tab-width: var(--session-tab-width);
+}
+
+.shell-concept .shell-tool-tabs > .workbench-tab {
+  --stable-tab-width: var(--workbench-tab-width);
+}
+
+.shell-concept .file-tabbar .file-tabs > .file-tab {
+  --stable-tab-width: var(--file-tab-width);
+}
+
+.shell-concept .terminal-header .terminal-tabs > button {
+  --stable-tab-width: var(--dock-tab-width);
+}
+
+.shell-concept :is(.shell-session-bar .session-tabs > .session-tab,
+                   .shell-tool-tabs > .workbench-tab,
+                   .file-tabbar .file-tabs > .file-tab,
+                   .terminal-header .terminal-tabs > button) {
+  box-sizing: border-box;
+  flex: 0 0 var(--stable-tab-width);
+  width: var(--stable-tab-width);
+  min-width: var(--stable-tab-width);
+  max-width: var(--stable-tab-width);
+  overflow: hidden;
+}
+
+/* Overrides the legacy two-session shrink and active-tab expansion rules. */
+.shell-concept .shell-session-bar .session-tabs:has(> .session-tab:nth-child(2):last-child) > .session-tab {
+  flex: 0 0 var(--session-tab-width);
+  min-width: var(--session-tab-width);
+  max-width: var(--session-tab-width);
+}
+
+.shell-concept :is(.shell-session-bar .session-tabs > .session-tab,
+                   .shell-tool-tabs > .workbench-tab,
+                   .file-tabbar .file-tabs > .file-tab) > button[role="tab"] {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  max-width: none;
+  padding: 0 4px 0 8px;
+  gap: 6px;
+  overflow: hidden;
+  font-weight: 500;
+}
+
+.shell-concept :is(.shell-session-bar .session-tabs > .session-tab,
+                   .shell-tool-tabs > .workbench-tab,
+                   .file-tabbar .file-tabs > .file-tab).active > button[role="tab"] {
+  max-width: none;
+  padding: 0 4px 0 8px;
+  font-weight: 500;
+}
+
+.shell-concept :is(.session-tab, .workbench-tab, .file-tab) > button[role="tab"] > :is(svg, .icon, .file-icon, .shell-session-dot) {
+  flex: 0 0 auto;
+}
+
+.shell-concept :is(.session-tab, .workbench-tab, .file-tab) > button[role="tab"] > span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-concept :is(.session-tab, .workbench-tab, .file-tab) > .tab-close {
+  box-sizing: border-box;
+  flex: 0 0 19px;
+  width: 19px;
+  min-width: 19px;
+  max-width: 19px;
+  margin: 0 3px 0 0;
+}
+
+.shell-concept .session-tab > .shell-close-spacer,
+.shell-concept .session-tab.draft-tab::after {
+  content: '';
+  display: block;
+  flex: 0 0 var(--tab-close-slot);
+  width: var(--tab-close-slot);
+  pointer-events: none;
+}
+
+.shell-concept .terminal-header .terminal-tabs > button,
+.shell-concept .terminal-header .terminal-tabs > button.active {
+  justify-content: center;
+  font-weight: 500;
+  white-space: nowrap;
+  padding-inline: 4px;
+}
+
+/* Keyboard focus is still visible without changing border width or tab size.
+   Small panels overflow horizontally instead of resizing individual tabs. */
+@media (max-width: 900px) {
+  .shell-concept {
+    --session-tab-width: 180px;
+    --file-tab-width: 176px;
+    --workbench-tab-width: 108px;
+  }
+  .shell-concept.density-compact {
+    --session-tab-width: 160px;
+    --file-tab-width: 160px;
+    --workbench-tab-width: 100px;
+  }
+}
 </style>
   </head>
   <body>
