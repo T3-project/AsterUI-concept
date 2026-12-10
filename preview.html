@@ -192,6 +192,85 @@
 .material-glass.density-compact .sidebar-island{box-shadow:none}
 @media(max-height:760px){.navigation-island .quick-link{height:26px}.navigation-island .new-session{height:29px}.navigation-island .side-title{height:23px}.sidebar .status-island,.sidebar .account-island{padding:2px 4px}}
 @media(max-height:570px){.sidebar .navigation-island{flex:0 1 auto;min-height:110px;overflow:auto}.sidebar .projects-island{min-height:75px}.sidebar .account-island .account small{display:none}}
+
+/* v0.3.3 - A clear, consistent hierarchy for open sessions, tools and files. */
+.app{
+  --tab-idle:color-mix(in srgb,var(--surface2) 48%,transparent);
+  --tab-hover:color-mix(in srgb,var(--surface2) 82%,transparent);
+  --tab-selected:var(--panel);
+  --tab-edge:color-mix(in srgb,var(--border-strong) 78%,transparent);
+  --tab-selected-edge:color-mix(in srgb,var(--accent-line) 65%,var(--border-strong));
+  --tab-shadow:0 1px 3px #1822340e;
+}
+.theme-dark{--tab-selected:color-mix(in srgb,var(--surface2) 86%,var(--panel));--tab-shadow:0 1px 3px #0004}
+.material-glass{--tab-selected:var(--glass-selected);--tab-idle:color-mix(in srgb,var(--surface2) 40%,transparent)}
+.session-tabbar{height:40px;display:flex;align-items:stretch;gap:4px;padding:0 5px;background:var(--surface);border-bottom:1px solid var(--border);border-radius:var(--card-radius) var(--card-radius) 0 0;flex:none;min-width:0;position:relative;z-index:5}
+.material-glass .session-tabbar{background:var(--glass-chrome)}
+.session-tabs,.workbench-tabs,.file-tabs{display:flex;min-width:0;gap:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-behavior:auto}
+.session-tabs::-webkit-scrollbar,.workbench-tabs::-webkit-scrollbar,.file-tabs::-webkit-scrollbar{display:none}
+.session-tabs,.workbench-tabs{flex:1 1 auto;align-items:stretch;padding:5px 0 0;margin-bottom:-1px}
+.session-tab-actions{flex:none;display:flex;align-items:center;gap:1px}
+.session-tab-actions .btn{padding:0;width:24px;height:26px}
+.session-tab-actions .dropdown{right:0;left:auto;width:min(320px,calc(100vw - 30px));max-height:50vh;overflow:auto}
+.session-tab-actions .menu-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.session-tab,.workbench-tab,.file-tab{display:flex;align-items:center;position:relative;flex:0 0 auto;min-width:0;white-space:nowrap;color:var(--muted);background:var(--tab-idle);border:1px solid transparent;border-radius:7px 7px 0 0;box-shadow:none}
+.session-tab{height:35px;max-width:185px}
+.session-tab>button:first-child,.workbench-tab>button:first-child,.file-tab>button:first-child{display:flex;align-items:center;min-width:0;gap:6px;padding:0 8px;height:100%;font-size:12px;font-weight:500;text-align:left;color:inherit}
+.session-tab>button:first-child{flex:1;padding-right:2px;min-width:0;max-width:158px}
+.session-tab>button:first-child>span:not(.status-dot),.file-tab>button:first-child>span:not(.file-icon){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.session-tab .status-dot.running{box-shadow:none}
+.session-tab .status-dot{width:7px;height:7px}
+.session-tab.pinned{max-width:160px}
+.session-tab.pinned>button:first-child,.session-tab.draft-tab>button:first-child{padding-right:9px}
+.session-tab .tab-close,.workbench-tab .tab-close,.file-tab .tab-close{display:grid;place-items:center;flex:0 0 19px;width:19px;height:22px;margin:0 3px 0 1px;padding:0;opacity:0;pointer-events:none;color:var(--muted)}
+.session-tab.active .tab-close,.workbench-tab.active .tab-close,.file-tab.active .tab-close,.session-tab:hover .tab-close,.workbench-tab:hover .tab-close,.file-tab:hover .tab-close,.session-tab:focus-within .tab-close,.workbench-tab:focus-within .tab-close,.file-tab:focus-within .tab-close{opacity:1;pointer-events:auto}
+.session-tab:hover:not(.active),.workbench-tab:hover:not(.active),.file-tab:hover:not(.active){background:var(--tab-hover);color:var(--text);border-color:var(--border)}
+.session-tab.active,.workbench-tab.active,.file-tab.active,.material-glass .session-tab.active,.material-glass .workbench-tab.active,.material-glass .file-tab.active{background:var(--tab-selected);border:1px solid var(--tab-selected-edge);border-bottom-color:transparent;color:var(--text);box-shadow:var(--tab-shadow);z-index:1}
+.session-tab.active:before,.workbench-tab.active:before,.file-tab.active:before{content:'';display:block;position:absolute;top:0;left:7px;right:7px;height:2px;background:var(--accent);border-radius:2px;pointer-events:none}
+.session-tab.active>button:first-child,.workbench-tab.active>button:first-child,.file-tab.active>button:first-child{font-weight:650}
+.workbench-top{height:42px;gap:3px;padding:0 5px}
+.workbench-tab{height:37px}
+.workbench-tab>button:first-child,.workbench-tab.active>button:first-child{padding:0 4px 0 7px}
+.workbench-tab>button:first-child .icon,.workbench-tab.active>button:first-child .icon{display:block;width:14px;height:14px}
+.workbench-tab .tab-close .icon{display:block;width:12px;height:12px}
+.workbench-tab.active .tab-badge{background:var(--accent-bg);color:var(--accent)}
+.file-tabs{height:37px;align-items:stretch;padding:5px 5px 0}
+.file-tab{height:32px;max-width:240px}
+.file-tab>button:first-child{max-width:211px;padding-right:2px}
+.file-tabs>.btn{align-self:center}
+/* Pill tabs retain the same selection contrast without the connected seam. */
+.tabs-pill .session-tabs,.tabs-pill .workbench-tabs,.tabs-pill .file-tabs{padding-top:4px;padding-bottom:4px;margin-bottom:0;align-items:center}
+.tabs-pill .session-tab,.tabs-pill .workbench-tab,.tabs-pill .file-tab{height:29px;border:1px solid transparent;border-radius:6px;margin-bottom:0}
+.tabs-pill .session-tab.active,.tabs-pill .workbench-tab.active,.tabs-pill .file-tab.active,.material-glass.tabs-pill .session-tab.active,.material-glass.tabs-pill .workbench-tab.active,.material-glass.tabs-pill .file-tab.active{border-color:var(--tab-selected-edge);background:var(--tab-selected);box-shadow:var(--tab-shadow)}
+.tabs-pill .session-tab.active:before,.tabs-pill .workbench-tab.active:before,.tabs-pill .file-tab.active:before{top:4px;bottom:4px;left:0;right:auto;width:2px;height:auto}
+/* Session name is in the selected tab, leaving only lightweight context below. */
+.chat-pane .session-context-header{border-radius:0;min-height:34px;padding:3px 7px;gap:6px;border-bottom:1px solid var(--border);flex:none}
+.session-context-path{display:flex;align-items:center;gap:5px;min-width:0;color:var(--muted);font-size:11px;overflow:hidden;white-space:nowrap}
+.session-context-path .context-project{font-weight:550;color:var(--text);flex-shrink:0;max-width:90px;overflow:hidden;text-overflow:ellipsis}
+.session-context-path .branch-name{min-width:0;max-width:145px;overflow:hidden;text-overflow:ellipsis}
+.session-context-status{flex:none}
+.session-context-status .status-label{font-size:10px;gap:4px}
+.session-context-header .agent-chip{flex:none;gap:4px;padding:3px 4px;border-radius:4px}
+.session-context-header .agent-chip:hover{background:var(--tab-hover)}
+.session-context-header .chat-header-actions{flex:none;gap:0}
+.session-context-header .chat-header-actions .btn{height:24px;width:23px}
+.session-context-header .spacer{min-width:0}
+.home-view .home-top{padding-top:6px;padding-bottom:4px}
+@media(max-width:1450px){.session-context-status .status-label{font-size:0;gap:0}.session-context-path .branch-name{max-width:90px}.workbench-tab>button:first-child{font-size:11.5px}.session-tab{max-width:158px}.session-tab>button:first-child{max-width:132px}}
+@media(max-width:1250px){.session-context-path .branch-name{max-width:65px}.session-context-path .context-project{max-width:68px}.workbench-tab>button:first-child{font-size:11px}.session-tab{max-width:147px}.session-tab>button:first-child{max-width:121px}.session-tab-actions .btn{width:22px}}
+.density-compact .session-tabbar{height:35px;border-radius:0}
+.density-compact .workbench-top{height:37px}
+.density-compact .file-tabs{height:33px}
+.density-compact:not(.tabs-pill) .session-tab,.density-compact:not(.tabs-pill) .workbench-tab{height:30px}
+.density-compact:not(.tabs-pill) .file-tab{height:28px}
+.density-compact .session-context-header{min-height:30px}
+/* Give the focused conversation a little more room without hiding the tab controls. */
+.session-tab.active:not(.draft-tab){max-width:225px}
+.session-tab.active:not(.draft-tab)>button:first-child{max-width:199px}
+@media(max-width:1450px){.session-tab.active:not(.draft-tab){max-width:205px}.session-tab.active:not(.draft-tab)>button:first-child{max-width:179px}}
+@media(max-width:1250px){.session-tab.active:not(.draft-tab){max-width:173px}.session-tab.active:not(.draft-tab)>button:first-child{max-width:147px}}
+/* Two conversations fit the available strip; larger sets use horizontal scrolling. */
+.session-tabs:has(>.session-tab:nth-child(2):last-child)>.session-tab{flex-shrink:1;min-width:92px}
 </style></head><body><div id="root"></div><script>/*
  React v16.0.0
  react.production.min.js
@@ -478,7 +557,7 @@ const { Component } = React;
 const Fragment = React.Fragment || function FragmentFallback(props) { return props.children || null; };
 const glyphs = {
     'aster': 'M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4Z M12 7v10 M7 12h10',
-    'plus': 'M12 5v14 M5 12h14', 'minus': 'M5 12h14', 'x': 'M6 6l12 12M18 6 6 18', 'check': 'm5 12 4 4L19 6',
+    'pin': 'M16 3 21 8l-4 2-3 6-2-2-7 7m7-7-2-2 6-3 2-4z', 'plus': 'M12 5v14 M5 12h14', 'minus': 'M5 12h14', 'x': 'M6 6l12 12M18 6 6 18', 'check': 'm5 12 4 4L19 6',
     'search': 'M21 21l-5-5 M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z', 'chevron-down': 'm6 9 6 6 6-6', 'chevron-right': 'm9 18 6-6-6-6', 'chevron-left': 'm15 18-6-6 6-6', 'arrow-up': 'M12 19V5m-6 6 6-6 6 6', 'arrow-right': 'M4 12h16m-6-6 6 6-6 6', 'arrow-left': 'M20 12H4m6-6-6 6 6 6', 'refresh': 'M20 11a8 8 0 1 0-2 6 M20 4v7h-7',
     'sidebar': 'M3 4h18v16H3z M9 4v16', 'panel-right': 'M3 4h18v16H3z M15 4v16', 'panel-bottom': 'M3 4h18v16H3z M3 15h18', 'maximize': 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6', 'square': 'M5 5h14v14H5z', 'layout': 'M3 4h18v16H3z M3 9h18M10 9v11', 'home': 'm3 10 9-7 9 7v10h-6v-7H9v7H3z',
     'chat': 'M20 11a8 8 0 0 1-8 8H5l-2 2v-7a8 8 0 1 1 17-3z', 'messages': 'M4 4h13v11H8l-4 4z M19 8h2v12h-8', 'folder': 'M3 6h7l2 2h9v12H3z', 'folder-open': 'M3 20V5h7l2 2h8v4 M3 20l4-9h15l-4 9z', 'file': 'M5 3h9l5 5v13H5z M14 3v6h5', 'file-text': 'M5 3h9l5 5v13H5z M14 3v6h5M8 13h8M8 17h8', 'code': 'm8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18', 'terminal': 'M3 4h18v16H3z M7 8l4 4-4 4m7 0h4', 'globe': 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M2 12h20 M12 2c5 5 5 15 0 20M12 2c-5 5-5 15 0 20', 'git-branch': 'M6 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M6 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M18 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M6 7v10m12-10c0 7-12 4-12 10', 'git-pull-request': 'M6 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M6 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M18 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M6 7v10m12 0V9a4 4 0 0 0-4-4h-2m3-3-3 3 3 3', 'git-diff': 'M6 4v16M3 7h6M6 4l-3 3m3-3 3 3M18 4v16M15 17h6m-3 3-3-3m3 3 3-3',
@@ -543,14 +622,30 @@ class App extends Component {
         this.project = () => this.state.projects.find(p => p.id === this.state.project) || this.state.projects[0];
         this.session = () => this.state.sessions.find(s => s.id === this.state.session);
         this.currentFiles = () => this.state.files.filter(f => this.state.project === 'nex' ? !['StudentDashboard.tsx', 'lib.rs'].includes(f.name) : this.state.project === 'estudy' ? ['StudentDashboard.tsx', 'README.md'].includes(f.name) : this.state.project === 'pleiades' ? ['lib.rs', 'README.md'].includes(f.name) : false);
-        this.selectSession = (id) => { const s = this.state.sessions.find(x => x.id === id); if (!s)
-            return; let file = s.project === 'estudy' ? 'StudentDashboard.tsx' : s.project === 'pleiades' ? 'lib.rs' : s.project === 'nex' ? 'CheckoutService.cs' : null; this.setState({ session: id, project: s.project, view: 'workspace', nav: 'sessions', file, fileTabs: s.project === 'nex' ? ['CheckoutService.cs', 'CheckoutValidator.cs'] : file ? [file] : [], tab: s.project === 'nex' ? 'review' : 'editor', explorerTab: 'files', workbench: true, tabs: this.state.tabs.includes(s.project === 'nex' ? 'review' : 'editor') ? this.state.tabs : [...this.state.tabs, s.project === 'nex' ? 'review' : 'editor'], menu: null, sessionMenu: null, editMode: false, expanded: { ...this.state.expanded, [s.project]: true } }); };
-        this.selectProject = (id) => { const first = this.state.sessions.find(s => s.project === id); if (first) {
+        this.captureSessionView = (s) => ({ file: s.file, fileTabs: s.fileTabs, tab: s.tab, tabs: s.tabs, workbench: s.workbench, terminal: s.terminal, layout: s.layout, explorerTab: s.explorerTab, termTab: s.termTab, termHeight: s.termHeight, chatWidth: s.chatWidth, prompt: s.prompt, context: s.context, chatSearch: s.chatSearch, sessionSearch: s.sessionSearch, editMode: s.editMode });
+        this.defaultSessionView = (project) => { const file = project === 'estudy' ? 'StudentDashboard.tsx' : project === 'pleiades' ? 'lib.rs' : project === 'nex' ? 'CheckoutService.cs' : null; return { file, fileTabs: project === 'nex' ? ['CheckoutService.cs', 'CheckoutValidator.cs'] : file ? [file] : [], tab: project === 'nex' ? 'review' : 'editor', tabs: tabDefs.map(x => x[0]), workbench: true, terminal: false, layout: 'split', explorerTab: 'files', termTab: 'terminal', termHeight: 230, chatWidth: 46, prompt: '', context: [], chatSearch: false, sessionSearch: '', editMode: false }; };
+        this.selectSession = (id) => this.setState(s => { const next = s.sessions.find(x => x.id === id); if (!next)
+            return null; const views = s.session && s.session !== id ? { ...s.sessionViews, [s.session]: this.captureSessionView(s) } : s.sessionViews; const current = s.session === id ? this.captureSessionView(s) : views[id] || this.defaultSessionView(next.project); return { ...current, session: id, project: next.project, view: 'workspace', nav: 'sessions', sessionViews: views, sessionTabs: s.sessionTabs.includes(id) ? s.sessionTabs : [...s.sessionTabs, id], lastSessionByProject: { ...s.lastSessionByProject, [next.project]: id }, menu: null, sessionMenu: null, expanded: { ...s.expanded, [next.project]: true } }; });
+        this.projectSessionTabs = (s = this.state) => { const available = s.sessionTabs.map(id => s.sessions.find(x => x.id === id && x.project === s.project)).filter(Boolean); return [...available.filter(x => s.pinnedSessions.includes(x.id)), ...available.filter(x => !s.pinnedSessions.includes(x.id))]; };
+        this.closeSessionTab = (id) => { if (this.state.pinnedSessions.includes(id))
+            return; const visible = this.projectSessionTabs(), index = visible.findIndex(x => x.id === id), fallback = visible[index + 1] || visible[index - 1]; this.setState(s => ({ sessionTabs: s.sessionTabs.filter(x => x !== id), menu: null }), () => { if (this.state.session === id) {
+            if (fallback)
+                this.selectSession(fallback.id);
+            else
+                this.newSession();
+        } }); };
+        this.toggleSessionPin = (id) => this.setState(s => ({ pinnedSessions: s.pinnedSessions.includes(id) ? s.pinnedSessions.filter(x => x !== id) : [...s.pinnedSessions, id], sessionTabs: s.sessionTabs.includes(id) ? s.sessionTabs : [...s.sessionTabs, id], menu: null, sessionMenu: null }));
+        this.removeSession = (id) => { const wasActive = this.state.session === id, remaining = this.projectSessionTabs().filter(x => x.id !== id); this.setState(s => ({ sessions: s.sessions.filter(x => x.id !== id), sessionTabs: s.sessionTabs.filter(x => x !== id), pinnedSessions: s.pinnedSessions.filter(x => x !== id), sessionViews: Object.fromEntries(Object.entries(s.sessionViews).filter(([key]) => key !== id)), sessionMenu: null, ...(wasActive ? { session: null } : {}) }), () => { if (wasActive) {
+            if (remaining.length)
+                this.selectSession(remaining[0].id);
+            else
+                this.newSession();
+        } this.toast('Session removed from demo'); }); };
+        this.selectProject = (id) => { const s = this.state, candidates = s.sessions.filter(x => x.project === id), last = candidates.find(x => x.id === s.lastSessionByProject[id] && s.sessionTabs.includes(x.id)), first = last || candidates.find(x => s.sessionTabs.includes(x.id)) || candidates[0]; if (first)
             this.selectSession(first.id);
-        }
         else
-            this.setState(q => ({ project: id, session: null, view: 'home', nav: 'sessions', menu: null, file: null, fileTabs: [], expanded: { ...q.expanded, [id]: true } })); };
-        this.newSession = () => this.setState({ view: 'home', nav: 'sessions', session: null, prompt: '', context: [], menu: null });
+            this.setState(q => ({ ...this.defaultSessionView(id), project: id, session: null, view: 'home', nav: 'sessions', workbench: false, menu: null, sessionViews: q.session ? { ...q.sessionViews, [q.session]: this.captureSessionView(q) } : q.sessionViews, expanded: { ...q.expanded, [id]: true } })); };
+        this.newSession = () => this.setState(s => ({ ...this.defaultSessionView(s.project), view: 'home', nav: 'sessions', session: null, workbench: false, menu: null, sessionViews: s.session ? { ...s.sessionViews, [s.session]: this.captureSessionView(s) } : s.sessionViews }));
         this.navigate = (view) => { if (view === 'sessions') {
             this.setState({ nav: view, view: this.state.session ? 'workspace' : 'home' });
         }
@@ -573,7 +668,7 @@ class App extends Component {
         this.toggleMenu = (menu) => this.setState(s => ({ menu: s.menu === menu ? null : menu }));
         this.send = () => { const text = this.state.prompt.trim(); if (!text)
             return; let id = this.state.session; const newSession = !id; if (!id)
-            id = 's' + Date.now(); const ctx = [...this.state.context]; const record = { id: 'm' + Date.now(), text, context: ctx, reply: null }; this.setState(s => ({ session: id, view: 'workspace', nav: 'sessions', prompt: '', context: [], sessions: newSession ? [{ id, project: s.project, title: text.length > 46 ? text.slice(0, 46) + '…' : text, status: 'running', time: 'Now', kind: s.mode }, ...s.sessions] : s.sessions, messages: { ...s.messages, [id]: [...(s.messages[id] || []), record] }, workbench: newSession ? false : s.workbench })); this.replyTimers.push(setTimeout(() => this.setState(s => ({ messages: { ...s.messages, [id]: (s.messages[id] || []).map(m => m.id === record.id ? { ...m, reply: s.mode === 'Ask' ? 'I can help you reason through this. I would inspect the project context, identify the relevant files, and propose the next steps. No files have been modified in this prototype.' : 'I’ve prepared a plan for this request. I would inspect the relevant project files, delegate implementation and verification, and present changes for review. This is a simulated agent response; no local tools were executed.' } : m) }, sessions: s.sessions.map(x => x.id === id ? { ...x, status: 'waiting' } : x) })), 900)); };
+            id = 's' + Date.now(); const ctx = [...this.state.context]; const record = { id: 'm' + Date.now(), text, context: ctx, reply: null }; this.setState(s => ({ session: id, view: 'workspace', nav: 'sessions', prompt: '', context: [], sessionTabs: s.sessionTabs.includes(id) ? s.sessionTabs : [...s.sessionTabs, id], lastSessionByProject: { ...s.lastSessionByProject, [s.project]: id }, sessions: newSession ? [{ id, project: s.project, title: text.length > 46 ? text.slice(0, 46) + '…' : text, status: 'running', time: 'Now', kind: s.mode }, ...s.sessions] : s.sessions, messages: { ...s.messages, [id]: [...(s.messages[id] || []), record] }, workbench: newSession ? false : s.workbench })); this.replyTimers.push(setTimeout(() => this.setState(s => ({ messages: { ...s.messages, [id]: (s.messages[id] || []).map(m => m.id === record.id ? { ...m, reply: s.mode === 'Ask' ? 'I can help you reason through this. I would inspect the project context, identify the relevant files, and propose the next steps. No files have been modified in this prototype.' : 'I’ve prepared a plan for this request. I would inspect the relevant project files, delegate implementation and verification, and present changes for review. This is a simulated agent response; no local tools were executed.' } : m) }, sessions: s.sessions.map(x => x.id === id ? { ...x, status: 'waiting' } : x) })), 900)); };
         this.updateTask = (id, status) => { this.setState(s => ({ tasks: s.tasks.map(t => t.id === id ? { ...t, status } : t) })); this.toast(status === 'done' ? 'Task marked complete' : status === 'running' ? 'Task resumed (simulation)' : 'Task paused'); };
         this.toggleAgent = (id) => this.setState(s => ({ agents: s.agents.map(a => a.id === id ? { ...a, status: a.status === 'running' ? 'paused' : 'running' } : a) }));
         this.addAgent = () => { let name = this.state.newTitle.trim(); if (!name)
@@ -602,25 +697,31 @@ class App extends Component {
             React.createElement("span", null, item.label),
             item.shortcut && React.createElement("kbd", null, item.shortcut),
             item.checked && React.createElement(Icon, { name: "check", size: 14 }))));
+        this.revealSelectedTabs = () => { document.querySelectorAll('.session-tabs,.workbench-tabs,.file-tabs').forEach(strip => { const active = strip.querySelector('.active'); if (!active)
+            return; const a = active.getBoundingClientRect(), b = strip.getBoundingClientRect(); if (a.left < b.left)
+            strip.scrollLeft += a.left - b.left - 3;
+        else if (a.right > b.right)
+            strip.scrollLeft += a.right - b.right + 3; }); };
         this.copyText = (text) => { if (navigator.clipboard && navigator.clipboard.writeText)
             navigator.clipboard.writeText(text).then(() => this.toast('Copied')).catch(() => this.toast('Clipboard not available'));
         else
             this.toast('Clipboard not available in this preview'); };
         this.exportArtifact = () => { const a = this.state.artifact, blob = new Blob([a === 'plan' ? '# Checkout validation\n\n1. Inspect checkout flow\n2. Add validation rules\n3. Run tests and review' : a === 'test' ? '# Test report\n\n24 passed, 0 failed, 8 pending (simulation).' : '# Walkthrough\n\nCheckout validation integrated (simulation).'], { type: 'text/markdown' }); let url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = a + '.md'; link.click(); URL.revokeObjectURL(url); this.toast('Artifact exported'); };
-        this.state = { theme: initial.theme || 'light', sidebar: initial.sidebar !== false, density: initial.density || 'default', tabStyle: initial.tabStyle || 'connected', material: initial.material === 'solid' ? 'solid' : 'glass', glassOpacity: Number.isFinite(initial.glassOpacity) ? Math.max(45, Math.min(95, initial.glassOpacity)) : 72, explorerVisible: initial.explorerVisible !== false, explorerTab: 'files', explorerWidth: Number.isFinite(initial.explorerWidth) ? Math.max(180, Math.min(340, initial.explorerWidth)) : 220, workbench: false, terminal: false, sideWidth: 250, chatWidth: 46, termHeight: 230, view: 'home', nav: 'sessions', project: 'nex', session: null, sessions: D.sessions.map(x => ({ ...x })), projects: D.projects.map(x => ({ ...x })), agents: D.agents.map(x => ({ ...x })), tasks: D.tasks.map(x => ({ ...x })), automations: D.automations.map(x => ({ ...x })), plugins: D.plugins.map(x => ({ ...x })), tab: 'review', tabs: tabDefs.map(x => x[0]), file: 'CheckoutService.cs', files: D.files.map(x => ({ ...x })), fileTabs: ['CheckoutService.cs', 'CheckoutValidator.cs'], editMode: false, expanded: { src: true, app: true, checkout: true, api: true, tests: true, nex: true, estudy: true, pleiades: false }, prompt: '', messages: {}, context: [], modal: null, query: '', menu: null, toast: '', model: initial.model || 'Claude Sonnet', mode: initial.mode || 'Multi-agent', approval: initial.approval || 'Ask for approval', agentCount: 3, termTab: 'terminal', termInput: '', termLogs: [{ kind: 'command', text: 'dotnet test --no-build --verbosity minimal' }, { kind: 'muted', text: 'Test run for NexGear.Tests.dll (.NET 10.0)' }, { kind: 'normal', text: 'Starting test execution, please wait...' }, { kind: 'success', text: 'Passed  CheckoutServiceTests.RejectsEmptyCart' }, { kind: 'success', text: 'Passed  CheckoutServiceTests.CreatesValidOrder' }, { kind: 'success', text: 'Passed  CheckoutValidatorTests.RejectsInvalidQuantity' }, { kind: 'muted', text: '24 / 32 tests passed · 0 failed · Running...' }], termRunning: true, browserUrl: 'http://localhost:5173/checkout', address: 'http://localhost:5173/checkout', browserPage: 'checkout', browserLoading: false, cartQty: 1, browserDevice: 'desktop', artifact: 'plan', taskFilter: 'all', sessionFilter: 'all', settingTab: 'General', settings: { notifications: true, confirm: true, restore: true, telemetry: false, autoSave: true }, approved: false, revFilter: 'all', layout: 'split', diffMode: 'unified', reviewed: [], activeAgent: 'a2', newTitle: '', newSchedule: 'Weekdays · 09:00', newProject: 'nex', renameSession: null, selectedTask: null, termSessions: ['dotnet test', 'shell'], activeTerm: 'dotnet test', browserHistory: ['http://localhost:5173/checkout'], historyIndex: 0, openFileQuery: '', sessionSearch: '', chatSearch: false, sessionMenu: null, sideSearch: '', browserNotice: '', taskSort: 'status' };
+        this.state = { theme: initial.theme || 'light', sidebar: initial.sidebar !== false, density: initial.density || 'default', tabStyle: initial.tabStyle || 'connected', material: initial.material === 'solid' ? 'solid' : 'glass', glassOpacity: Number.isFinite(initial.glassOpacity) ? Math.max(45, Math.min(95, initial.glassOpacity)) : 72, explorerVisible: initial.explorerVisible !== false, explorerTab: 'files', explorerWidth: Number.isFinite(initial.explorerWidth) ? Math.max(180, Math.min(340, initial.explorerWidth)) : 220, workbench: false, terminal: false, sideWidth: 250, chatWidth: 46, termHeight: 230, view: 'home', nav: 'sessions', project: 'nex', session: null, sessionTabs: ['s1', 's2', 's4'], pinnedSessions: [], sessionViews: {}, lastSessionByProject: {}, sessions: D.sessions.map(x => ({ ...x })), projects: D.projects.map(x => ({ ...x })), agents: D.agents.map(x => ({ ...x })), tasks: D.tasks.map(x => ({ ...x })), automations: D.automations.map(x => ({ ...x })), plugins: D.plugins.map(x => ({ ...x })), tab: 'review', tabs: tabDefs.map(x => x[0]), file: 'CheckoutService.cs', files: D.files.map(x => ({ ...x })), fileTabs: ['CheckoutService.cs', 'CheckoutValidator.cs'], editMode: false, expanded: { src: true, app: true, checkout: true, api: true, tests: true, nex: true, estudy: true, pleiades: false }, prompt: '', messages: {}, context: [], modal: null, query: '', menu: null, toast: '', model: initial.model || 'Claude Sonnet', mode: initial.mode || 'Multi-agent', approval: initial.approval || 'Ask for approval', agentCount: 3, termTab: 'terminal', termInput: '', termLogs: [{ kind: 'command', text: 'dotnet test --no-build --verbosity minimal' }, { kind: 'muted', text: 'Test run for NexGear.Tests.dll (.NET 10.0)' }, { kind: 'normal', text: 'Starting test execution, please wait...' }, { kind: 'success', text: 'Passed  CheckoutServiceTests.RejectsEmptyCart' }, { kind: 'success', text: 'Passed  CheckoutServiceTests.CreatesValidOrder' }, { kind: 'success', text: 'Passed  CheckoutValidatorTests.RejectsInvalidQuantity' }, { kind: 'muted', text: '24 / 32 tests passed · 0 failed · Running...' }], termRunning: true, browserUrl: 'http://localhost:5173/checkout', address: 'http://localhost:5173/checkout', browserPage: 'checkout', browserLoading: false, cartQty: 1, browserDevice: 'desktop', artifact: 'plan', taskFilter: 'all', sessionFilter: 'all', settingTab: 'General', settings: { notifications: true, confirm: true, restore: true, telemetry: false, autoSave: true }, approved: false, revFilter: 'all', layout: 'split', diffMode: 'unified', reviewed: [], activeAgent: 'a2', newTitle: '', newSchedule: 'Weekdays · 09:00', newProject: 'nex', renameSession: null, selectedTask: null, termSessions: ['dotnet test', 'shell'], activeTerm: 'dotnet test', browserHistory: ['http://localhost:5173/checkout'], historyIndex: 0, openFileQuery: '', sessionSearch: '', chatSearch: false, sessionMenu: null, sideSearch: '', browserNotice: '', taskSort: 'status' };
         this.toastTimer = null;
         this.replyTimers = [];
         this.drag = null;
     }
-    componentDidMount() { document.addEventListener('keydown', this.keys); document.addEventListener('click', this.outside); document.title = 'Aster · Agent workspace'; }
-    componentWillUnmount() { document.removeEventListener('keydown', this.keys); document.removeEventListener('click', this.outside); clearTimeout(this.toastTimer); this.replyTimers.forEach(clearTimeout); }
+    componentDidMount() { document.addEventListener('keydown', this.keys); document.addEventListener('click', this.outside); document.title = 'Aster · Agent workspace'; window.addEventListener('resize', this.revealSelectedTabs); this.revealSelectedTabs(); }
+    componentWillUnmount() { window.removeEventListener('resize', this.revealSelectedTabs); document.removeEventListener('keydown', this.keys); document.removeEventListener('click', this.outside); clearTimeout(this.toastTimer); this.replyTimers.forEach(clearTimeout); }
     componentDidUpdate(prev, old) { if (old.theme !== this.state.theme || old.model !== this.state.model || old.approval !== this.state.approval || old.mode !== this.state.mode || old.sidebar !== this.state.sidebar || old.density !== this.state.density || old.tabStyle !== this.state.tabStyle || old.material !== this.state.material || old.glassOpacity !== this.state.glassOpacity || old.explorerVisible !== this.state.explorerVisible || old.explorerWidth !== this.state.explorerWidth) {
         try {
             localStorage.setItem('aster-preview', JSON.stringify({ theme: this.state.theme, model: this.state.model, approval: this.state.approval, mode: this.state.mode, sidebar: this.state.sidebar, density: this.state.density, tabStyle: this.state.tabStyle, material: this.state.material, glassOpacity: this.state.glassOpacity, explorerVisible: this.state.explorerVisible, explorerWidth: this.state.explorerWidth }));
         }
         catch (e) { }
     } if (old.messages !== this.state.messages && this.chatEnd)
-        this.chatEnd.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+        this.chatEnd.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); if (old.session !== this.state.session || old.sessionTabs !== this.state.sessionTabs || old.pinnedSessions !== this.state.pinnedSessions || old.project !== this.state.project || old.view !== this.state.view || old.workbench !== this.state.workbench || old.tab !== this.state.tab || old.file !== this.state.file || old.tabStyle !== this.state.tabStyle || old.layout !== this.state.layout || old.density !== this.state.density || old.explorerWidth !== this.state.explorerWidth || old.explorerVisible !== this.state.explorerVisible || old.sideWidth !== this.state.sideWidth || old.chatWidth !== this.state.chatWidth || old.sidebar !== this.state.sidebar)
+        this.revealSelectedTabs(); }
     renderTitle() { const s = this.state; return React.createElement("header", { className: "titlebar" },
         React.createElement("div", { className: "app-title" },
             React.createElement(Logo, { size: 23 }),
@@ -711,7 +812,13 @@ class App extends Component {
                             React.createElement("button", { className: "menu-item", onClick: () => { this.setState({ sessions: s.sessions.map(a => a.id === x.id ? { ...a, status: a.status === 'paused' ? 'running' : 'paused' } : a), sessionMenu: null }); this.toast('Session status updated'); } },
                                 React.createElement(Icon, { name: x.status === 'paused' ? 'play' : 'pause' }),
                                 React.createElement("span", null, x.status === 'paused' ? 'Resume' : 'Pause')),
-                            React.createElement("button", { className: "menu-item danger", onClick: () => { this.setState({ sessions: s.sessions.filter(a => a.id !== x.id), sessionMenu: null, ...(s.session === x.id ? { session: null, view: 'home' } : {}) }); this.toast('Session removed from demo'); } },
+                            React.createElement("button", { className: "menu-item", onClick: () => this.toggleSessionPin(x.id) },
+                                React.createElement(Icon, { name: "pin" }),
+                                React.createElement("span", null, s.pinnedSessions.includes(x.id) ? 'Unpin session tab' : 'Pin session tab')),
+                            s.sessionTabs.includes(x.id) && !s.pinnedSessions.includes(x.id) && React.createElement("button", { className: "menu-item", onClick: () => { this.setState({ sessionMenu: null }); this.closeSessionTab(x.id); } },
+                                React.createElement(Icon, { name: "x" }),
+                                React.createElement("span", null, "Close session tab")),
+                            React.createElement("button", { className: "menu-item danger", onClick: () => this.removeSession(x.id) },
                                 React.createElement(Icon, { name: "trash" }),
                                 React.createElement("span", null, "Remove")))))))))),
         React.createElement("div", { className: "side-bottom" },
@@ -803,7 +910,26 @@ class App extends Component {
                 this.menu('approval', ['Ask for approval', 'Read only', 'Auto approve'].map(v => ({ label: v, icon: 'shield', checked: s.approval === v, action: () => { this.setState({ approval: v }); this.toast('Permission preset changed (simulation)'); } })))),
             React.createElement("button", { className: "send-button", disabled: !s.prompt.trim(), title: "Send message (Enter)", onClick: this.send },
                 React.createElement(Icon, { name: "arrow-up", size: 19 })))); }
+    renderSessionTabs(home = false) { const s = this.state, p = this.project(), visible = this.projectSessionTabs(), all = s.sessions.filter(x => x.project === p.id), menuItems = [...(s.session ? [{ label: s.pinnedSessions.includes(s.session) ? 'Unpin current session' : 'Pin current session', icon: 'pin', action: () => this.toggleSessionPin(s.session) }, { divider: true }] : []), ...all.map(x => ({ label: x.title, icon: s.pinnedSessions.includes(x.id) ? 'pin' : s.sessionTabs.includes(x.id) ? 'chat' : 'clock', checked: x.id === s.session, action: () => this.selectSession(x.id) })), { divider: true }, { label: 'New session', icon: 'plus', action: this.newSession }]; return React.createElement("div", { className: "session-tabbar" },
+        React.createElement("div", { className: "session-tabs", role: "tablist", "aria-label": p.name + ' sessions' },
+            visible.map(x => { const pinned = s.pinnedSessions.includes(x.id); return React.createElement("div", { key: x.id, className: 'session-tab ' + (x.id === s.session && !home ? 'active' : '') + (pinned ? ' pinned' : '') },
+                React.createElement("button", { role: "tab", "aria-selected": x.id === s.session && !home, title: x.title + ' · ' + x.status, "aria-label": x.title, onClick: () => this.selectSession(x.id) },
+                    React.createElement(Dot, { status: x.status }),
+                    pinned && React.createElement(Icon, { name: "pin", size: 11 }),
+                    React.createElement("span", null, x.title)),
+                !pinned && React.createElement("button", { className: "tab-close", title: 'Close session tab: ' + x.title, "aria-label": 'Close session tab: ' + x.title, onClick: () => this.closeSessionTab(x.id) },
+                    React.createElement(Icon, { name: "x", size: 12 }))); }),
+            (home || !s.session) && React.createElement("div", { className: "session-tab draft-tab active" },
+                React.createElement("button", { role: "tab", "aria-selected": true, title: "New session draft", onClick: () => { } },
+                    React.createElement(Icon, { name: "chat", size: 14 }),
+                    React.createElement("span", null, "New session")))),
+        React.createElement("div", { className: "session-tab-actions" },
+            React.createElement(Btn, { icon: "plus", title: "New session in this project", onClick: this.newSession }),
+            React.createElement("div", { className: "menu-wrap" },
+                React.createElement(Btn, { icon: "chevron-down", title: "Project sessions and pinning", onClick: () => this.toggleMenu('sessionTabs') }),
+                this.menu('sessionTabs', menuItems)))); }
     renderHome() { const s = this.state, p = this.project(), recent = s.sessions.find(x => x.project === s.project && x.status === 'running') || s.sessions.find(x => x.project === s.project); return React.createElement("div", { className: "home-view" },
+        this.renderSessionTabs(true),
         React.createElement("div", { className: "home-top" },
             React.createElement("div", null,
                 React.createElement(Icon, { name: "home", size: 15 }),
@@ -840,32 +966,25 @@ class App extends Component {
                     React.createElement(Icon, { name: ic, size: 14 }),
                     l)))))); }
     renderChat() { const s = this.state, session = this.session(), p = this.project(), demo = s.session === 's1', agents = s.agents.filter(a => a.session === s.session), messages = s.messages[s.session] || []; return React.createElement("section", { className: "chat-pane " + (!s.workbench ? "chat-only" : ""), style: s.workbench && s.layout !== 'chat' ? { width: s.chatWidth + '%' } : { flex: 1 } },
-        React.createElement("div", { className: "chat-header" },
-            React.createElement("div", { className: "chat-title" },
-                React.createElement("div", { className: "breadcrumb" },
-                    React.createElement(Icon, { name: "folder", size: 13 }),
-                    p.name,
-                    React.createElement(Icon, { name: "chevron-right", size: 11 }),
-                    React.createElement("span", null, "Session")),
-                React.createElement("h2", null, session ? session.title : 'Untitled session')),
+        this.renderSessionTabs(),
+        React.createElement("div", { className: "chat-header session-context-header" },
+            React.createElement("div", { className: "session-context-path", title: p.name + ' · ' + p.branch },
+                React.createElement(Icon, { name: "folder", size: 13 }),
+                React.createElement("span", { className: "context-project" }, p.name),
+                React.createElement(Icon, { name: "git-branch", size: 12 }),
+                React.createElement("span", { className: "branch-name" }, p.branch)),
+            React.createElement("span", { className: "session-context-status", title: session?.status || 'idle' },
+                React.createElement(Status, { status: session?.status || 'idle' })),
+            React.createElement("div", { className: "spacer" }),
+            React.createElement("button", { className: "agent-chip", title: agents.length + ' agents in this session', onClick: () => this.openTab('agents') },
+                React.createElement(Icon, { name: "bot", size: 14 }),
+                React.createElement("span", null, agents.length)),
             React.createElement("div", { className: "chat-header-actions" },
                 React.createElement(Btn, { icon: "search", title: "Find in conversation", active: s.chatSearch, onClick: () => this.setState({ chatSearch: !s.chatSearch, sessionSearch: '' }) }),
                 React.createElement(Btn, { icon: "panel-right", title: "Toggle workbench", onClick: () => this.setState({ workbench: !s.workbench, view: 'workspace', layout: 'split' }) }),
                 React.createElement("div", { className: "menu-wrap" },
                     React.createElement(Btn, { icon: "more", title: "Session options", onClick: () => this.toggleMenu('chat') }),
-                    this.menu('chat', [{ label: 'Rename session', icon: 'edit', action: () => this.openModal('rename', { newTitle: session?.title || '', renameSession: s.session }) }, { label: 'Pause session', icon: 'pause', action: () => { this.setState({ sessions: s.sessions.map(x => x.id === s.session ? { ...x, status: 'paused' } : x) }); this.toast('Session paused'); } }, { label: 'New session', icon: 'plus', action: this.newSession }])))),
-        React.createElement("div", { className: "session-meta" },
-            React.createElement(Status, { status: session?.status || 'idle' }),
-            React.createElement("span", { className: "meta-dot" }, "\u00B7"),
-            React.createElement(Icon, { name: "git-branch", size: 13 }),
-            React.createElement("span", { className: "branch-name" }, p.branch),
-            React.createElement("div", { className: "spacer" }),
-            React.createElement("button", { className: "agent-chip", onClick: () => this.openTab('agents') },
-                React.createElement("span", { className: "stack-avatars" }, agents.slice(0, 3).map(a => React.createElement("span", { className: 'agent-mini ' + a.color, key: a.id },
-                    React.createElement(Icon, { name: a.icon, size: 12 })))),
-                agents.length,
-                " agents",
-                React.createElement(Icon, { name: "chevron-right", size: 12 }))),
+                    this.menu('chat', [{ label: 'Rename session', icon: 'edit', action: () => this.openModal('rename', { newTitle: session?.title || '', renameSession: s.session }) }, { label: s.pinnedSessions.includes(s.session) ? 'Unpin session tab' : 'Pin session tab', icon: 'pin', action: () => s.session && this.toggleSessionPin(s.session) }, { label: 'Pause session', icon: 'pause', action: () => { this.setState({ sessions: s.sessions.map(x => x.id === s.session ? { ...x, status: 'paused' } : x) }); this.toast('Session paused'); } }, { label: 'New session', icon: 'plus', action: this.newSession }])))),
         s.chatSearch && React.createElement("div", { className: "chat-find" },
             React.createElement(Icon, { name: "search" }),
             React.createElement("input", { value: s.sessionSearch, onChange: e => this.setState({ sessionSearch: e.target.value }), placeholder: "Find in conversation\u2026", autoFocus: true }),
@@ -1060,9 +1179,9 @@ class App extends Component {
         renderLine(l, i, diff && mods.includes(i) ? 'inserted' : '', diff && mods.includes(i) ? '+' : '')))); }
     renderEditor() { const s = this.state, file = s.files.find(f => f.name === s.file); return React.createElement("div", { className: "editor-body" },
         React.createElement("div", { className: "editor-main" },
-            React.createElement("div", { className: "file-tabs" },
+            React.createElement("div", { className: "file-tabs", role: "tablist", "aria-label": "Open editor files" },
                 s.fileTabs.map(name => { let f = s.files.find(x => x.name === name); return f && React.createElement("div", { key: name, className: 'file-tab ' + (name === s.file ? 'active' : '') },
-                    React.createElement("button", { onClick: () => this.setState({ file: name, editMode: false }) },
+                    React.createElement("button", { role: "tab", "aria-selected": name === s.file, title: name, onClick: () => this.setState({ file: name, editMode: false }) },
                         React.createElement(FileIcon, { file: f }),
                         React.createElement("span", null, name)),
                     React.createElement("button", { className: "tab-close", title: 'Close ' + name, onClick: () => this.closeFile(name) },
@@ -1379,12 +1498,12 @@ class App extends Component {
     renderWorkbench() { const s = this.state; return React.createElement("section", { className: "workbench" },
         React.createElement("div", { className: "tool-surface" },
             React.createElement("div", { className: "workbench-top" },
-                React.createElement("div", { className: "workbench-tabs" }, tabDefs.filter(x => s.tabs.includes(x[0])).map(([id, ic, l]) => React.createElement("div", { key: id, className: 'workbench-tab ' + (s.tab === id ? 'active' : '') },
-                    React.createElement("button", { onClick: () => this.openTab(id) },
+                React.createElement("div", { className: "workbench-tabs", role: "tablist", "aria-label": "Workbench tools" }, tabDefs.filter(x => s.tabs.includes(x[0])).map(([id, ic, l]) => React.createElement("div", { key: id, className: 'workbench-tab ' + (s.tab === id ? 'active' : '') },
+                    React.createElement("button", { role: "tab", "aria-selected": s.tab === id, title: l, onClick: () => this.openTab(id) },
                         React.createElement(Icon, { name: ic, size: 15 }),
                         React.createElement("span", null, l),
                         id === 'review' && React.createElement("span", { className: "tab-badge" }, this.currentFiles().filter(f => f.change && !s.reviewed.includes(f.name)).length)),
-                    s.tab === id && React.createElement("button", { className: "tab-close", title: 'Close ' + l, onClick: () => this.closeTab(id) },
+                    React.createElement("button", { className: "tab-close", title: 'Close ' + l, onClick: () => this.closeTab(id) },
                         React.createElement(Icon, { name: "x", size: 12 }))))),
                 React.createElement("div", { className: "spacer" }),
                 React.createElement("div", { className: "menu-wrap" },
@@ -1853,7 +1972,7 @@ class App extends Component {
                     React.createElement(Logo, { size: 44 }),
                     React.createElement("div", null,
                         React.createElement("h2", null, "Aster"),
-                        React.createElement("p", null, "Personal agent workspace \u00B7 v0.3"))),
+                        React.createElement("p", null, "Personal agent workspace \u00B7 v0.3.3"))),
                 React.createElement("p", null, "A design prototype for an agent-first desktop IDE and multi-agent orchestrator. Every tool, process and project is simulated, with no access to real machine resources."));
         }
         return React.createElement("div", { className: "modal-overlay", onMouseDown: e => { if (e.target === e.currentTarget)

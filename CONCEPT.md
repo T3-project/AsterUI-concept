@@ -77,3 +77,7 @@ The Explorer/Changes panel moves to the right edge of the workspace, with its ow
 ## v0.3.2 — Floating sidebar islands
 
 Remove the redundant current-project picker above Projects. Focus is expressed by the selected project row, independent of expansion and activity status. Navigation, projects/sessions, agent activity and account share the same island tokens and material settings. Compact mode remains docked; the right Explorer is unchanged.
+
+## v0.3.3 — Session tab hierarchy
+
+Projects keep a complete session tree; the focused project exposes only open and pinned sessions in the conversation tab strip. Close is non-destructive; pin protects a tab against accidental closing. The strip also appears on the new-session page. Session views and draft prompts are restored within the running prototype, not persisted to disk. Workbench and editor tabs use stronger active surfaces and a consistent accent in both connected and pill modes. The chat header now holds compact project/branch and agent context. All runtime data and agents remain simulated; Explorer stays on the right.

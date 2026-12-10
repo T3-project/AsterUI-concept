@@ -192,3 +192,82 @@
 .material-glass.density-compact .sidebar-island{box-shadow:none}
 @media(max-height:760px){.navigation-island .quick-link{height:26px}.navigation-island .new-session{height:29px}.navigation-island .side-title{height:23px}.sidebar .status-island,.sidebar .account-island{padding:2px 4px}}
 @media(max-height:570px){.sidebar .navigation-island{flex:0 1 auto;min-height:110px;overflow:auto}.sidebar .projects-island{min-height:75px}.sidebar .account-island .account small{display:none}}
+
+/* v0.3.3 - A clear, consistent hierarchy for open sessions, tools and files. */
+.app{
+  --tab-idle:color-mix(in srgb,var(--surface2) 48%,transparent);
+  --tab-hover:color-mix(in srgb,var(--surface2) 82%,transparent);
+  --tab-selected:var(--panel);
+  --tab-edge:color-mix(in srgb,var(--border-strong) 78%,transparent);
+  --tab-selected-edge:color-mix(in srgb,var(--accent-line) 65%,var(--border-strong));
+  --tab-shadow:0 1px 3px #1822340e;
+}
+.theme-dark{--tab-selected:color-mix(in srgb,var(--surface2) 86%,var(--panel));--tab-shadow:0 1px 3px #0004}
+.material-glass{--tab-selected:var(--glass-selected);--tab-idle:color-mix(in srgb,var(--surface2) 40%,transparent)}
+.session-tabbar{height:40px;display:flex;align-items:stretch;gap:4px;padding:0 5px;background:var(--surface);border-bottom:1px solid var(--border);border-radius:var(--card-radius) var(--card-radius) 0 0;flex:none;min-width:0;position:relative;z-index:5}
+.material-glass .session-tabbar{background:var(--glass-chrome)}
+.session-tabs,.workbench-tabs,.file-tabs{display:flex;min-width:0;gap:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-behavior:auto}
+.session-tabs::-webkit-scrollbar,.workbench-tabs::-webkit-scrollbar,.file-tabs::-webkit-scrollbar{display:none}
+.session-tabs,.workbench-tabs{flex:1 1 auto;align-items:stretch;padding:5px 0 0;margin-bottom:-1px}
+.session-tab-actions{flex:none;display:flex;align-items:center;gap:1px}
+.session-tab-actions .btn{padding:0;width:24px;height:26px}
+.session-tab-actions .dropdown{right:0;left:auto;width:min(320px,calc(100vw - 30px));max-height:50vh;overflow:auto}
+.session-tab-actions .menu-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.session-tab,.workbench-tab,.file-tab{display:flex;align-items:center;position:relative;flex:0 0 auto;min-width:0;white-space:nowrap;color:var(--muted);background:var(--tab-idle);border:1px solid transparent;border-radius:7px 7px 0 0;box-shadow:none}
+.session-tab{height:35px;max-width:185px}
+.session-tab>button:first-child,.workbench-tab>button:first-child,.file-tab>button:first-child{display:flex;align-items:center;min-width:0;gap:6px;padding:0 8px;height:100%;font-size:12px;font-weight:500;text-align:left;color:inherit}
+.session-tab>button:first-child{flex:1;padding-right:2px;min-width:0;max-width:158px}
+.session-tab>button:first-child>span:not(.status-dot),.file-tab>button:first-child>span:not(.file-icon){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.session-tab .status-dot.running{box-shadow:none}
+.session-tab .status-dot{width:7px;height:7px}
+.session-tab.pinned{max-width:160px}
+.session-tab.pinned>button:first-child,.session-tab.draft-tab>button:first-child{padding-right:9px}
+.session-tab .tab-close,.workbench-tab .tab-close,.file-tab .tab-close{display:grid;place-items:center;flex:0 0 19px;width:19px;height:22px;margin:0 3px 0 1px;padding:0;opacity:0;pointer-events:none;color:var(--muted)}
+.session-tab.active .tab-close,.workbench-tab.active .tab-close,.file-tab.active .tab-close,.session-tab:hover .tab-close,.workbench-tab:hover .tab-close,.file-tab:hover .tab-close,.session-tab:focus-within .tab-close,.workbench-tab:focus-within .tab-close,.file-tab:focus-within .tab-close{opacity:1;pointer-events:auto}
+.session-tab:hover:not(.active),.workbench-tab:hover:not(.active),.file-tab:hover:not(.active){background:var(--tab-hover);color:var(--text);border-color:var(--border)}
+.session-tab.active,.workbench-tab.active,.file-tab.active,.material-glass .session-tab.active,.material-glass .workbench-tab.active,.material-glass .file-tab.active{background:var(--tab-selected);border:1px solid var(--tab-selected-edge);border-bottom-color:transparent;color:var(--text);box-shadow:var(--tab-shadow);z-index:1}
+.session-tab.active:before,.workbench-tab.active:before,.file-tab.active:before{content:'';display:block;position:absolute;top:0;left:7px;right:7px;height:2px;background:var(--accent);border-radius:2px;pointer-events:none}
+.session-tab.active>button:first-child,.workbench-tab.active>button:first-child,.file-tab.active>button:first-child{font-weight:650}
+.workbench-top{height:42px;gap:3px;padding:0 5px}
+.workbench-tab{height:37px}
+.workbench-tab>button:first-child,.workbench-tab.active>button:first-child{padding:0 4px 0 7px}
+.workbench-tab>button:first-child .icon,.workbench-tab.active>button:first-child .icon{display:block;width:14px;height:14px}
+.workbench-tab .tab-close .icon{display:block;width:12px;height:12px}
+.workbench-tab.active .tab-badge{background:var(--accent-bg);color:var(--accent)}
+.file-tabs{height:37px;align-items:stretch;padding:5px 5px 0}
+.file-tab{height:32px;max-width:240px}
+.file-tab>button:first-child{max-width:211px;padding-right:2px}
+.file-tabs>.btn{align-self:center}
+/* Pill tabs retain the same selection contrast without the connected seam. */
+.tabs-pill .session-tabs,.tabs-pill .workbench-tabs,.tabs-pill .file-tabs{padding-top:4px;padding-bottom:4px;margin-bottom:0;align-items:center}
+.tabs-pill .session-tab,.tabs-pill .workbench-tab,.tabs-pill .file-tab{height:29px;border:1px solid transparent;border-radius:6px;margin-bottom:0}
+.tabs-pill .session-tab.active,.tabs-pill .workbench-tab.active,.tabs-pill .file-tab.active,.material-glass.tabs-pill .session-tab.active,.material-glass.tabs-pill .workbench-tab.active,.material-glass.tabs-pill .file-tab.active{border-color:var(--tab-selected-edge);background:var(--tab-selected);box-shadow:var(--tab-shadow)}
+.tabs-pill .session-tab.active:before,.tabs-pill .workbench-tab.active:before,.tabs-pill .file-tab.active:before{top:4px;bottom:4px;left:0;right:auto;width:2px;height:auto}
+/* Session name is in the selected tab, leaving only lightweight context below. */
+.chat-pane .session-context-header{border-radius:0;min-height:34px;padding:3px 7px;gap:6px;border-bottom:1px solid var(--border);flex:none}
+.session-context-path{display:flex;align-items:center;gap:5px;min-width:0;color:var(--muted);font-size:11px;overflow:hidden;white-space:nowrap}
+.session-context-path .context-project{font-weight:550;color:var(--text);flex-shrink:0;max-width:90px;overflow:hidden;text-overflow:ellipsis}
+.session-context-path .branch-name{min-width:0;max-width:145px;overflow:hidden;text-overflow:ellipsis}
+.session-context-status{flex:none}
+.session-context-status .status-label{font-size:10px;gap:4px}
+.session-context-header .agent-chip{flex:none;gap:4px;padding:3px 4px;border-radius:4px}
+.session-context-header .agent-chip:hover{background:var(--tab-hover)}
+.session-context-header .chat-header-actions{flex:none;gap:0}
+.session-context-header .chat-header-actions .btn{height:24px;width:23px}
+.session-context-header .spacer{min-width:0}
+.home-view .home-top{padding-top:6px;padding-bottom:4px}
+@media(max-width:1450px){.session-context-status .status-label{font-size:0;gap:0}.session-context-path .branch-name{max-width:90px}.workbench-tab>button:first-child{font-size:11.5px}.session-tab{max-width:158px}.session-tab>button:first-child{max-width:132px}}
+@media(max-width:1250px){.session-context-path .branch-name{max-width:65px}.session-context-path .context-project{max-width:68px}.workbench-tab>button:first-child{font-size:11px}.session-tab{max-width:147px}.session-tab>button:first-child{max-width:121px}.session-tab-actions .btn{width:22px}}
+.density-compact .session-tabbar{height:35px;border-radius:0}
+.density-compact .workbench-top{height:37px}
+.density-compact .file-tabs{height:33px}
+.density-compact:not(.tabs-pill) .session-tab,.density-compact:not(.tabs-pill) .workbench-tab{height:30px}
+.density-compact:not(.tabs-pill) .file-tab{height:28px}
+.density-compact .session-context-header{min-height:30px}
+/* Give the focused conversation a little more room without hiding the tab controls. */
+.session-tab.active:not(.draft-tab){max-width:225px}
+.session-tab.active:not(.draft-tab)>button:first-child{max-width:199px}
+@media(max-width:1450px){.session-tab.active:not(.draft-tab){max-width:205px}.session-tab.active:not(.draft-tab)>button:first-child{max-width:179px}}
+@media(max-width:1250px){.session-tab.active:not(.draft-tab){max-width:173px}.session-tab.active:not(.draft-tab)>button:first-child{max-width:147px}}
+/* Two conversations fit the available strip; larger sets use horizontal scrolling. */
+.session-tabs:has(>.session-tab:nth-child(2):last-child)>.session-tab{flex-shrink:1;min-width:92px}

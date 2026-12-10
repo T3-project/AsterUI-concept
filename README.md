@@ -1,4 +1,9 @@
-# v0.3.2 — Floating Sidebar Islands
+# v0.3.3 — Session Tabs & Tab Hierarchy
+
+- Session tabs theo project: chỉ các phiên đang mở/ghim, có menu mở lại phiên, đóng tab không xóa session, ghim từ menu hoặc sidebar. Phiên giữ bản nháp prompt và layout panel khi chuyển tab trong lần chạy.
+- Active tabs của session, workbench và editor có nền/viền tương phản, accent, trạng thái hover/close; giữ cả Connected/Pill. Header chat thu gọn còn project, branch, trạng thái, agent và thao tác.
+
+## v0.3.2 — Floating Sidebar Islands
 
 - Bỏ project picker bên ngoài đảo Projects. Project đang focus có nền tint, accent line và chữ đậm; click tên để focus, click mũi tên để bung/gập session độc lập. Sidebar gồm bốn đảo: điều hướng, Projects/Sessions, trạng thái agent và tài khoản.
 - Explorer và Git Changes nằm ở panel riêng bên phải. Sidebar bên trái giữ danh sách project/session. Kéo cạnh trái của Explorer để đổi chiều rộng; nút Toggle Explorer hoặc Ctrl/Cmd+Shift+E để truy cập.
@@ -10,7 +15,7 @@
 
 # Aster — Agentic desktop workspace
 
-**Design prototype v0.3.2 — Modern UI** · React · Desktop-first · Offline
+**Design prototype v0.3.3 — Modern UI** · React · Desktop-first · Offline
 
 Aster là tên tạm cho concept phần mềm cá nhân kết hợp Agentic IDE, AI-native IDE, Desktop AI Agent Client và Multi-Agent Orchestrator. Thiết kế tham khảo các ảnh Antigravity, OpenCode, Codex mà người dùng cung cấp, kết hợp design system Modern UI 2026 của VS Code: bề mặt trung tính, khoảng cách 6 px giữa các panel chính, connected tabs, layout density và typography nhất quán.
 
