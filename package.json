@@ -1,0 +1,12 @@
+{
+  "name": "aster-desktop-concept",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline React desktop agent workspace interaction prototype",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node build.cjs"
+  },
+  "devDependencies": { "typescript": "^5.0.0" }
+}
