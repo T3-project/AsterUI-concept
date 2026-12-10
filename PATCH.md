@@ -1,12 +1,12 @@
-# Aster Desktop v0.3 → v0.3.1 — Right Explorer
+# Aster Desktop v0.3.1 → v0.3.2 — Sidebar Islands
 
-Apply from the v0.3 project root:
+Apply from a clean v0.3.1 project root:
 
 ```bash
-git apply --check Aster-Desktop-v0.3.1-ExplorerRight.patch
-git apply Aster-Desktop-v0.3.1-ExplorerRight.patch
+git apply --check Aster-Desktop-v0.3.2-SidebarIslands.patch
+git apply Aster-Desktop-v0.3.2-SidebarIslands.patch
 ```
 
-Open `preview.html` again. The patch includes React source, CSS, compiled JS and the standalone preview. Existing screenshots are from v0.3. Explorer and Changes now occupy an independent, width-resizable panel at the right edge of the workspace. Hide/show it with the titlebar folder button; Ctrl/Cmd+Shift+E opens Files. The left sidebar and the Glass/Solid settings remain independent.
+Open `preview.html` again. No rebuild is required. The patch includes JSX, CSS, compiled JS and the standalone preview. The project header outside Projects is removed; select a project by clicking its name, and expand/collapse via the chevron. All four sidebar groups share the existing material tokens. Explorer remains on the right. Existing screenshots are from older versions.
 
-Reverse with `git apply -R Aster-Desktop-v0.3.1-ExplorerRight.patch`.
+Reverse with `git apply -R Aster-Desktop-v0.3.2-SidebarIslands.patch`.

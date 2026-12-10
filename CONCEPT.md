@@ -73,3 +73,7 @@ Shell backdrop, translucent major surfaces, blurred floating controls, configura
 ## v0.3.1 — Right Explorer
 
 The Explorer/Changes panel moves to the right edge of the workspace, with its own width, scroll region and visibility setting. Projects and sessions remain on the left. Material and density settings are unchanged.
+
+## v0.3.2 — Floating sidebar islands
+
+Remove the redundant current-project picker above Projects. Focus is expressed by the selected project row, independent of expansion and activity status. Navigation, projects/sessions, agent activity and account share the same island tokens and material settings. Compact mode remains docked; the right Explorer is unchanged.
