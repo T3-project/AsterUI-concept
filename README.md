@@ -1,3 +1,7 @@
+# v0.3.3 — Editor Explorer hotfix
+
+- Files nằm trong Editor, Changes nằm trong Review. Nút đóng/mở ở cuối thanh công cụ tương ứng; Browser, Agents và Artifacts không còn Explorer. Kéo cạnh trái của Explorer để thay đổi chiều rộng trong công cụ hiện tại. Ctrl/Cmd+Shift+E vẫn mở Editor cùng Files.
+
 # v0.3.3 — Session Tabs & Tab Hierarchy
 
 - Session tabs theo project: chỉ các phiên đang mở/ghim, có menu mở lại phiên, đóng tab không xóa session, ghim từ menu hoặc sidebar. Phiên giữ bản nháp prompt và layout panel khi chuyển tab trong lần chạy.

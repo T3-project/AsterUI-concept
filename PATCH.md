@@ -1,12 +1,12 @@
-# Aster Desktop v0.3.2 -> v0.3.3 — Session Tabs
+# Aster Desktop v0.3.3 — Editor Explorer hotfix
 
-Apply from a clean v0.3.2 project root:
+Apply from a clean v0.3.3 project root:
 
 ```bash
-git apply --check Aster-Desktop-v0.3.3-SessionTabs.patch
-git apply Aster-Desktop-v0.3.3-SessionTabs.patch
+git apply --check Aster-Desktop-v0.3.3-EditorExplorer.patch
+git apply Aster-Desktop-v0.3.3-EditorExplorer.patch
 ```
 
-Open `preview.html` again; no rebuild needed. Open a session in the left sidebar to add its tab. Use the tab strip arrow menu to pin/unpin the active session or open another session in the same project. Close tabs without deleting the underlying session. Pinned tabs must be unpinned before closing. New sessions start from the plus button. Drafts and panel layout are retained during a running preview, not across reload. Existing screenshot files are from older versions.
+Open `preview.html` again; no rebuild needed. Explorer is nested inside Editor/Review. Toggle Files/Changes from the right end of each tool's toolbar; Ctrl/Cmd+Shift+E opens Files. Other tools do not display Explorer. All data remains simulated. This is a layout hotfix only, not the planned layout-presets update. Existing screenshots are from earlier versions.
 
-Reverse with `git apply -R Aster-Desktop-v0.3.3-SessionTabs.patch`.
+Reverse with `git apply -R Aster-Desktop-v0.3.3-EditorExplorer.patch`.

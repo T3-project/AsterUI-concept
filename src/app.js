@@ -102,10 +102,8 @@ class App extends Component {
         else
             this.setState({ view, nav: view, menu: null }); };
         this.showExplorer = (tab = 'files') => this.setState(s => ({ explorerVisible: true, explorerTab: tab, view: 'workspace', workbench: true, nav: 'sessions', tab: tab === 'files' ? 'editor' : 'review', tabs: s.tabs.includes(tab === 'files' ? 'editor' : 'review') ? s.tabs : [...s.tabs, tab === 'files' ? 'editor' : 'review'] }));
-        this.toggleExplorer = () => { const s = this.state; if (s.explorerVisible && s.view === 'workspace' && s.workbench)
-            this.setState({ explorerVisible: false });
-        else if (s.view === 'workspace' && s.workbench)
-            this.setState({ explorerVisible: true });
+        this.toggleExplorer = () => { const s = this.state; if (s.view === 'workspace' && s.workbench && s.tabs.includes(s.tab) && ['editor', 'review'].includes(s.tab))
+            this.setState({ explorerVisible: !s.explorerVisible });
         else
             this.showExplorer('files'); };
         this.openTab = (tab) => this.setState(s => ({ tab, view: 'workspace', workbench: true, nav: 'sessions', explorerTab: tab === 'editor' ? 'files' : tab === 'review' ? 'changes' : s.explorerTab, tabs: s.tabs.includes(tab) ? s.tabs : [...s.tabs, tab] }));
@@ -175,7 +173,7 @@ class App extends Component {
             React.createElement("strong", null, "Aster")),
         React.createElement("div", { className: "menubar" }, ['File', 'Edit', 'View', 'Workspace', 'Help'].map(m => React.createElement("div", { className: "menu-wrap", key: m },
             React.createElement("button", { className: "native-menu", onClick: () => this.toggleMenu(m) }, m),
-            this.menu(m, m === 'File' ? [{ label: 'New session', icon: 'plus', shortcut: 'Ctrl N', action: this.newSession }, { label: 'Open project', icon: 'folder', action: () => this.openModal('project') }, { label: 'Open file', icon: 'file', shortcut: 'Ctrl P', action: () => this.openModal('file') }] : m === 'Edit' ? [{ label: 'Command palette', icon: 'command', shortcut: 'Ctrl K', action: () => this.openModal('command') }, { label: 'Preferences', icon: 'settings', action: () => this.navigate('settings') }] : m === 'View' ? [{ label: 'Toggle sidebar', icon: 'sidebar', shortcut: 'Ctrl B', action: () => this.setState({ sidebar: !s.sidebar }) }, { label: 'Toggle workbench', icon: 'panel-right', action: () => this.setState({ workbench: !s.workbench, view: 'workspace', layout: 'split' }) }, { label: 'Toggle terminal', icon: 'terminal', shortcut: 'Ctrl `', action: () => this.setState({ terminal: !s.terminal, workbench: true, view: 'workspace' }) }, { label: 'Switch theme', icon: s.theme === 'light' ? 'moon' : 'sun', action: () => this.setState({ theme: s.theme === 'light' ? 'dark' : 'light' }) }] : m === 'Workspace' ? [{ label: 'New agent', icon: 'bot', action: () => this.openModal('agent') }, { label: 'Task manager', icon: 'list-check', action: () => this.navigate('tasks') }, { label: 'Automations', icon: 'clock', action: () => this.navigate('automations') }] : [{ label: 'Keyboard shortcuts', icon: 'command', action: () => this.openModal('shortcuts') }, { label: 'About this prototype', icon: 'info', action: () => this.openModal('about') }])))),
+            this.menu(m, m === 'File' ? [{ label: 'New session', icon: 'plus', shortcut: 'Ctrl N', action: this.newSession }, { label: 'Open project', icon: 'folder', action: () => this.openModal('project') }, { label: 'Open file', icon: 'file', shortcut: 'Ctrl P', action: () => this.openModal('file') }] : m === 'Edit' ? [{ label: 'Command palette', icon: 'command', shortcut: 'Ctrl K', action: () => this.openModal('command') }, { label: 'Preferences', icon: 'settings', action: () => this.navigate('settings') }] : m === 'View' ? [{ label: 'Toggle sidebar', icon: 'sidebar', shortcut: 'Ctrl B', action: () => this.setState({ sidebar: !s.sidebar }) }, { label: 'Toggle Explorer', icon: 'panel-right', action: this.toggleExplorer }, { label: 'Toggle workbench', icon: 'panel-right', action: () => this.setState({ workbench: !s.workbench, view: 'workspace', layout: 'split' }) }, { label: 'Toggle terminal', icon: 'terminal', shortcut: 'Ctrl `', action: () => this.setState({ terminal: !s.terminal, workbench: true, view: 'workspace' }) }, { label: 'Switch theme', icon: s.theme === 'light' ? 'moon' : 'sun', action: () => this.setState({ theme: s.theme === 'light' ? 'dark' : 'light' }) }] : m === 'Workspace' ? [{ label: 'New agent', icon: 'bot', action: () => this.openModal('agent') }, { label: 'Task manager', icon: 'list-check', action: () => this.navigate('tasks') }, { label: 'Automations', icon: 'clock', action: () => this.navigate('automations') }] : [{ label: 'Keyboard shortcuts', icon: 'command', action: () => this.openModal('shortcuts') }, { label: 'About this prototype', icon: 'info', action: () => this.openModal('about') }])))),
         React.createElement("button", { className: "command-center", onClick: () => this.openModal('command') },
             React.createElement(Icon, { name: "search", size: 14 }),
             React.createElement("span", null,
@@ -185,7 +183,6 @@ class App extends Component {
             React.createElement("kbd", null, "Ctrl K")),
         React.createElement("div", { className: "title-actions" },
             React.createElement(Btn, { icon: "sidebar", title: "Toggle sidebar", active: s.sidebar, onClick: () => this.setState({ sidebar: !s.sidebar }) }),
-            React.createElement(Btn, { icon: "folder", title: "Toggle Explorer", active: s.explorerVisible && s.view === 'workspace' && s.workbench, onClick: this.toggleExplorer }),
             React.createElement(Btn, { icon: "panel-bottom", title: "Toggle terminal", active: s.terminal && s.workbench, onClick: () => this.setState({ terminal: !s.terminal, workbench: true, view: 'workspace' }) }),
             React.createElement(Btn, { icon: "panel-right", title: "Toggle workbench", active: s.workbench, onClick: () => this.setState({ workbench: !s.workbench, view: 'workspace', layout: 'split' }) }),
             React.createElement("div", { className: "menu-wrap" },
@@ -286,7 +283,7 @@ class App extends Component {
                         React.createElement("small", null, "Local environment")),
                     React.createElement(Icon, { name: "settings", size: 15 })))),
         React.createElement("div", { className: "resize-handle vertical", onMouseDown: e => this.startDrag('sidebar', e) })); }
-    renderRightExplorer() { const s = this.state, p = this.project(), files = this.currentFiles().filter(f => f.change), reviewed = s.reviewed.filter(n => files.some(f => f.name === n)).length; return React.createElement("section", { className: "right-explorer", "aria-label": "Project explorer", style: { width: s.explorerWidth } },
+    renderRightExplorer(view) { const s = this.state, p = this.project(), files = this.currentFiles().filter(f => f.change), reviewed = s.reviewed.filter(n => files.some(f => f.name === n)).length; return React.createElement("section", { className: "right-explorer", "aria-label": view === 'files' ? 'Project files' : 'Review changes explorer', style: { width: s.explorerWidth } },
         React.createElement("header", { className: "explorer-header" },
             React.createElement("span", null, "Explorer"),
             React.createElement("div", { className: "inline-actions" },
@@ -294,14 +291,14 @@ class App extends Component {
                 React.createElement(Btn, { icon: "refresh", title: "Refresh files", onClick: () => this.toast('Files refreshed (mock)') }),
                 React.createElement(Btn, { icon: "x", title: "Hide Explorer", onClick: () => this.setState({ explorerVisible: false }) }))),
         React.createElement("div", { className: "explorer-tabs", role: "group", "aria-label": "Explorer views" },
-            React.createElement("button", { className: s.explorerTab === 'files' ? 'active' : '', "aria-pressed": s.explorerTab === 'files', onClick: () => this.setState({ explorerTab: 'files' }) },
+            React.createElement("button", { className: view === 'files' ? 'active' : '', "aria-pressed": view === 'files', onClick: () => this.showExplorer('files') },
                 React.createElement(Icon, { name: "folder", size: 14 }),
                 " Files"),
-            React.createElement("button", { className: s.explorerTab === 'changes' ? 'active' : '', "aria-pressed": s.explorerTab === 'changes', onClick: () => this.setState({ explorerTab: 'changes' }) },
+            React.createElement("button", { className: view === 'changes' ? 'active' : '', "aria-pressed": view === 'changes', onClick: () => this.showExplorer('changes') },
                 React.createElement(Icon, { name: "git-pull-request", size: 14 }),
                 " Changes ",
                 React.createElement("small", null, files.length))),
-        React.createElement("div", { className: "explorer-scroll" }, s.explorerTab === 'files' ? React.createElement(Fragment, null,
+        React.createElement("div", { className: "explorer-scroll" }, view === 'files' ? React.createElement(Fragment, null,
             React.createElement("div", { className: "explorer-root" },
                 React.createElement(Icon, { name: "folder-open", size: 14 }),
                 React.createElement("span", null, p.name),
@@ -624,33 +621,34 @@ class App extends Component {
                 lines.map((l, i) => renderLine(l, i, mods.includes(i) ? 'inserted' : '', mods.includes(i) ? '+' : '')))); return React.createElement("div", { className: "code-lines" }, lines.map((l, i) => React.createElement(Fragment, { key: i },
         diff && file.name === 'CheckoutService.cs' && removed[i] && renderLine(removed[i], i, 'removed', '−'),
         renderLine(l, i, diff && mods.includes(i) ? 'inserted' : '', diff && mods.includes(i) ? '+' : '')))); }
-    renderEditor() { const s = this.state, file = s.files.find(f => f.name === s.file); return React.createElement("div", { className: "editor-body" },
-        React.createElement("div", { className: "editor-main" },
-            React.createElement("div", { className: "file-tabs", role: "tablist", "aria-label": "Open editor files" },
-                s.fileTabs.map(name => { let f = s.files.find(x => x.name === name); return f && React.createElement("div", { key: name, className: 'file-tab ' + (name === s.file ? 'active' : '') },
-                    React.createElement("button", { role: "tab", "aria-selected": name === s.file, title: name, onClick: () => this.setState({ file: name, editMode: false }) },
-                        React.createElement(FileIcon, { file: f }),
-                        React.createElement("span", null, name)),
-                    React.createElement("button", { className: "tab-close", title: 'Close ' + name, onClick: () => this.closeFile(name) },
-                        React.createElement(Icon, { name: "x", size: 13 }))); }),
-                React.createElement(Btn, { icon: "plus", title: "Open file", onClick: () => this.openModal('file') })),
-            React.createElement("div", { className: "editor-breadcrumb" },
-                React.createElement(Btn, { icon: "panel-right", title: "Show files in Explorer", onClick: () => this.showExplorer('files') }),
-                React.createElement("span", null, file ? file.path.replace(/\//g, ' › ') : 'No file'),
-                React.createElement("div", { className: "spacer" }),
-                file && React.createElement(Btn, { icon: s.editMode ? 'check' : 'edit', title: s.editMode ? 'Finish editing' : 'Edit file', active: s.editMode, onClick: () => { this.setState({ editMode: !s.editMode }); if (s.editMode)
-                        this.toast('Saved in demo memory'); } }),
-                file && React.createElement(Btn, { icon: "copy", title: "Copy code", onClick: () => this.copyText(file.code) })),
-            React.createElement("div", { className: "code-scroll" }, this.renderCode(file)),
-            React.createElement("div", { className: "editor-footer" },
-                React.createElement("span", null, file ? file.type === 'cs' ? 'C#' : file.type.toUpperCase() : 'Plain text'),
-                React.createElement("span", null, "UTF-8"),
-                React.createElement("span", null, "Spaces: 4"),
-                React.createElement("span", null, s.editMode ? 'Editing' : 'Preview')))); }
+    renderEditor() { const s = this.state, file = s.files.find(f => f.name === s.file); return React.createElement("div", { className: "editor-view" },
+        React.createElement("div", { className: "file-tabs", role: "tablist", "aria-label": "Open editor files" },
+            s.fileTabs.map(name => { let f = s.files.find(x => x.name === name); return f && React.createElement("div", { key: name, className: 'file-tab ' + (name === s.file ? 'active' : '') },
+                React.createElement("button", { role: "tab", "aria-selected": name === s.file, title: name, onClick: () => this.setState({ file: name, editMode: false }) },
+                    React.createElement(FileIcon, { file: f }),
+                    React.createElement("span", null, name)),
+                React.createElement("button", { className: "tab-close", title: 'Close ' + name, onClick: () => this.closeFile(name) },
+                    React.createElement(Icon, { name: "x", size: 13 }))); }),
+            React.createElement(Btn, { icon: "plus", title: "Open file", onClick: () => this.openModal('file') })),
+        React.createElement("div", { className: "editor-breadcrumb" },
+            React.createElement("span", null, file ? file.path.replace(/\//g, ' › ') : 'No file'),
+            React.createElement("div", { className: "spacer" }),
+            file && React.createElement(Btn, { icon: s.editMode ? 'check' : 'edit', title: s.editMode ? 'Finish editing' : 'Edit file', active: s.editMode, onClick: () => { this.setState({ editMode: !s.editMode }); if (s.editMode)
+                    this.toast('Saved in demo memory'); } }),
+            file && React.createElement(Btn, { icon: "copy", title: "Copy code", onClick: () => this.copyText(file.code) }),
+            React.createElement(Btn, { icon: "panel-right", title: s.explorerVisible ? 'Hide Files' : 'Show Files', active: s.explorerVisible, onClick: this.toggleExplorer, className: "explorer-toggle" })),
+        React.createElement("div", { className: "editor-body" },
+            React.createElement("div", { className: "editor-main" },
+                React.createElement("div", { className: "code-scroll" }, this.renderCode(file)),
+                React.createElement("div", { className: "editor-footer" },
+                    React.createElement("span", null, file ? file.type === 'cs' ? 'C#' : file.type.toUpperCase() : 'Plain text'),
+                    React.createElement("span", null, "UTF-8"),
+                    React.createElement("span", null, "Spaces: 4"),
+                    React.createElement("span", null, s.editMode ? 'Editing' : 'Preview'))),
+            s.explorerVisible && this.renderRightExplorer('files'))); }
     renderReview() { const s = this.state, files = this.currentFiles().filter(f => f.change), file = files.find(f => f.name === s.file) || files[0]; return React.createElement("div", { className: "review-view" },
         React.createElement("div", { className: "review-toolbar" },
             React.createElement("div", { className: "review-heading" },
-                React.createElement(Btn, { icon: "panel-right", title: "Show changes in Explorer", onClick: () => this.showExplorer('changes') }),
                 React.createElement(Icon, { name: "git-pull-request", size: 17 }),
                 React.createElement("strong", null, "Review changes"),
                 React.createElement("span", { className: "muted" },
@@ -664,9 +662,10 @@ class App extends Component {
                     files.reduce((a, f) => a + f.dels, 0))),
             React.createElement("div", { className: "spacer" }),
             React.createElement(Btn, { icon: "layout", title: "Toggle split / unified diff", active: s.diffMode === 'split', onClick: () => this.setState({ diffMode: s.diffMode === 'split' ? 'unified' : 'split' }) }),
-            React.createElement(Btn, { icon: "check", label: s.approved ? 'Approved' : 'Approve all', kind: s.approved ? 'subtle' : 'primary', disabled: s.approved || !files.length, onClick: this.approve })),
-        !files.length ? React.createElement(Empty, { icon: "git-diff", title: "No pending changes", desc: "This project has no proposed changes in the demo.", action: React.createElement(Btn, { icon: "code", label: "Open editor", onClick: () => this.openTab('editor') }) }) : React.createElement("div", { className: "review-body" },
-            React.createElement("div", { className: "editor-main" },
+            React.createElement(Btn, { icon: "check", label: s.approved ? 'Approved' : 'Approve all', kind: s.approved ? 'subtle' : 'primary', disabled: s.approved || !files.length, onClick: this.approve }),
+            React.createElement(Btn, { icon: "panel-right", title: s.explorerVisible ? 'Hide Changes' : 'Show Changes', active: s.explorerVisible, onClick: this.toggleExplorer, className: "explorer-toggle" })),
+        React.createElement("div", { className: "review-body" },
+            React.createElement("div", { className: "editor-main" }, !files.length ? React.createElement(Empty, { icon: "git-diff", title: "No pending changes", desc: "This project has no proposed changes in the demo.", action: React.createElement(Btn, { icon: "code", label: "Open editor", onClick: () => this.openTab('editor') }) }) : React.createElement(Fragment, null,
                 React.createElement("div", { className: "diff-file-head" },
                     React.createElement(FileIcon, { file: file }),
                     React.createElement("strong", null, file.name),
@@ -685,7 +684,8 @@ class App extends Component {
                     React.createElement("span", null, "@@ -8,18 +8,32 @@"),
                     React.createElement("span", { className: "spacer" }),
                     React.createElement("span", null, s.diffMode === 'split' ? 'Side by side' : 'Unified')),
-                React.createElement("div", { className: "code-scroll" }, this.renderCode(file, true))))); }
+                React.createElement("div", { className: "code-scroll" }, this.renderCode(file, true)))),
+            s.explorerVisible && this.renderRightExplorer('changes'))); }
     renderTerminal() { const s = this.state; return React.createElement("section", { className: "terminal-panel", style: { height: s.termHeight } },
         React.createElement("div", { className: "resize-handle horizontal", onMouseDown: e => this.startDrag('terminal', e) }),
         React.createElement("div", { className: "terminal-header" },
@@ -1256,7 +1256,7 @@ class App extends Component {
         const project = this.project(), query = s.query.toLowerCase();
         const close = () => this.setState({ modal: null });
         let title = '', sub = '', body = null, actions = null, wide = false;
-        const commands = [['plus', 'New session', 'Ctrl N', this.newSession], ['folder', 'Open project', '', () => this.openModal('project')], ['file', 'Open file', 'Ctrl P', () => this.openModal('file')], ['bot', 'Agent manager', '', () => this.navigate('orchestrator')], ['list-check', 'Task queue', '', () => this.navigate('tasks')], ['globe', 'Open browser', '', () => this.openTab('browser')], ['code', 'Open editor', '', () => this.openTab('editor')], ['git-diff', 'Review changes', '', () => this.openTab('review')], ['terminal', 'Toggle terminal', 'Ctrl `', () => this.setState({ terminal: !s.terminal, workbench: true, view: 'workspace' })], ['moon', 'Switch theme', '', () => this.setState({ theme: s.theme === 'light' ? 'dark' : 'light' })], ['sidebar', 'Toggle sidebar', 'Ctrl B', () => this.setState({ sidebar: !s.sidebar })], ['folder', 'Show Explorer', 'Ctrl Shift E', () => this.showExplorer('files')], ['layers', 'Toggle glass / solid surfaces', '', () => this.setState({ material: s.material === 'glass' ? 'solid' : 'glass' })], ['settings', 'Settings', '', () => this.navigate('settings')]];
+        const commands = [['plus', 'New session', 'Ctrl N', this.newSession], ['folder', 'Open project', '', () => this.openModal('project')], ['file', 'Open file', 'Ctrl P', () => this.openModal('file')], ['bot', 'Agent manager', '', () => this.navigate('orchestrator')], ['list-check', 'Task queue', '', () => this.navigate('tasks')], ['globe', 'Open browser', '', () => this.openTab('browser')], ['code', 'Open editor', '', () => this.openTab('editor')], ['git-diff', 'Review changes', '', () => this.openTab('review')], ['terminal', 'Toggle terminal', 'Ctrl `', () => this.setState({ terminal: !s.terminal, workbench: true, view: 'workspace' })], ['moon', 'Switch theme', '', () => this.setState({ theme: s.theme === 'light' ? 'dark' : 'light' })], ['sidebar', 'Toggle sidebar', 'Ctrl B', () => this.setState({ sidebar: !s.sidebar })], ['folder', 'Show Explorer', 'Ctrl Shift E', () => this.showExplorer('files')], ['panel-right', 'Toggle Explorer', '', this.toggleExplorer], ['layers', 'Toggle glass / solid surfaces', '', () => this.setState({ material: s.material === 'glass' ? 'solid' : 'glass' })], ['settings', 'Settings', '', () => this.navigate('settings')]];
         const searchBox = (placeholder) => React.createElement("div", { className: "modal-search" },
             React.createElement(Icon, { name: "search", size: 18 }),
             React.createElement("input", { autoFocus: true, placeholder: placeholder, value: s.query, onChange: e => this.setState({ query: e.target.value }) }),
@@ -1469,8 +1469,7 @@ class App extends Component {
             s.sidebar && this.renderSidebar(),
             React.createElement("main", { id: "main-area", className: 'main-area view-' + s.view, ref: el => this.main = el }, s.view === 'workspace' ? React.createElement(Fragment, null,
                 (!s.workbench || s.layout !== 'workbench') && this.renderChat(),
-                s.workbench && this.renderWorkbench()) : s.view === 'home' ? this.renderHome() : s.view === 'orchestrator' ? this.renderOverview() : s.view === 'tasks' ? this.renderTasks() : s.view === 'automations' ? this.renderAutomations() : s.view === 'plugins' ? this.renderPlugins() : this.renderSettings()),
-            s.view === 'workspace' && s.workbench && s.explorerVisible && this.renderRightExplorer()),
+                s.workbench && this.renderWorkbench()) : s.view === 'home' ? this.renderHome() : s.view === 'orchestrator' ? this.renderOverview() : s.view === 'tasks' ? this.renderTasks() : s.view === 'automations' ? this.renderAutomations() : s.view === 'plugins' ? this.renderPlugins() : this.renderSettings())),
         this.renderStatusbar(),
         this.renderModal(),
         s.toast && React.createElement("div", { className: "toast", role: "status" },
