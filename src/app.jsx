@@ -3110,4 +3110,5 @@ class App extends Component {
     </div>
   }
 }
-ReactDOM.render(<App/>,document.getElementById('root'));
+const ShellApp = window.AsterShell.createApp(App, {Icon, Btn});
+ReactDOM.render(<ShellApp/>, document.getElementById('root'));

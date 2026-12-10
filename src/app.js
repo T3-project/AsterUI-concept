@@ -1521,4 +1521,5 @@ class App extends Component {
             React.createElement("span", null, s.toast),
             React.createElement(Btn, { icon: "x", title: "Dismiss", onClick: () => this.setState({ toast: '' }) }))); }
 }
-ReactDOM.render(React.createElement(App, null), document.getElementById('root'));
+const ShellApp = window.AsterShell.createApp(App, { Icon, Btn });
+ReactDOM.render(React.createElement(ShellApp, null), document.getElementById('root'));

@@ -12,6 +12,8 @@ if (result.diagnostics.some(d=>d.category===ts.DiagnosticCategory.Error)) {
   process.exit(1);
 }
 write('src/app.js',result.outputText);
-const html=read('index.html').replace('<link rel="stylesheet" href="src/styles.css">','<style>'+read('src/styles.css')+'</style>').replace(/<script src="([^"]+)"><\/script>/g,(_,f)=>'<script>'+read(f).replace(/<\/script/gi,'<\\/script')+'</script>');
+const html = read('index.html')
+  .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, f) => '<style>' + read(f) + '</style>')
+  .replace(/<script src="([^"]+)">\s*<\/script>/g, (_, f) => '<script>' + read(f).replace(/<\/script/gi, '<\\/script') + '</script>');
 write('preview.html',html);
 console.log('Built src/app.js and preview.html');

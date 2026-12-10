@@ -1,0 +1,83 @@
+/* Application Shell review — uses the existing material, tab and density tokens. */
+.shell-layout-picker { flex: none; }
+.shell-layout-button { display:flex; align-items:center; gap:7px; height:30px; padding:0 10px; border:1px solid var(--border); border-radius:var(--control-radius,6px); background:var(--surface); color:var(--text); white-space:nowrap; }
+.shell-layout-button:hover { background:var(--surface2); border-color:var(--border-strong); }
+.shell-layout-menu { width:290px; left:auto!important; right:0!important; max-height:calc(100vh - 65px); overflow:auto; padding:6px; }
+.shell-menu-heading { color:var(--muted); font-size:11px; font-weight:650; padding:6px 9px; }
+.shell-preset-row { display:flex; align-items:center; gap:11px; width:100%; text-align:left; border-radius:5px; padding:8px 9px; }
+.shell-preset-row:hover,.shell-preset-row.active { background:var(--surface2); }
+.shell-preset-row.active { color:var(--accent); }
+.shell-preset-copy { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+.shell-preset-copy strong { font-size:12px; font-weight:600; }
+.shell-preset-copy small,.shell-menu-footnote { font-size:11px; color:var(--muted); }
+.shell-menu-footnote { padding:9px; border-top:1px solid var(--border); margin-top:4px; }
+.shell-concept .title-actions .dropdown { max-height:calc(100vh - 65px); overflow:auto; }
+.shell-sidebar-hidden .navigation-shell { display:none; }
+.shell-session-right .main-area { flex-direction:row-reverse; }
+.shell-session-right .primary-pane .primary-resize { right:auto; left:calc(-1 * var(--gap,6px) - 3px); }
+.shell-session-right .main-area>.primary-hidden { margin-inline-end:0; margin-inline-start:calc(-1 * var(--gap)); }
+.shell-session-right .main-area>.workbench-hidden { margin-inline-start:0; margin-inline-end:calc(-1 * var(--gap)); }
+.shell-concept .shell-tool-tabs-bar { display:flex; align-items:center; flex:none; gap:3px; min-width:0; min-height:33px; padding:3px 4px; background:var(--surface); border:1px solid var(--border); border-radius:var(--card-radius,7px); }
+.material-glass .shell-tool-tabs-bar { background:var(--glass-control,var(--surface)); border-color:var(--glass-edge,var(--border)); }
+.shell-tool-tabs { display:flex; align-items:center; flex:1; gap:3px; overflow-x:auto; min-width:0; scrollbar-width:thin; }
+.shell-tool-tab { display:flex; flex:none; align-items:center; border:1px solid transparent; border-radius:5px; color:var(--muted); }
+.shell-tool-tab.active { color:var(--text); border-color:var(--tab-selected-edge,var(--border-strong)); background:var(--tab-selected,var(--surface2)); box-shadow:inset 0 -2px var(--accent); }
+.tabs-pill .shell-tool-tab { border-radius:14px; }
+.shell-tool-tab>button { display:flex; align-items:center; justify-content:center; gap:5px; min-height:26px; padding:3px 7px; white-space:nowrap; }
+.shell-tool-tab>button:hover { color:var(--text); background:var(--surface2); }
+.shell-tool-tab .shell-tab-pin,.shell-tool-tab .shell-tab-close { padding:2px; width:20px; color:var(--muted); }
+.shell-tab-pin:not(.pinned) { opacity:.32; }
+.shell-tool-tab:hover .shell-tab-pin,.shell-tab-pin:focus-visible,.shell-tab-pin.pinned { opacity:1; }
+.shell-tab-pin.pinned { color:var(--accent); }
+.shell-tool-tab-controls { display:flex; align-items:center; flex:none; gap:1px; border-left:1px solid var(--border); padding-left:3px; }
+.shell-tool-tab-controls .btn,.shell-tool-add .btn { width:27px; padding:0; }
+.shell-tool-add .dropdown { left:auto; right:0; }
+.shell-concept .workbench-hidden>.shell-tool-tabs-bar { visibility:hidden; }
+.shell-tool-content { flex:1; display:flex; min-width:0; min-height:0; overflow:hidden; }
+.shell-tool-main,.shell-secondary-tool { flex:1; min-width:0; min-height:0; }
+.shell-secondary-tool { display:flex; flex-direction:column; border-left:1px solid var(--border); }
+.shell-secondary-header { display:flex; justify-content:space-between; align-items:center; padding:4px 8px; border-bottom:1px solid var(--border); background:var(--surface); }
+.shell-secondary-header select { max-width:80%; background:var(--panel); border:1px solid var(--border); border-radius:4px; padding:4px; }
+.shell-split .editor-body,.shell-split .browser-view { min-width:0; }
+.shell-sample { display:flex; flex-direction:column; min-width:0; min-height:0; height:100%; background:var(--panel); }
+.shell-sample-header { display:flex; align-items:center; gap:8px; padding:10px 13px; background:var(--surface); border-bottom:1px solid var(--border); }
+.shell-sample-header strong { display:block; font-size:13px; }
+.shell-sample-header small { display:block; font-size:11px; color:var(--muted); }
+.shell-sample-body { display:flex; flex:1; min-width:0; min-height:0; overflow:hidden; }
+.shell-sample-main { flex:1; min-width:0; overflow:auto; }
+.shell-tool-inspector { width:clamp(145px,28%,225px); flex:none; display:flex; flex-direction:column; gap:6px; padding:12px 9px; background:var(--surface); border-left:1px solid var(--border); overflow:auto; }
+.shell-tool-inspector>strong { text-transform:uppercase; font-size:11px; color:var(--muted); letter-spacing:.04em; margin:4px 3px 7px; }
+.shell-tool-inspector>button:not(.btn),.shell-inspector-item { display:flex; align-items:center; text-align:left; gap:7px; padding:8px 7px; border-radius:5px; }
+.shell-tool-inspector>button:hover,.shell-tool-inspector>button.active { background:var(--accent-bg); color:var(--accent); }
+.shell-tool-inspector button span { min-width:0; overflow-wrap:anywhere; }
+.shell-tool-inspector button small { display:block; color:var(--muted); font-size:10px; margin-top:3px; }
+.shell-tool-inspector>.btn { height:auto; min-height:30px; white-space:normal; text-align:left; margin-top:10px; }
+.shell-research-document { padding:clamp(18px,5%,45px); line-height:1.7; }
+.shell-eyebrow { color:var(--muted); font-size:10px; font-weight:650; letter-spacing:.12em; }
+.shell-research-document h2 { margin:10px 0 4px; font-size:23px; font-weight:600; }
+.shell-research-document hr { border:0; border-top:1px solid var(--border); margin:25px 0; }
+.shell-research-document label { display:block; font-weight:600; margin-bottom:8px; }
+.shell-research-document textarea { width:100%; min-height:120px; border:1px solid var(--border); border-radius:6px; padding:12px; background:var(--surface); }
+.shell-canvas-board { flex:1; min-width:0; overflow:auto; padding:28px; display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); grid-auto-rows:minmax(140px,auto); align-content:start; gap:20px; background-color:var(--bg); background-image:radial-gradient(var(--border-strong) .8px,transparent .8px); background-size:17px 17px; }
+.shell-note { min-height:140px; padding:14px; border:2px solid transparent; border-radius:5px; color:#303339; background:#fae7ad; box-shadow:0 3px 10px #0001; display:flex; flex-direction:column; }
+.shell-note.blue { background:#cce1f9; }.shell-note.green { background:#d0e8d3; }
+.shell-note.selected { border-color:var(--accent); }
+.shell-note textarea { flex:1; min-height:80px; margin-top:10px; width:100%; border:0; background:transparent; color:#303339; line-height:1.5; }
+.shell-office-types { display:flex; align-items:center; padding:6px 10px; gap:6px; overflow:auto; border-bottom:1px solid var(--border); }
+.shell-office-types button { padding:5px 10px; border-radius:5px; white-space:nowrap; color:var(--muted); }
+.shell-office-types button.active { background:var(--accent-bg); color:var(--accent); }
+.shell-office-stage { background:var(--surface2); padding:18px; }
+.shell-paper { display:block; width:min(100%,600px); min-height:380px; margin:0 auto; border:1px solid #d7dce4; border-radius:3px; box-shadow:0 3px 12px #0001; padding:clamp(18px,6%,40px); background:#fff; color:#283344; white-space:pre-wrap; line-height:1.8; }
+.shell-document { resize:vertical; height:calc(100% - 8px); }
+.shell-sheet { overflow:auto; background:var(--panel); border:1px solid var(--border); }
+.shell-sheet table { border-collapse:collapse; width:100%; }
+.shell-sheet th,.shell-sheet td { border:1px solid var(--border); }
+.shell-sheet th { color:var(--muted); background:var(--surface); font-size:11px; padding:6px; }
+.shell-sheet input { width:100%; min-width:100px; padding:8px; border:0; background:transparent; }
+.shell-sheet tr:first-child input { font-weight:650; background:var(--accent-bg); }
+.shell-slide-stage { display:grid; place-items:center; height:100%; min-height:220px; }
+.shell-slide { width:min(100%,600px); aspect-ratio:16/9; background:#25364c; color:#e8eef9; display:flex; flex-direction:column; justify-content:center; padding:8%; border-radius:4px; }
+.shell-slide .shell-eyebrow { color:#adbed7; }.shell-slide h1 { font-size:clamp(19px,3vw,34px); margin:8px 0; }.shell-slide p { color:#cfdaeb; }
+.shell-status-tool { color:var(--muted); font-size:11px; padding:0 6px; }
+@media(max-width:1050px) { .shell-tool-tab .shell-tab-pin:not(.pinned) { display:none; } .shell-tool-inspector { width:135px; } .shell-canvas-board { padding:14px; gap:12px; } }
+@media(prefers-reduced-motion:reduce) { .shell-concept * { transition-duration:0s!important; } }
