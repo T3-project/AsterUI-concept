@@ -278,7 +278,7 @@
                     h('select',{'aria-label':'Secondary tool',value:s.splitTab,onChange:e=>this.setState({splitTab:e.target.value})},
                       ...tools.filter(t=>t[0]!==s.tab).map(([id,,label])=>h('option',{key:id,value:id},label))),
                     h(Btn,{icon:'x',title:'Close split view',onClick:()=>this.setState({splitTab:null})})),
-                  h('div',{className:'workbench-content',key:s.splitTab},this.renderTool(s.splitTab))))
+                  h('div',{className:'workbench-content',key:s.splitTab},this.renderTool(s.splitTab)))
               )),
             this.renderTerminal());
         }
