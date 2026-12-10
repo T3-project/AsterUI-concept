@@ -395,7 +395,6 @@ class App extends Component {
       project:next.project,
       view:'workspace',
       nav:'sessions',
-      layout:'split',
       sessionViews:views,
       sessionTabs:s.sessionTabs.includes(id)?s.sessionTabs:[...s.sessionTabs,id],
       lastSessionByProject:{...s.lastSessionByProject,[next.project]:id},
@@ -447,7 +446,6 @@ class App extends Component {
       session:null,
       view:'home',
       nav:'sessions',
-      layout:'split',
       menu:null,
       sessionViews:q.session?{...q.sessionViews,[q.session]:this.captureSessionView(q)}:q.sessionViews,
       expanded:{...q.expanded,[id]:true}
@@ -457,7 +455,6 @@ class App extends Component {
     view:'home',
     nav:'sessions',
     session:null,
-    layout:'split',
     prompt:'',
     context:[],
     chatSearch:false,
@@ -468,10 +465,10 @@ class App extends Component {
   }));
   navigate=(view)=>{
     if(view==='sessions'){
-      this.setState(s=>({nav:view,view:s.session?'workspace':'home',layout:'split',menu:null}))
+      this.setState(s=>({nav:view,view:s.session?'workspace':'home',menu:null}))
     }else if(view==='files'||view==='changes'){
       this.showExplorer(view)
-    }else this.setState({view,nav:view,layout:'split',menu:null})
+    }else this.setState({view,nav:view,menu:null})
   };
   showExplorer=(tab='files')=>this.setState({
     [tab==='changes'?'changesVisible':'explorerVisible']:true,
@@ -888,7 +885,7 @@ class App extends Component {
       ['orchestrator','bot','Agent manager'],
       ['tasks','list-check','Tasks'],
       ['automations','clock','Automations'],
-      ['plugins','puzzle','Plugins']
+      ['plugins', 'puzzle', 'Extensions & tools']
     ];
     return <aside className="activity-rail">
       <button
@@ -944,7 +941,7 @@ class App extends Component {
             ['orchestrator','bot','Agent manager'],
             ['tasks','list-check','Task queue'],
             ['automations','clock','Automations'],
-            ['plugins','puzzle','Plugins']
+            ['plugins', 'puzzle', 'Extensions & tools']
           ].map(([id,ic,label])=><button
             key={id}
             title={id==='tasks'?'Tasks':label}

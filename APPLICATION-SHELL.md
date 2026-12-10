@@ -1,18 +1,21 @@
-# Application Shell — review concept
+# Application Shell — P0 / P1 review
 
-This branch implements a visual prototype for the eight agreed workspace layouts. It does not select any production technology or change agent behavior.
+## Revised layouts
 
-- Assistant: conversation first, workbench hidden by default.
-- Dev: editor and terminal, session on the left.
-- Orches: existing session-agent coordination and artifacts, session on the left.
-- Computer Use: existing browser preview, session on the left.
-- Research: sample source reader and editable synthesis notes, session on the left.
-- Canvas: sample board and editable notes, session on the right, compact navigation.
-- Office: sample documents, spreadsheets, slides and PDF preview, session on the right, compact navigation.
-- Focus: hide navigation and conversation, preserve the selected tool, restore the preceding layout via Exit Focus.
+Four core layouts: **Assistant, Dev, Orches, Research**. Focus is no longer a layout. Computer Use is no longer a separate layout: Desktop and Browser are ordinary tools, available alongside Editor and Review in Dev and in other layouts.
 
-The title bar has a layout switcher and Customize Layout. Layout presets do not change the current session or composer agent mode. Panel arrangements are remembered while the prototype is open. Workbench tools have a separate tab strip with open, close, pin, reorder and split controls. Customize Layout includes expanded/compact/hidden navigation, session side, workbench, bottom dock, status bar, density, material and tab style.
+Canvas and Office are optional first-party extension layouts. In Extensions & tools, independently enable Canvas, Documents, Spreadsheets, Slides or PDF. All are disabled initially. Office appears when at least one Office tool is enabled. Disabling a tool removes its tab, split, preset and command without deleting its sample content. This is an interaction concept, not a commitment to an implementation technology, lazy-loading architecture or startup time.
 
-## Review
+## Shell interaction
 
-Open preview.html offline, or index.html with the existing files. Choose a session, switch through the eight layouts, and check that the session remains selected. Try changing the session side, toggling panels, opening and closing tools, splitting the workbench and entering/exiting Focus. Existing editor, review, browser, agent and terminal interactions are retained. The new Research, Canvas and Office tools contain illustrative sample content only. The second split uses the existing tool controls and shared sample state; independent tool instances, full document editors, desktop capture and custom saved presets are not part of this review.
+- Title Bar: global controls for sidebar, session, workbench, Bottom Dock, and Customize Layout. Settings stays in sidebar.
+- Session Tab Bar: new session, actions, maximize/restore and close panel. Pinning in menu only.
+- Workbench Tab Bar: add tool, split, actions, maximize/restore and close panel. No pin buttons. Closing the last tool leaves an empty workbench.
+- File/Changes Explorer belongs to its tool. Dock maximize stays inside the workbench. Dock actions contain terminal management.
+- Pill tabs use a quiet active background without accent stripes, multiple borders or pin buttons. Close affordances reserve space and are visible on active, hover or keyboard focus.
+- Closing a panel preserves its content. Maximize temporarily changes geometry; restore returns prior panel visibility/width. New sessions and selecting sessions preserve a visible split. Explicit navigation to a hidden conversation reveals it, without resetting tool tabs or dock state.
+- Shell menus are positioned at viewport level and clamped horizontally/vertically; compact controls and scrollable tab strips reduce overflow. Reduced-motion preference is respected.
+
+## Review scope
+
+Orches and Research content are unchanged pending P2. Desktop, Canvas and Office are mock work tools, not functional external applications. No backend, native runtime or performance claim. Review in preview.html and index.html; visual checks on different screen sizes are still required.

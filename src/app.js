@@ -85,7 +85,7 @@ class App extends Component {
         this.captureSessionView = (s) => ({ file: s.file, fileTabs: s.fileTabs, reviewFile: s.reviewFile, prompt: s.prompt, context: s.context, chatSearch: s.chatSearch, sessionSearch: s.sessionSearch, editMode: s.editMode });
         this.defaultSessionView = (project) => { const file = project === 'estudy' ? 'StudentDashboard.tsx' : project === 'pleiades' ? 'lib.rs' : project === 'nex' ? 'CheckoutService.cs' : null; return { file, fileTabs: project === 'nex' ? ['CheckoutService.cs', 'CheckoutValidator.cs'] : file ? [file] : [], reviewFile: project === 'nex' ? 'CheckoutService.cs' : null, prompt: '', context: [], chatSearch: false, sessionSearch: '', editMode: false }; };
         this.selectSession = (id) => this.setState(s => { const next = s.sessions.find(x => x.id === id); if (!next)
-            return null; const views = s.session && s.session !== id ? { ...s.sessionViews, [s.session]: this.captureSessionView(s) } : s.sessionViews; const current = s.session === id ? this.captureSessionView(s) : views[id] || this.defaultSessionView(next.project); return { ...current, session: id, project: next.project, view: 'workspace', nav: 'sessions', layout: 'split', sessionViews: views, sessionTabs: s.sessionTabs.includes(id) ? s.sessionTabs : [...s.sessionTabs, id], lastSessionByProject: { ...s.lastSessionByProject, [next.project]: id }, menu: null, sessionMenu: null, expanded: { ...s.expanded, [next.project]: true } }; });
+            return null; const views = s.session && s.session !== id ? { ...s.sessionViews, [s.session]: this.captureSessionView(s) } : s.sessionViews; const current = s.session === id ? this.captureSessionView(s) : views[id] || this.defaultSessionView(next.project); return { ...current, session: id, project: next.project, view: 'workspace', nav: 'sessions', sessionViews: views, sessionTabs: s.sessionTabs.includes(id) ? s.sessionTabs : [...s.sessionTabs, id], lastSessionByProject: { ...s.lastSessionByProject, [next.project]: id }, menu: null, sessionMenu: null, expanded: { ...s.expanded, [next.project]: true } }; });
         this.projectSessionTabs = (s = this.state) => { const available = s.sessionTabs.map(id => s.sessions.find(x => x.id === id && x.project === s.project)).filter(Boolean); return [...available.filter(x => s.pinnedSessions.includes(x.id)), ...available.filter(x => !s.pinnedSessions.includes(x.id))]; };
         this.closeSessionTab = (id) => { if (this.state.pinnedSessions.includes(id))
             return; const visible = this.projectSessionTabs(), index = visible.findIndex(x => x.id === id), fallback = visible[index + 1] || visible[index - 1]; this.setState(s => ({ sessionTabs: s.sessionTabs.filter(x => x !== id), menu: null }), () => { if (this.state.session === id) {
@@ -104,16 +104,16 @@ class App extends Component {
         this.selectProject = (id) => { const s = this.state, candidates = s.sessions.filter(x => x.project === id), last = candidates.find(x => x.id === s.lastSessionByProject[id] && s.sessionTabs.includes(x.id)), first = last || candidates.find(x => s.sessionTabs.includes(x.id)) || candidates[0]; if (first)
             this.selectSession(first.id);
         else
-            this.setState(q => ({ ...this.defaultSessionView(id), project: id, session: null, view: 'home', nav: 'sessions', layout: 'split', menu: null, sessionViews: q.session ? { ...q.sessionViews, [q.session]: this.captureSessionView(q) } : q.sessionViews, expanded: { ...q.expanded, [id]: true } })); };
-        this.newSession = () => this.setState(s => ({ view: 'home', nav: 'sessions', session: null, layout: 'split', prompt: '', context: [], chatSearch: false, sessionSearch: '', menu: null, sessionMenu: null, sessionViews: s.session ? { ...s.sessionViews, [s.session]: this.captureSessionView(s) } : s.sessionViews }));
+            this.setState(q => ({ ...this.defaultSessionView(id), project: id, session: null, view: 'home', nav: 'sessions', menu: null, sessionViews: q.session ? { ...q.sessionViews, [q.session]: this.captureSessionView(q) } : q.sessionViews, expanded: { ...q.expanded, [id]: true } })); };
+        this.newSession = () => this.setState(s => ({ view: 'home', nav: 'sessions', session: null, prompt: '', context: [], chatSearch: false, sessionSearch: '', menu: null, sessionMenu: null, sessionViews: s.session ? { ...s.sessionViews, [s.session]: this.captureSessionView(s) } : s.sessionViews }));
         this.navigate = (view) => { if (view === 'sessions') {
-            this.setState(s => ({ nav: view, view: s.session ? 'workspace' : 'home', layout: 'split', menu: null }));
+            this.setState(s => ({ nav: view, view: s.session ? 'workspace' : 'home', menu: null }));
         }
         else if (view === 'files' || view === 'changes') {
             this.showExplorer(view);
         }
         else
-            this.setState({ view, nav: view, layout: 'split', menu: null }); };
+            this.setState({ view, nav: view, menu: null }); };
         this.showExplorer = (tab = 'files') => this.setState({ [tab === 'changes' ? 'changesVisible' : 'explorerVisible']: true, termMaximized: false, workbench: true, tab: tab === 'changes' ? 'review' : 'editor', menu: null });
         this.toggleExplorer = () => { const s = this.state; if (s.workbench && ['editor', 'review'].includes(s.tab)) {
             const key = s.tab === 'review' ? 'changesVisible' : 'explorerVisible';
@@ -237,7 +237,7 @@ class App extends Component {
                 this.menu('layout-options', [{ label: s.terminal && s.workbench ? 'Hide terminal' : 'Open terminal', icon: 'terminal', shortcut: 'Ctrl `', action: this.toggleTerminal }, { label: s.layout === 'workbench' && s.workbench ? 'Restore split' : 'Maximize workbench', icon: 'maximize', action: this.toggleWorkbenchMax }, { divider: true }, { label: 'Default density', icon: 'layout', checked: s.density === 'default', action: () => this.setState({ density: 'default' }) }, { label: 'Compact density', icon: 'layout', checked: s.density === 'compact', action: () => this.setState({ density: 'compact' }) }, { divider: true }, { label: 'Connected tabs', icon: 'panel-right', checked: s.tabStyle === 'connected', action: () => this.setState({ tabStyle: 'connected' }) }, { label: 'Pill tabs', icon: 'square', checked: s.tabStyle === 'pill', action: () => this.setState({ tabStyle: 'pill' }) }, { divider: true }, { label: 'Translucent surfaces', icon: 'layers', checked: s.material === 'glass', action: () => this.setState({ material: 'glass' }) }, { label: 'Solid surfaces', icon: 'square', checked: s.material === 'solid', action: () => this.setState({ material: 'solid' }) }])),
             React.createElement("button", { type: "button", className: 'btn header-workbench ' + (s.workbench ? 'selected' : ''), title: "Toggle workbench", "aria-label": "Toggle workbench", "aria-pressed": s.workbench, onClick: this.toggleWorkbench },
                 React.createElement(Icon, { name: "panel-right", size: 17 })))); }
-    renderRail() { const s = this.state; const links = [['sessions', 'messages', 'Sessions'], ['orchestrator', 'bot', 'Agent manager'], ['tasks', 'list-check', 'Tasks'], ['automations', 'clock', 'Automations'], ['plugins', 'puzzle', 'Plugins']]; return React.createElement("aside", { className: "activity-rail" },
+    renderRail() { const s = this.state; const links = [['sessions', 'messages', 'Sessions'], ['orchestrator', 'bot', 'Agent manager'], ['tasks', 'list-check', 'Tasks'], ['automations', 'clock', 'Automations'], ['plugins', 'puzzle', 'Extensions & tools']]; return React.createElement("aside", { className: "activity-rail" },
         React.createElement("button", { className: 'rail-btn home-btn ' + (s.view === 'home' ? 'active' : ''), title: "Home / New session", onClick: this.newSession },
             React.createElement(Icon, { name: "home", size: 20 })),
         React.createElement("div", { className: "rail-line" }),
@@ -264,7 +264,7 @@ class App extends Component {
                 React.createElement("button", { className: "quick-link", title: "Search sessions", onClick: () => this.openModal('sessionSearch') },
                     React.createElement(Icon, { name: "search", size: 15 }),
                     React.createElement("span", null, "Search sessions")),
-                [['orchestrator', 'bot', 'Agent manager'], ['tasks', 'list-check', 'Task queue'], ['automations', 'clock', 'Automations'], ['plugins', 'puzzle', 'Plugins']].map(([id, ic, label]) => React.createElement("button", { key: id, title: id === 'tasks' ? 'Tasks' : label, className: 'quick-link ' + (s.view === id ? 'active' : ''), onClick: () => this.navigate(id) },
+                [['orchestrator', 'bot', 'Agent manager'], ['tasks', 'list-check', 'Task queue'], ['automations', 'clock', 'Automations'], ['plugins', 'puzzle', 'Extensions & tools']].map(([id, ic, label]) => React.createElement("button", { key: id, title: id === 'tasks' ? 'Tasks' : label, className: 'quick-link ' + (s.view === id ? 'active' : ''), onClick: () => this.navigate(id) },
                     React.createElement(Icon, { name: ic, size: 15 }),
                     React.createElement("span", null, label),
                     id === 'orchestrator' && React.createElement("span", { className: "nav-count" }, s.agents.filter(a => a.status === 'running').length))))),

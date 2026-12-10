@@ -1,44 +1,84 @@
-/* Application Shell review — uses the existing material, tab and density tokens. */
-.shell-layout-picker { flex: none; }
-.shell-layout-button { display:flex; align-items:center; gap:7px; height:30px; padding:0 10px; border:1px solid var(--border); border-radius:var(--control-radius,6px); background:var(--surface); color:var(--text); white-space:nowrap; }
-.shell-layout-button:hover { background:var(--surface2); border-color:var(--border-strong); }
-.shell-layout-menu { width:290px; left:auto!important; right:0!important; max-height:calc(100vh - 65px); overflow:auto; padding:6px; }
-.shell-menu-heading { color:var(--muted); font-size:11px; font-weight:650; padding:6px 9px; }
-.shell-preset-row { display:flex; align-items:center; gap:11px; width:100%; text-align:left; border-radius:5px; padding:8px 9px; }
-.shell-preset-row:hover,.shell-preset-row.active { background:var(--surface2); }
-.shell-preset-row.active { color:var(--accent); }
-.shell-preset-copy { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
-.shell-preset-copy strong { font-size:12px; font-weight:600; }
-.shell-preset-copy small,.shell-menu-footnote { font-size:11px; color:var(--muted); }
-.shell-menu-footnote { padding:9px; border-top:1px solid var(--border); margin-top:4px; }
-.shell-concept .title-actions .dropdown { max-height:calc(100vh - 65px); overflow:auto; }
-.shell-sidebar-hidden .navigation-shell { display:none; }
-.shell-session-right .main-area { flex-direction:row-reverse; }
-.shell-session-right .primary-pane .primary-resize { right:auto; left:calc(-1 * var(--gap,6px) - 3px); }
-.shell-session-right .main-area>.primary-hidden { margin-inline-end:0; margin-inline-start:calc(-1 * var(--gap)); }
-.shell-session-right .main-area>.workbench-hidden { margin-inline-start:0; margin-inline-end:calc(-1 * var(--gap)); }
-.shell-concept .shell-tool-tabs-bar { display:flex; align-items:center; flex:none; gap:3px; min-width:0; min-height:33px; padding:3px 4px; background:var(--surface); border:1px solid var(--border); border-radius:var(--card-radius,7px); }
-.material-glass .shell-tool-tabs-bar { background:var(--glass-control,var(--surface)); border-color:var(--glass-edge,var(--border)); }
-.shell-tool-tabs { display:flex; align-items:center; flex:1; gap:3px; overflow-x:auto; min-width:0; scrollbar-width:thin; }
-.shell-tool-tab { display:flex; flex:none; align-items:center; border:1px solid transparent; border-radius:5px; color:var(--muted); }
-.shell-tool-tab.active { color:var(--text); border-color:var(--tab-selected-edge,var(--border-strong)); background:var(--tab-selected,var(--surface2)); box-shadow:inset 0 -2px var(--accent); }
-.tabs-pill .shell-tool-tab { border-radius:14px; }
-.shell-tool-tab>button { display:flex; align-items:center; justify-content:center; gap:5px; min-height:26px; padding:3px 7px; white-space:nowrap; }
-.shell-tool-tab>button:hover { color:var(--text); background:var(--surface2); }
-.shell-tool-tab .shell-tab-pin,.shell-tool-tab .shell-tab-close { padding:2px; width:20px; color:var(--muted); }
-.shell-tab-pin:not(.pinned) { opacity:.32; }
-.shell-tool-tab:hover .shell-tab-pin,.shell-tab-pin:focus-visible,.shell-tab-pin.pinned { opacity:1; }
-.shell-tab-pin.pinned { color:var(--accent); }
-.shell-tool-tab-controls { display:flex; align-items:center; flex:none; gap:1px; border-left:1px solid var(--border); padding-left:3px; }
-.shell-tool-tab-controls .btn,.shell-tool-add .btn { width:27px; padding:0; }
-.shell-tool-add .dropdown { left:auto; right:0; }
-.shell-concept .workbench-hidden>.shell-tool-tabs-bar { visibility:hidden; }
-.shell-tool-content { flex:1; display:flex; min-width:0; min-height:0; overflow:hidden; }
-.shell-tool-main,.shell-secondary-tool { flex:1; min-width:0; min-height:0; }
-.shell-secondary-tool { display:flex; flex-direction:column; border-left:1px solid var(--border); }
-.shell-secondary-header { display:flex; justify-content:space-between; align-items:center; padding:4px 8px; border-bottom:1px solid var(--border); background:var(--surface); }
-.shell-secondary-header select { max-width:80%; background:var(--panel); border:1px solid var(--border); border-radius:4px; padding:4px; }
-.shell-split .editor-body,.shell-split .browser-view { min-width:0; }
+/* Aster Application Shell — clean tabs, scoped controls and viewport-bounded menus. */
+.shell-concept .titlebar {gap:7px;min-width:0;z-index:25;}
+.shell-concept .shell-brand {display:flex;align-items:center;gap:7px;flex:none;padding:0 3px;}
+.shell-concept .command-center {flex:1 1 240px;min-width:32px;max-width:520px;overflow:hidden;}
+.shell-concept .command-center>span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.shell-concept .titlebar>.shell-global-controls {display:flex;flex:none;gap:2px;padding-left:6px;margin-left:0;align-items:center;}
+.shell-global-controls .btn,.shell-panel-controls .btn,.shell-concept .terminal-header>.btn,.shell-concept .terminal-header>.menu-wrap>.btn {width:26px;height:26px;padding:0;flex:none;border-radius:5px;}
+.shell-global-controls .btn.selected {background:var(--surface2);color:var(--text);}
+.shell-layout-picker {flex:none;margin-left:auto;}
+.shell-layout-button {display:flex;align-items:center;gap:6px;height:29px;padding:0 8px;border:0;border-radius:5px;color:var(--text);white-space:nowrap;}
+.shell-layout-button:hover,.shell-layout-button[aria-expanded="true"] {background:var(--surface2);}
+.shell-layout-button span {font-size:12px;font-weight:550;}
+.shell-floating-menu {z-index:120;display:flex;flex-direction:column;align-items:stretch;padding:5px;overflow-x:hidden;overflow-y:auto;background:var(--panel);border:1px solid var(--border-strong);border-radius:8px;box-shadow:var(--shadow);color:var(--text);overscroll-behavior:contain;animation:shell-menu-in 130ms ease-out;}
+.shell-floating-menu .menu-item {display:flex;align-items:center;gap:8px;min-height:30px;flex:none;text-align:left;padding:5px 7px;border-radius:4px;}
+.shell-floating-menu .menu-item span {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.shell-floating-menu .menu-item:hover,.shell-preset-row:hover {background:var(--surface2);}
+.shell-floating-menu .menu-divider {flex:none;margin:4px 2px;border-top:1px solid var(--border);}
+.shell-menu-heading {color:var(--muted);font-size:11px;font-weight:600;padding:7px 8px;}
+.shell-preset-row {display:flex;align-items:center;gap:9px;text-align:left;border-radius:5px;padding:8px;flex:none;}
+.shell-preset-row.active {background:var(--surface2);color:var(--accent);}
+.shell-preset-copy {display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;}
+.shell-preset-copy strong {font-size:12px;font-weight:600;}
+.shell-preset-copy small {font-size:11px;line-height:1.35;color:var(--muted);}
+@keyframes shell-menu-in {from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:translateY(0);}}
+.shell-floating-menu.opens-up {transform-origin:bottom right;}
+.shell-sidebar-hidden .navigation-shell {display:none;}
+.shell-session-right .main-area {flex-direction:row-reverse;}
+.shell-session-right .primary-pane .primary-resize {right:auto;left:calc(-1 * var(--gap,6px) - 3px);}
+.shell-session-right .main-area>.primary-hidden {margin-inline-end:0;margin-inline-start:calc(-1 * var(--gap));}
+.shell-session-right .main-area>.workbench-hidden {margin-inline-start:0;margin-inline-end:calc(-1 * var(--gap));}
+.shell-concept .main-area>.primary-pane,.shell-concept .main-area>.workbench {min-width:0;}
+.shell-concept .main-area>.primary-split {min-width:min(230px,38%);}
+.shell-concept .main-area>.primary-hidden,.shell-concept .main-area>.workbench-hidden {min-width:0!important;}
+.shell-concept .shell-session-bar,.shell-concept .shell-tool-tabs-bar {display:flex;align-items:center;min-width:0;flex:none;height:36px;gap:3px;padding:0 4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--card-radius,7px);}
+.shell-concept.material-glass .shell-session-bar,.shell-concept.material-glass .shell-tool-tabs-bar {background:var(--glass-chrome,var(--surface));border-color:var(--glass-edge,var(--border));}
+.shell-concept.density-compact .shell-session-bar,.shell-concept.density-compact .shell-tool-tabs-bar {height:32px;border-radius:0;}
+.shell-concept .shell-tool-tabs,.shell-concept .shell-session-bar .session-tabs {flex:1 1 0;min-width:0;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;gap:2px;scrollbar-width:thin;padding:2px 0;margin:0;border:0;background:transparent;}
+.shell-concept .shell-panel-controls {display:flex;align-items:center;flex:0 0 auto;gap:1px;padding:0 0 0 3px;border-left:1px solid var(--border);}
+.shell-concept .shell-panel-controls>.menu-wrap {flex:none;}
+.shell-concept .shell-tool-tab,.shell-concept .session-tab,.shell-concept .file-tab {position:relative;display:flex;flex:0 0 auto;align-items:center;min-width:0;}
+.shell-concept .shell-tool-tab {max-width:180px;height:28px;margin:0;}
+.shell-concept .shell-tool-tab>button[role="tab"],.shell-concept .session-tab>button[role="tab"] {display:flex;align-items:center;gap:6px;min-width:0;max-width:160px;height:100%;padding:0 6px;white-space:nowrap;}
+.shell-concept .shell-tool-tab>button[role="tab"] span,.shell-concept .session-tab>button[role="tab"] span:last-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.shell-concept .shell-tool-tab .tab-close,.shell-concept .session-tab .tab-close,.shell-concept .file-tab .tab-close {display:grid;place-items:center;flex:0 0 19px;width:19px;height:22px;margin:0 3px 0 0;padding:0;opacity:0;pointer-events:none;color:var(--muted);border-radius:4px;}
+.shell-concept .shell-tool-tab:is(.active,:hover,:focus-within) .tab-close,.shell-concept .session-tab:is(.active,:hover,:focus-within) .tab-close,.shell-concept .file-tab:is(.active,:hover,:focus-within) .tab-close {opacity:1;pointer-events:auto;}
+.shell-concept .tab-close:hover {background:var(--surface2);color:var(--text);}
+.shell-concept .shell-close-spacer {width:22px;flex:none;}
+.shell-session-dot {width:6px;height:6px;border-radius:50%;background:var(--quiet);flex:none;}
+.shell-session-dot.running,.shell-session-dot.done,.shell-session-dot.completed {background:var(--green);}
+.shell-session-dot.waiting,.shell-session-dot.paused {background:var(--amber);}
+.shell-concept.tabs-pill :is(.session-tab,.file-tab,.workbench-tab) {height:28px;border:1px solid transparent;border-radius:5px;margin:0;background:transparent;box-shadow:none;color:var(--muted);}
+.shell-concept.tabs-pill :is(.session-tab,.file-tab,.workbench-tab):hover {background:var(--surface2);color:var(--text);}
+.shell-concept.tabs-pill :is(.session-tab,.file-tab,.workbench-tab).active {border-color:transparent;background:var(--surface2);box-shadow:none;color:var(--text);font-weight:550;}
+.shell-concept.tabs-pill.material-glass :is(.session-tab,.file-tab,.workbench-tab).active {background:var(--glass-selected,var(--surface2));border-color:transparent;box-shadow:none;}
+.shell-concept.tabs-pill :is(.session-tab,.file-tab,.workbench-tab).active:before {display:none;content:none;}
+.shell-concept.tabs-pill :is(.session-tab,.file-tab,.workbench-tab):focus-within {outline:none;box-shadow:none;}
+.shell-concept :is(.session-tab,.file-tab,.workbench-tab)>button:focus-visible {outline:2px solid var(--accent);outline-offset:-2px;}
+.shell-concept:not(.tabs-pill) .shell-tool-tab.active {background:var(--panel);border-color:var(--border);}
+.shell-concept.tabs-pill .terminal-tabs>button {border:0;border-radius:5px;color:var(--muted);padding:4px 8px;margin:0 1px;background:transparent;box-shadow:none;}
+.shell-concept.tabs-pill .terminal-tabs>button.active {background:var(--surface2);color:var(--text);box-shadow:none;border-color:transparent;}
+.shell-concept.tabs-pill .terminal-tabs>button.active:before,.shell-concept.tabs-pill .terminal-tabs>button.active:after {content:none;display:none;}
+.shell-concept .workbench>.tool-surface {min-width:0;min-height:0;overflow:hidden;}
+.shell-concept .workbench.terminal-fullscreen>.terminal-maximized {flex:1 1 0!important;height:auto!important;min-height:0;max-height:100%;}
+.shell-tool-content {flex:1;display:flex;min-width:0;min-height:0;overflow:hidden;}
+.shell-tool-main,.shell-secondary-tool {flex:1;min-width:0;min-height:0;}
+.shell-secondary-tool {display:flex;flex-direction:column;border-left:1px solid var(--border);}
+.shell-secondary-header {display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-bottom:1px solid var(--border);background:var(--surface);}
+.shell-secondary-header select {min-width:0;max-width:80%;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:4px;}
+.shell-split .editor-body,.shell-split .browser-view {min-width:0;}
+.shell-split .right-explorer {max-width:45%;}
+.shell-empty-tool {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;flex:1;color:var(--muted);}
+.shell-empty-tool p {margin:0;text-align:center;}
+.shell-concept .terminal-header {display:flex;gap:2px;min-width:0;overflow:hidden;}
+.shell-concept .terminal-tabs {min-width:0;flex:1 1 0;overflow:auto;white-space:nowrap;}
+.shell-terminal-name {flex:0 1 auto;min-width:0;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--muted);}
+.shell-concept .shell-tool-tab,.shell-concept .shell-preset-row,.shell-concept .shell-control {transition:background-color 120ms ease,color 120ms ease,opacity 120ms ease;}
+.shell-concept .shell-tool-tab .tab-close,.shell-concept .session-tab .tab-close,.shell-concept .file-tab .tab-close {transition:opacity 100ms ease,background-color 100ms ease;}
+@media(max-width:1080px){.shell-concept .titlebar{gap:4px;padding-inline:5px;}.shell-concept .command-center kbd,.shell-concept .command-hint{display:none;}.shell-concept .shell-global-controls{padding-left:3px;}.shell-concept .shell-brand strong{display:none;}}
+@media(max-width:760px){.shell-concept .titlebar .menubar{display:none;}.shell-concept .shell-global-controls .btn{width:24px;}.shell-concept .shell-terminal-name{display:none;}.shell-concept .shell-panel-controls .btn{width:24px;}.shell-concept .shell-tool-tab>button[role="tab"]{max-width:100px;}}
+@media(max-width:480px){.shell-concept .shell-layout-button{max-width:94px;padding-inline:4px;}.shell-concept .shell-layout-button>span{overflow:hidden;text-overflow:ellipsis;}.shell-concept .shell-brand{display:none;}}
+@media(prefers-reduced-motion:reduce){.shell-concept .shell-floating-menu{animation:none;}.shell-concept *{transition-duration:0s!important;}}
 .shell-sample { display:flex; flex-direction:column; min-width:0; min-height:0; height:100%; background:var(--panel); }
 .shell-sample-header { display:flex; align-items:center; gap:8px; padding:10px 13px; background:var(--surface); border-bottom:1px solid var(--border); }
 .shell-sample-header strong { display:block; font-size:13px; }
@@ -79,5 +119,30 @@
 .shell-slide { width:min(100%,600px); aspect-ratio:16/9; background:#25364c; color:#e8eef9; display:flex; flex-direction:column; justify-content:center; padding:8%; border-radius:4px; }
 .shell-slide .shell-eyebrow { color:#adbed7; }.shell-slide h1 { font-size:clamp(19px,3vw,34px); margin:8px 0; }.shell-slide p { color:#cfdaeb; }
 .shell-status-tool { color:var(--muted); font-size:11px; padding:0 6px; }
-@media(max-width:1050px) { .shell-tool-tab .shell-tab-pin:not(.pinned) { display:none; } .shell-tool-inspector { width:135px; } .shell-canvas-board { padding:14px; gap:12px; } }
+@media(max-width:1050px) { .shell-tool-inspector { width:135px; } .shell-canvas-board { padding:14px; gap:12px; } }
 @media(prefers-reduced-motion:reduce) { .shell-concept * { transition-duration:0s!important; } }
+
+/* Optional first-party tools. These surfaces exist only when enabled. */
+.shell-extensions-section {margin:0 0 20px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--panel);}
+.shell-extensions-heading {display:flex;justify-content:space-between;align-items:start;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);}
+.shell-extensions-heading h2,.shell-extension-groups>h2 {font-size:15px;margin:0 0 6px;}
+.shell-extensions-heading p {margin:0;font-size:12px;}
+.shell-extension-row {display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);}
+.shell-extension-icon {display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:7px;background:var(--surface2);color:var(--accent);}
+.shell-extension-copy {display:flex;flex:1;min-width:0;flex-direction:column;gap:3px;}
+.shell-extension-copy small,.shell-extension-note {color:var(--muted);font-size:11px;}
+.shell-extension-note {margin:10px 16px;}
+.shell-desktop-stage {flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0;overflow:auto;padding:18px;background:var(--surface2);}
+.shell-desktop-window {margin:auto 0;border:1px solid var(--border);border-radius:7px;background:var(--panel);box-shadow:var(--shadow);overflow:hidden;}
+.shell-desktop-title {display:flex;gap:7px;align-items:center;background:var(--surface);padding:8px 10px;border-bottom:1px solid var(--border);}
+.shell-desktop-content {padding:clamp(12px,5%,28px);}
+.shell-desktop-content h2 {margin:8px 0;}
+.shell-desktop-example {padding:14px;border:1px solid var(--border);border-radius:6px;margin-top:20px;}
+.shell-desktop-example.observing {outline:2px solid var(--accent);outline-offset:2px;}
+.shell-desktop-placeholder {height:8px;width:90%;background:var(--surface2);border-radius:2px;margin:8px 0;}
+.shell-desktop-placeholder.short {width:55%;}
+.shell-desktop-footer {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;}
+.shell-concept .shell-sample-header {min-width:0;flex-wrap:wrap;}
+.shell-concept .shell-sample-header>div:first-child {min-width:0;}
+.shell-concept .shell-sample-body {min-width:0;}
+.shell-concept .shell-tool-inspector {max-width:45%;min-width:0;overflow-x:hidden;}
