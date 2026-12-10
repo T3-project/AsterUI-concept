@@ -80,7 +80,6 @@
             slideIndex:0
           };
           this.layoutViews = {};
-          this.draggedTool = null;
           const baseDrag = this.startDrag;
           this.startDrag = (type,e) => {
             if(type !== 'chat' || this.state.sessionSide !== 'right') return baseDrag(type,e);
@@ -112,6 +111,8 @@
           this.toggleTerminal=()=>this.setDock(!(this.state.workbench&&this.state.terminal));
           this.openTerminal=()=>this.setDock(true);
           this.closeTerminal=()=>this.setDock(false);
+          const baseModal=this.openModal;
+          this.openModal=(modal,extra={})=>baseModal(modal,{shellFileTarget:null,...extra});
           // Explicit navigation reveals a hidden conversation; otherwise preserve its geometry.
           for(const name of ['newSession','selectSession','selectProject','navigate','togglePreferences']){
             const action=this[name];
@@ -124,6 +125,12 @@
           for(const name of ['openFile','openReviewFile','showExplorer']){
             const action=this[name];
             this[name]=(...args)=>{
+              if(name==='openFile'&&this.state.modal==='file'&&this.state.shellFileTarget==='secondary'&&this.state.splitTab==='editor'){
+                const file=args[0];
+                this.setState(s=>({file,fileTabs:s.fileTabs.includes(file)?s.fileTabs:[...s.fileTabs,file],
+                  editMode:false,modal:null,menu:null,shellFileTarget:null,termMaximized:false}));
+                return;
+              }
               action(...args);
               this.setState(s=>({...(s.shellMax==='session'?{layout:'split',shellMax:null,shellRestore:null}:{}),
                 toolTabs:s.toolTabs.includes(s.tab)?s.toolTabs:[...s.toolTabs,s.tab]}));
@@ -196,6 +203,7 @@
           super.componentDidUpdate(prev,old);
           const s=this.state;
           if(s.tab&&s.tab!==old.tab&&!s.toolTabs.includes(s.tab)&&available(s.tab,s.enabledExtensions))this.setState({toolTabs:[...s.toolTabs,s.tab]});
+          if(['splitTab','reviewFile','browserUrl','desktopTarget','researchSource','officeType','artifact','enabledExtensions'].some(k=>s[k]!==old[k]))this.revealSelectedTabs();
         }
 
         chooseLayout(id,reset=false){
@@ -307,37 +315,104 @@
           });
         }
 
-        reorderTool(target){
-          const id=this.draggedTool;this.draggedTool=null;
-          if(!id||id===target)return;
-          this.setState(s=>{
-            if(!s.toolTabs.includes(id))return null;
-            const tabs=s.toolTabs.filter(t=>t!==id);
-            tabs.splice(Math.max(0,tabs.indexOf(target)),0,id);return {toolTabs:tabs};
-          });
+        // Tool selection and content selection share a single horizontal row.
+        // Reuse the Editor's actual file tab elements rather than creating a
+        // second copy of the file state or introducing another tab bar.
+        prepareTool(id) {
+          const tree=this.renderTool(id);
+          const children=childList(tree);
+          const originalFileBar=id==='editor' && children.find(n=>n&&n.props&&n.props.className==='file-tabbar');
+          const originalTabs=originalFileBar && childList(originalFileBar).find(n=>n&&n.props&&n.props.className==='file-tabs');
+          let body=React.cloneElement(tree,{},...children.filter(n=>!n||!n.props||
+            !(id==='editor'&&n.props.className==='file-tabbar')&&
+            !(id==='office'&&n.props.className==='shell-office-types')&&
+            !(id==='browser'&&n.props.className==='browser-notice')));
+          if(id==='browser'){
+            // Keep context attachment and the simulation disclosure without
+            // dedicating a whole third row to the old notice.
+            const toolbar=childList(body).find(n=>n&&n.props&&n.props.className==='browser-toolbar');
+            if(toolbar){
+              const attach=h(Btn,{icon:'at-sign',title:'Attach simulated browser preview context',
+                onClick:()=>{this.setState(s=>({context:[...s.context,'Browser: '+s.browserUrl]}));this.toast('Browser context attached');}});
+              body=React.cloneElement(body,{},...childList(body).map(n=>n===toolbar?
+                React.cloneElement(toolbar,{},...childList(toolbar),attach,
+                  h('span',{className:'shell-browser-mock',title:'Offline simulated browser preview'},icon('info',13))):n));
+            }
+          }
+          return {id,body,tabs:originalTabs||this.contentTabs(id)};
         }
 
-        renderToolTabs(){
-          const s=this.state,tabs=s.toolTabs.filter(t=>available(t,s.enabledExtensions));
-          return h('div',{className:'shell-tool-tabs-bar'},
-            h('div',{className:'shell-tool-tabs workbench-tabs',tabIndex:0,role:'tablist','aria-label':'Open workbench tools'},
-              ...tabs.map(id=>{
-                const [,glyph,label]=lookup(id);
-                return h('div',{key:id,className:'shell-tool-tab workbench-tab '+(id===s.tab?'active':''),
-                  draggable:true,onDragStart:e=>{this.draggedTool=id;e.dataTransfer.setData('text/plain',id);},
-                  onDragEnd:()=>{this.draggedTool=null;},onDragOver:e=>e.preventDefault(),onDrop:e=>{e.preventDefault();this.reorderTool(id);},
-                  onContextMenu:e=>this.openShellMenu('shell-tool-context',e,id)},
-                  h('button',{role:'tab','aria-selected':id===s.tab,title:label,onClick:()=>this.openView(id)},icon(glyph,15),h('span',null,label)),
-                  button('Close '+label,'x',()=>this.closeTool(id),{className:'tab-close'}));
-              })),
-            h('div',{className:'shell-tool-tab-controls shell-panel-controls'},
-              h('div',{className:'menu-wrap'},this.shellMenuButton('shell-tools','plus','Open tool')),
-              h(Btn,{icon:'layout',title:s.splitTab?'Close split view':'Split workbench',active:!!s.splitTab,disabled:!tabs.length,
-                onClick:()=>this.setState({termMaximized:false,splitTab:s.splitTab?null:(tabs.find(id=>id!==s.tab)||(s.tab==='browser'?'editor':'browser'))})}),
-              h('div',{className:'menu-wrap'},this.shellMenuButton('shell-workbench','more','Workbench actions')),
-              h(Btn,{icon:s.shellMax==='workbench'?'restore':'maximize',title:s.shellMax==='workbench'?'Restore workbench layout':'Maximize workbench',
-                disabled:!sessionShown(s)&&s.shellMax!=='workbench',onClick:this.toggleWorkbenchMax}),
-              h(Btn,{icon:'x',title:'Close workbench panel',onClick:()=>this.setPanel('workbench',false)})));
+        contentTabs(id){
+          const s=this.state;
+          let items=[];
+          const select=(key,value)=>()=>this.setState({[key]:value,termMaximized:false});
+          if(id==='review'){
+            const files=this.currentFiles().filter(f=>f.change);
+            const current=files.find(f=>f.name===s.reviewFile)||files[0];
+            items=files.map(f=>({id:f.name,label:f.name,glyph:'git-diff',active:current===f,action:select('reviewFile',f.name)}));
+          }else if(id==='browser'){
+            items=[{id:'preview',label:s.browserUrl||'Browser preview',glyph:'globe',active:true}];
+          }else if(id==='desktop'){
+            items=['Checkout preview','Design review','Document window'].map(t=>({id:t,label:t,glyph:'monitor',active:s.desktopTarget===t,action:select('desktopTarget',t)}));
+          }else if(id==='research'){
+            items=sources.map(([title],i)=>({id:i,label:title,glyph:'file-text',active:s.researchSource===i,action:select('researchSource',i)}));
+          }else if(id==='office'){
+            items=officeTypes.filter(([key])=>s.enabledExtensions[key]).map(([key,label])=>({id:key,label,glyph:'file-text',active:s.officeType===key,action:select('officeType',key)}));
+          }else if(id==='plan'){
+            items=[['plan','Implementation plan'],['walkthrough','Walkthrough'],['test','Test report']].map(([key,label])=>({id:key,label,glyph:'file-text',active:s.artifact===key,action:select('artifact',key)}));
+          }else if(id==='agents'){
+            items=[{id:'agents',label:'Session agents',glyph:'bot',active:true}];
+          }else if(id==='canvas'){
+            items=[{id:'board',label:'Workspace ideas',glyph:'layers',active:true}];
+          }
+          return h('div',{className:'file-tabs shell-content-tabs',tabIndex:0,role:'tablist','aria-label':lookup(id)[2]+' contents'},
+            ...items.map(item=>h('div',{key:item.id,className:'file-tab shell-content-tab '+(item.active?'active':'')},
+              item.action
+                ?h('button',{type:'button',role:'tab','aria-selected':item.active,title:item.label,onClick:item.action},icon(item.glyph,14),h('span',null,item.label))
+                :h('span',{className:'shell-single-content',title:item.label},icon(item.glyph,14),h('span',null,item.label)))));
+        }
+
+        toolSelector(id,secondary=false){
+          const name=secondary?'shell-secondary-tools':'shell-tools';
+          const [,glyph,label]=id?lookup(id):['','plus','Tools'];
+          return h('div',{className:'menu-wrap shell-tool-selector-wrap'},
+            h('button',{type:'button',className:'shell-tool-selector',title:(secondary?'Secondary tool: ':'Workbench tool: ')+label,
+              'aria-label':secondary?'Switch secondary tool':'Switch workbench tool',
+              'aria-haspopup':'menu','aria-expanded':this.state.menu===name,
+              onClick:e=>this.openShellMenu(name,e)},icon(glyph,15),
+              h('span',{className:'shell-tool-selector-label'},label),icon('chevron-down',12)));
+        }
+
+        toggleSplit(){
+          const s=this.state;
+          if(!s.tab)return;
+          this.setState({termMaximized:false,splitTab:s.splitTab?null:
+            (s.toolTabs.find(id=>id!==s.tab&&available(id,s.enabledExtensions))||(s.tab==='browser'?'editor':'browser'))});
+        }
+
+        renderUnifiedGroup(prepared,secondary=false){
+          const id=prepared&&prepared.id;
+          const isMaximized=this.state.terminal&&this.state.termMaximized;
+          const tabs=prepared&&prepared.tabs;
+          return h('div',{className:'file-tabbar shell-unified-group '+(secondary?'shell-unified-secondary':'shell-unified-primary')},
+            this.toolSelector(id||(isMaximized&&!secondary?this.state.tab:null),secondary),
+            tabs&&React.cloneElement(tabs,{key:id}),
+            !tabs&&h('div',{className:'shell-unified-placeholder'},isMaximized?'Bottom dock maximized':'No tool open'),
+            id==='editor'&&h(Btn,{icon:'plus',title:'Open file',onClick:()=>this.openModal('file',secondary?{shellFileTarget:'secondary'}:{shellFileTarget:null})}),
+            secondary&&h(Btn,{icon:'x',title:'Close secondary tool',onClick:()=>this.setState({splitTab:null})}));
+        }
+
+        renderUnifiedHeader(primary,secondary){
+          const s=this.state;
+          const controls=h('div',{className:'shell-panel-controls shell-unified-controls',role:'group','aria-label':'Workbench panel controls'},
+            h(Btn,{icon:'layout',title:s.splitTab?'Close split view':'Split workbench',className:'shell-split-control',active:!!s.splitTab,disabled:!s.tab,onClick:()=>this.toggleSplit()}),
+            h('div',{className:'menu-wrap'},this.shellMenuButton('shell-workbench','more','Workbench actions')),
+            h(Btn,{icon:s.shellMax==='workbench'?'restore':'maximize',title:s.shellMax==='workbench'?'Restore workbench layout':'Maximize workbench',
+              disabled:!sessionShown(s)&&s.shellMax!=='workbench',onClick:this.toggleWorkbenchMax}),
+            h(Btn,{icon:'x',title:'Close workbench panel',onClick:()=>this.setPanel('workbench',false)}));
+          return h('div',{className:'shell-tool-tabs-bar shell-unified-header'+(secondary?' shell-unified-split':'')},
+            this.renderUnifiedGroup(primary),
+            secondary?h('div',{className:'shell-unified-right'},this.renderUnifiedGroup(secondary,true),controls):controls);
         }
 
         mapTree(node,visit){
@@ -364,23 +439,23 @@
         }
 
         renderWorkbench(){
-          const s=this.state,maximized=s.terminal&&s.termMaximized,current=s.toolTabs.includes(s.tab)&&available(s.tab,s.enabledExtensions);
-          const secondary=current&&s.splitTab&&s.splitTab!==s.tab&&available(s.splitTab,s.enabledExtensions)
-            ? h('section',{className:'shell-secondary-tool'},
-                h('div',{className:'shell-secondary-header'},
-                  h('select',{'aria-label':'Secondary tool',value:s.splitTab,onChange:e=>this.setState({splitTab:e.target.value})},
-                    ...this.availableTools().filter(t=>t[0]!==s.tab).map(([id,,label])=>h('option',{key:id,value:id},label))),
-                  h(Btn,{icon:'x',title:'Close secondary tool',onClick:()=>this.setState({splitTab:null})})),
-                h('div',{className:'workbench-content',key:s.splitTab},this.renderTool(s.splitTab)))
-            : null;
+          const s=this.state,maximized=s.terminal&&s.termMaximized;
+          const current=s.toolTabs.includes(s.tab)&&available(s.tab,s.enabledExtensions);
+          const primary=!maximized&&current?this.prepareTool(s.tab):null;
+          const secondary=primary&&s.splitTab&&s.splitTab!==s.tab&&available(s.splitTab,s.enabledExtensions)
+            ?this.prepareTool(s.splitTab):null;
           const surface=!maximized&&h('div',{className:'tool-surface'},
             h('div',{className:'shell-tool-content '+(secondary?'shell-split':'')},
-              h('div',{className:'workbench-content shell-tool-main',key:current?s.tab:'empty'},
-                current?this.renderTool(s.tab):h('div',{className:'shell-empty-tool'},icon('layout',32),h('strong',null,'Open a tool'),h('p',{className:'muted'},'Choose a tool with the + button above.'))),
-              secondary));
-          return h('section',{className:'workbench '+(s.workbench?'workbench-open':'workbench-hidden')+(maximized?' terminal-fullscreen':''),
+              h('div',{className:'workbench-content shell-tool-main',key:primary?primary.id:'empty'},
+                primary?primary.body:h('div',{className:'shell-empty-tool'},icon('layout',32),h('strong',null,'Open a tool'),
+                  h('p',{className:'muted'},'Choose a tool from the switcher above.'))),
+              secondary&&h('section',{className:'shell-secondary-tool'},
+                h('div',{className:'workbench-content',key:secondary.id},secondary.body))));
+          return h('section',{className:'workbench shell-unified-workbench '+(s.workbench?'workbench-open':'workbench-hidden')+
+              (maximized?' terminal-fullscreen':''),
             ref:el=>this.workbenchNode=el,'aria-hidden':!s.workbench,inert:s.workbench?undefined:'',
-            onTransitionEnd:e=>{if(e.target===e.currentTarget)this.revealSelectedTabs();}},this.renderToolTabs(),surface,this.renderTerminal());
+            onTransitionEnd:e=>{if(e.target===e.currentTarget)this.revealSelectedTabs();}},
+            this.renderUnifiedHeader(primary,secondary),surface,this.renderTerminal());
         }
 
         renderTerminal(){
@@ -412,14 +487,22 @@
         floatingMenuItems(name,detail){
           const s=this.state;
           if(name==='layout-options')return this.layoutItems();
-          if(name==='shell-tools')return [...this.availableTools().map(([id,glyph,label])=>({label,icon:glyph,checked:s.tab===id,action:()=>this.openView(id)})),
-            {divider:true},{label:'Manage extensions',icon:'puzzle',action:()=>this.openExtensions()}];
+          if(name==='shell-tools'||name==='shell-secondary-tools'){
+            const secondary=name==='shell-secondary-tools';
+            const active=secondary?s.splitTab:s.tab;
+            const choices=this.availableTools().filter(([id])=>!secondary||id!==s.tab);
+            const ordered=[...choices.filter(([id])=>s.toolTabs.includes(id)),...choices.filter(([id])=>!s.toolTabs.includes(id))];
+            return [...ordered.map(([id,glyph,label])=>({label,icon:glyph,checked:active===id,
+              action:secondary?()=>this.setState({splitTab:id,termMaximized:false}):()=>this.openView(id)})),
+              {divider:true},{label:'Manage extensions',icon:'puzzle',action:()=>this.openExtensions()}];
+          }
           if(name==='shell-session'||name==='shell-session-context')return this.sessionItems(detail||s.session);
           if(name==='shell-workbench'||name==='shell-tool-context'){
             const tab=detail||s.tab;
             return [{label:'Open tool',icon:'plus',action:()=>this.openModal('command')},
-              {label:'Close current tab',icon:'x',disabled:!tab,action:()=>this.closeTool(tab)},
-              {label:'Close other tool tabs',icon:'x',disabled:!tab,action:()=>this.setState({toolTabs:[tab],tab,splitTab:null})},
+              {label:s.splitTab?'Close split view':'Split workbench',icon:'layout',disabled:!tab,action:()=>this.toggleSplit()},
+              {label:'Close current tool',icon:'x',disabled:!tab,action:()=>this.closeTool(tab)},
+              {label:'Close other tools',icon:'x',disabled:!tab,action:()=>this.setState({toolTabs:[tab],tab,splitTab:null})},
               {divider:true},{label:'Manage extensions',icon:'puzzle',action:()=>this.openExtensions()}];
           }
           if(name==='shell-dock')return [
@@ -434,7 +517,8 @@
           const items=isLayout?null:this.floatingMenuItems(name,anchor&&anchor.detail);
           if(!anchor||(!isLayout&&!items))return null;
           const vw=window.innerWidth||1200,vh=window.innerHeight||800,width=Math.min(isLayout?280:260,vw-20);
-          const left=Math.max(10,Math.min(vw-width-10,anchor.right-width)),below=vh-anchor.bottom-12,above=anchor.top-12,up=below<Math.min(240,above);
+          const toolMenu=name==='shell-tools'||name==='shell-secondary-tools';
+          const left=Math.max(10,Math.min(vw-width-10,toolMenu?anchor.left:anchor.right-width)),below=vh-anchor.bottom-12,above=anchor.top-12,up=below<Math.min(240,above);
           const style={position:'fixed',width,left,right:'auto',maxHeight:Math.max(70,up?above:below),
             ...(up?{bottom:vh-anchor.top+5,top:'auto'}:{top:anchor.bottom+5,bottom:'auto'})};
           const choose=fn=>{this.setState({menu:null});if(fn)fn();};

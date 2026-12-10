@@ -456,3 +456,193 @@
     --workbench-tab-width: 100px;
   }
 }
+
+
+/* Unified Workbench header: one tool switcher + content tabs + panel controls.
+   The editor's original file strip is moved here, never duplicated. */
+.shell-concept .shell-unified-header {
+  box-sizing: border-box;
+  container-type: inline-size;
+  height: 36px;
+  padding: 0 4px;
+  gap: 4px;
+  min-width: 0;
+  align-items: stretch;
+}
+.shell-concept.density-compact .shell-unified-header {
+  height: 32px;
+}
+.shell-concept .shell-unified-group {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: stretch;
+  gap: 3px;
+}
+.shell-concept .shell-unified-right {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: stretch;
+  gap: 3px;
+  border-left: 1px solid var(--border);
+  padding-left: 3px;
+}
+.shell-concept .shell-tool-selector-wrap {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding-right: 4px;
+  border-right: 1px solid var(--border);
+}
+.shell-concept .shell-tool-selector {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  width: 104px;
+  height: 27px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius, 5px);
+  white-space: nowrap;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 550;
+}
+.shell-concept .shell-tool-selector > svg {
+  flex: 0 0 auto;
+}
+.shell-concept .shell-tool-selector-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.shell-concept .shell-tool-selector:hover,
+.shell-concept .shell-tool-selector[aria-expanded="true"] {
+  background: var(--tab-hover);
+  border-color: var(--border);
+}
+.shell-concept .shell-tool-selector:focus-visible {
+  outline-offset: -2px;
+}
+.shell-concept .shell-unified-group > .file-tabs {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: transparent;
+}
+.shell-concept .shell-unified-placeholder {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: center;
+  color: var(--muted);
+  font-size: 11px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.shell-concept .shell-unified-group > .btn {
+  flex: 0 0 25px;
+  width: 25px;
+  height: 26px;
+  padding: 0;
+  align-self: center;
+}
+.shell-concept .shell-unified-controls {
+  align-self: center;
+  margin-left: 0;
+  padding-left: 4px;
+}
+.shell-concept .shell-single-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: inherit;
+}
+.shell-concept .shell-single-content > svg { flex: none; }
+.shell-concept .shell-single-content > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shell-concept .shell-browser-mock {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+/* Keep the unified strip joined to the following toolbar without removing
+   the floating content/explorer islands or changing the dock gap. */
+.shell-concept .shell-unified-workbench:not(.terminal-fullscreen) > .shell-unified-header {
+  margin-bottom: calc(-1 * var(--gap));
+  border-radius: var(--card-radius, 7px) var(--card-radius, 7px) 0 0;
+}
+.shell-concept.density-compact .shell-unified-workbench > .shell-unified-header {
+  margin-bottom: 0;
+  border-radius: 0;
+}
+.shell-concept .shell-unified-workbench > .tool-surface {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.shell-concept .shell-unified-workbench .editor-breadcrumb {
+  height: 29px;
+  min-height: 29px;
+  padding-block: 2px;
+}
+.shell-concept.density-compact .shell-unified-workbench .editor-breadcrumb {
+  height: 26px;
+  min-height: 26px;
+}
+.shell-concept.density-default .shell-unified-workbench .review-toolbar {
+  border-top: 0;
+  border-radius: 0 0 var(--card-radius) var(--card-radius);
+}
+.shell-concept .shell-secondary-tool > .workbench-content {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.shell-concept .shell-unified-workbench .browser-toolbar {
+  padding-block: 4px;
+}
+.shell-concept .shell-unified-workbench .shell-sample-header {
+  padding-block: 6px;
+}
+/* At small panel widths, compact the selector rather than shrinking files.
+   The split action remains in the More menu if its dedicated button is hidden. */
+@container (max-width: 560px) {
+  .shell-unified-header .shell-tool-selector {
+    width: 84px;
+    padding-inline: 4px;
+    gap: 3px;
+  }
+  .shell-unified-header.shell-unified-split .shell-tool-selector {
+    width: 34px;
+  }
+  .shell-unified-header.shell-unified-split .shell-tool-selector-label {
+    display: none;
+  }
+}
+@container (max-width: 390px) {
+  .shell-unified-header .shell-tool-selector {
+    width: 34px;
+  }
+  .shell-unified-header .shell-tool-selector-label,
+  .shell-unified-header .shell-split-control {
+    display: none;
+  }
+}
