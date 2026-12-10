@@ -278,5 +278,243 @@
 .editor-breadcrumb .explorer-toggle,.review-toolbar .explorer-toggle{width:27px;height:25px;flex:0 0 auto;padding:0;margin-left:3px}
 .editor-breadcrumb .explorer-toggle.selected,.review-toolbar .explorer-toggle.selected{background:var(--accent-bg);color:var(--accent)}
 .editor-body>.right-explorer,.review-body>.right-explorer{align-self:stretch;flex-shrink:1}
-.material-glass .editor-body>.right-explorer,.material-glass .review-body>.right-explorer{background:var(--glass-chrome);border-color:var(--glass-edge);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 .right-explorer .explorer-tabs button{overflow:hidden;text-overflow:ellipsis}
+
+/* v0.3.3 Explorer Islands — code and its contextual explorer remain nested
+   in the same tool, but are separate surfaces in the default density. */
+.density-default :is(.editor-body,.review-body){
+  gap:var(--gap);padding:var(--gap) 0 0;background:transparent;
+}
+.density-default :is(.editor-body,.review-body)>.editor-main,
+.density-default :is(.editor-body,.review-body)>.right-explorer{
+  border:1px solid var(--border);border-radius:var(--card-radius);
+  background:var(--panel);min-height:0;
+}
+.density-default :is(.editor-body,.review-body)>.right-explorer{background:var(--surface)}
+.material-glass.density-default :is(.editor-body,.review-body)>.editor-main,
+.material-glass.density-default :is(.editor-body,.review-body)>.right-explorer{
+  background:var(--glass-surface);border-color:var(--glass-edge);
+  backdrop-filter:blur(22px) saturate(125%);-webkit-backdrop-filter:blur(22px) saturate(125%);
+  box-shadow:inset 0 1px 0 var(--glass-highlight),var(--glass-shadow);
+}
+/* Keep the resize hit area in the gutter rather than over the file rows. */
+.density-default .right-explorer .explorer-resize{
+  left:calc(-1 * var(--gap) - 1px);right:auto;width:var(--gap);top:10px;bottom:10px;
+}
+.density-default .right-explorer{padding:3px 5px 5px;min-width:min(164px,42%);max-width:min(340px,46%)}
+.right-explorer .explorer-header{flex:none;min-height:32px;padding-left:6px}
+.right-explorer .explorer-header>span{font-weight:600}
+.right-explorer .explorer-tabs{gap:3px;margin:1px 3px 6px;padding:3px}
+.right-explorer .explorer-tabs button{border:1px solid transparent;font-weight:500}
+.right-explorer .explorer-tabs button.active{border-color:var(--tab-selected-edge);background:var(--tab-selected);font-weight:600;box-shadow:var(--tab-shadow)}
+.right-explorer .explorer-tabs button:hover:not(.active){background:var(--tab-hover);color:var(--text)}
+.right-explorer .explorer-scroll{padding:0 1px 2px}
+.right-explorer .tree-file.active,.right-explorer .changed-file.active{background:var(--accent-bg);color:var(--accent)}
+.material-glass .right-explorer .tree-file.active,.material-glass .right-explorer .changed-file.active{background:color-mix(in srgb,var(--accent-bg) 80%,transparent)}
+/* Compact retains the original docked seam, including the solid material. */
+.density-compact :is(.editor-body,.review-body)>.right-explorer{border-radius:0;border:0;border-left:1px solid var(--border);padding:0 4px 5px}
+.material-glass.density-compact :is(.editor-body,.review-body)>.right-explorer{background:var(--glass-chrome);border-color:var(--glass-edge);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+/* The outer tool is only a layout host while its children float. Avoid
+   compositing two glass surfaces over the same window backdrop. */
+.density-default .tool-surface:has(:is(.editor-body,.review-body)){
+  background:transparent;border-color:transparent;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.density-default .tool-surface:has(:is(.editor-body,.review-body)) :is(.workbench-top,.file-tabs,.editor-breadcrumb,.review-toolbar){
+  background:var(--surface);border-left:1px solid var(--border);border-right:1px solid var(--border);
+}
+.density-default .tool-surface:has(:is(.editor-body,.review-body)) .workbench-top{
+  border-top:1px solid var(--border);border-radius:var(--card-radius) var(--card-radius) 0 0;
+}
+.density-default .tool-surface:has(:is(.editor-body,.review-body)) :is(.editor-breadcrumb,.review-toolbar){
+  border-radius:0 0 var(--card-radius) var(--card-radius);
+}
+.material-glass.density-default .tool-surface:has(:is(.editor-body,.review-body)) :is(.workbench-top,.file-tabs,.editor-breadcrumb,.review-toolbar){
+  background:var(--glass-surface);border-color:var(--glass-edge);
+}
+
+/* Header polish — one branded sidebar control and three right-side actions. */
+.app-title.brand-toggle{height:32px;padding:0 7px 0 4px;gap:5px;border-radius:var(--control-radius);color:var(--text);transition:background-color 160ms ease,box-shadow 160ms ease,transform 160ms ease;flex-shrink:0}
+.brand-toggle:hover,.brand-toggle:focus-visible{background:var(--glass-control,var(--surface2))}
+.brand-toggle:active,.title-actions>button:active,.title-actions>.menu-wrap>button:active{transform:scale(.94)}
+.brand-toggle-icons{display:grid;place-items:center;width:25px;height:27px;position:relative}
+.brand-toggle-icons>.brand-mark,.brand-toggle-icons>.sidebar-glyph{grid-area:1/1;transition:opacity 170ms ease,transform 190ms cubic-bezier(.2,.8,.2,1)}
+.brand-toggle-icons>.brand-mark{opacity:1;transform:scale(1)}
+.brand-toggle-icons>.sidebar-glyph{opacity:0;transform:scale(.75) translateX(-3px);color:var(--muted)}
+.brand-toggle:hover .brand-mark,.brand-toggle:focus-visible .brand-mark{opacity:0;transform:scale(.8) rotate(-12deg)}
+.brand-toggle:hover .sidebar-glyph,.brand-toggle:focus-visible .sidebar-glyph{opacity:1;transform:scale(1)}
+.brand-toggle.sidebar-open:hover .sidebar-glyph,.brand-toggle.sidebar-open:focus-visible .sidebar-glyph{color:var(--accent)}
+.title-actions{gap:5px;flex:none}
+.title-actions .btn,.title-actions .header-preferences{transition:color 160ms ease,background-color 160ms ease,box-shadow 160ms ease,transform 160ms ease}
+.title-actions .btn.selected{background:var(--tab-selected);color:var(--accent);box-shadow:inset 0 0 0 1px var(--tab-selected-edge)}
+.title-actions .header-preferences{margin-right:1px;box-shadow:0 0 0 1px transparent}
+.title-actions .header-preferences:hover,.title-actions .header-preferences.selected{box-shadow:0 0 0 2px var(--accent-line)}
+.title-actions .header-layout.selected .icon{animation:header-control-settle 180ms ease-out}
+.title-actions .menu-wrap .dropdown{animation:header-menu-in 160ms cubic-bezier(.2,.8,.2,1);transform-origin:top right}
+.view-settings>.page{animation:settings-enter 180ms cubic-bezier(.2,.8,.2,1)}
+@keyframes header-control-settle{from{transform:rotate(-12deg) scale(.9)}to{transform:none}}
+@keyframes header-menu-in{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes settings-enter{from{opacity:.6;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* Preserve the island surfaces while the navigation rail and sidebar crossfade. */
+.navigation-shell{--nav-width:var(--sidebar-width);--rail-width:37px;position:relative;flex:none;min-width:0;min-height:0;width:var(--nav-width);transition:width 200ms cubic-bezier(.2,.8,.2,1);z-index:5}
+.navigation-shell.collapsed{width:var(--rail-width);overflow:hidden}
+.navigation-expanded,.navigation-collapsed{position:absolute;inset:0 auto 0 0;display:flex;min-height:0;transition:opacity 170ms ease,transform 200ms cubic-bezier(.2,.8,.2,1),visibility 0s}
+.navigation-expanded{width:var(--nav-width)}
+.navigation-collapsed{width:var(--rail-width)}
+.navigation-expanded>.sidebar{display:flex;width:100%!important;max-width:none;min-width:0}
+.navigation-collapsed>.activity-rail{width:100%;min-height:0}
+.navigation-shell.collapsed>.navigation-expanded,.navigation-shell.expanded>.navigation-collapsed{opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-8px);transition:opacity 150ms ease,transform 200ms ease,visibility 0s linear 200ms}
+.navigation-shell.expanded>.navigation-expanded,.navigation-shell.collapsed>.navigation-collapsed{opacity:1;visibility:visible;transform:none}
+@media(max-width:1250px){.navigation-shell{--nav-width:min(var(--sidebar-width),230px)}}
+@media(max-width:1050px){.navigation-shell{--nav-width:min(var(--sidebar-width),215px)}}
+/* The conversation grows into the freed workspace; hidden tools remain inert. */
+.view-workspace>.chat-pane{flex:0 1 auto;max-width:100%;transition:width 200ms cubic-bezier(.2,.8,.2,1)}
+.view-workspace>.workbench{transition:opacity 180ms ease,margin-inline-start 200ms ease,visibility 0s;min-width:0}
+.view-workspace>.workbench-hidden{opacity:0;visibility:hidden;pointer-events:none;min-width:0!important;overflow:hidden;margin-inline-start:calc(-1 * var(--gap));transition:opacity 150ms ease,margin-inline-start 200ms ease,visibility 0s linear 200ms}
+/* A docked terminal can be dragged to the available height, or replace the
+   entire tool surface. Keep its pre-maximize height untouched. */
+.workbench>.terminal-panel{max-height:max(100px,calc(100% - 128px - var(--gap)));min-height:100px}
+.workbench.terminal-fullscreen>.tool-surface{display:none}
+.workbench.terminal-fullscreen>.terminal-maximized{height:100%;flex:1 1 0;max-height:none;min-height:0;animation:terminal-expand-in 170ms ease-out}
+@keyframes terminal-expand-in{from{opacity:.75;transform:translateY(3px)}to{opacity:1;transform:none}}
+.terminal-header>.btn.selected{background:var(--tab-selected);color:var(--accent)}
+.terminal-panel .terminal-header{min-width:0}
+.terminal-panel .terminal-header>.menu-wrap{min-width:0;max-width:34%}
+.terminal-panel .term-selector{max-width:100%}
+.terminal-panel .term-selector>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Every horizontal tab strip is a real scrolling region. The tab actions
+   never scroll away. Use a slim, subdued native scrollbar when overflowing. */
+:is(.session-tabs,.workbench-tabs,.file-tabs,.terminal-tabs,.explorer-tabs){overflow-x:auto;overflow-y:hidden;min-width:0;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent;overscroll-behavior-x:contain;scroll-behavior:auto}
+:is(.session-tabs,.workbench-tabs,.file-tabs,.terminal-tabs,.explorer-tabs):hover{scrollbar-color:color-mix(in srgb,var(--muted) 60%,transparent) transparent}
+@supports selector(::-webkit-scrollbar){
+  :is(.session-tabs,.workbench-tabs,.file-tabs,.terminal-tabs,.explorer-tabs){scrollbar-width:auto;scrollbar-color:auto}
+  :is(.session-tabs,.workbench-tabs,.file-tabs,.terminal-tabs,.explorer-tabs)::-webkit-scrollbar{display:block;height:4px}
+  :is(.session-tabs,.workbench-tabs,.file-tabs,.terminal-tabs,.explorer-tabs)::-webkit-scrollbar-track{background:transparent}
+  :is(.session-tabs,.workbench-tabs,.file-tabs,.terminal-tabs,.explorer-tabs)::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 32%,transparent);border-radius:4px}
+  :is(.session-tabs,.workbench-tabs,.file-tabs,.terminal-tabs,.explorer-tabs):hover::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 60%,transparent)}
+}
+:is(.session-tabs,.workbench-tabs,.file-tabs,.terminal-tabs,.explorer-tabs):focus-visible{outline:1px solid var(--accent-line);outline-offset:-1px;border-radius:4px}
+.session-tabs:has(>.session-tab:nth-child(2):last-child)>.session-tab,.session-tab,.workbench-tab,.file-tab{flex-shrink:0}
+.session-tab,.workbench-tab{max-height:100%}
+.session-tabs,.workbench-tabs{padding-bottom:1px;align-items:stretch;margin-bottom:0}
+.session-tabbar{height:44px}
+.workbench-top{height:46px}
+.density-compact .session-tabbar{height:39px}
+.density-compact .workbench-top{height:41px}
+/* The file tab plus button belongs to the toolbar, outside the scrolling strip. */
+.editor-view>.file-tabbar{display:flex;align-items:stretch;min-width:0;height:41px;flex:none;background:var(--surface);border-bottom:1px solid var(--border)}
+.file-tabbar>.file-tabs{flex:1 1 0;width:0;min-width:0;height:auto;border:0;padding:5px 4px 1px;background:transparent}
+.file-tabbar .file-tab{max-height:100%}
+.file-tab-actions{flex:none;display:flex;align-items:center;padding:0 4px}
+.file-tab-actions>.btn{width:24px;height:26px;padding:0}
+.material-glass .editor-view>.file-tabbar{background:var(--glass-chrome)}
+.density-compact .editor-view>.file-tabbar{height:37px}
+.density-default .tool-surface:has(:is(.editor-body,.review-body)) .file-tabbar{background:var(--surface);border-left:1px solid var(--border);border-right:1px solid var(--border)}
+.material-glass.density-default .tool-surface:has(:is(.editor-body,.review-body)) .file-tabbar{background:var(--glass-surface);border-color:var(--glass-edge)}
+.density-default .tool-surface:has(:is(.editor-body,.review-body)) .file-tabbar>.file-tabs{background:transparent;border:0}
+.terminal-header{height:37px}
+.terminal-tabs{flex:1 1 auto;align-items:center}
+.terminal-tabs>button{flex:0 0 auto}
+.right-explorer .explorer-tabs{align-items:center;min-height:31px}
+.right-explorer .explorer-tabs>button{flex:1 0 auto;min-width:max-content;overflow:visible;text-overflow:clip;white-space:nowrap}
+@media(max-width:800px){.settings-nav{min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}.settings-nav>button{flex:none;white-space:nowrap}}
+.aster-resizing .navigation-shell,.aster-resizing .view-workspace>.chat-pane,.aster-resizing .view-workspace>.workbench{transition:none!important}
+@media(prefers-reduced-motion:reduce){.brand-toggle,.brand-toggle-icons>*,.title-actions button,.navigation-shell,.navigation-expanded,.navigation-collapsed,.view-workspace>.chat-pane,.view-workspace>.workbench{transition:none!important}.title-actions .dropdown,.title-actions .icon,.view-settings>.page,.terminal-maximized{animation:none!important}}
+
+
+/* v0.3.3 Unified View Switcher. The header owns the fixed tools, while the
+   document/session/terminal tab strips remain horizontally scrollable. */
+.titlebar{gap:9px}
+.titlebar .command-center{position:relative;inset:auto;transform:none;flex:1 1 240px;width:auto;max-width:410px;min-width:80px;margin:0 auto;justify-content:flex-start}
+.titlebar .command-center>span{flex:1 1 auto;min-width:0}
+.titlebar .menubar{flex:none}
+.view-switcher{flex:none;display:flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--border);background:var(--surface);border-radius:var(--control-radius);min-width:0}
+.material-glass .view-switcher{background:var(--glass-control);border-color:var(--glass-edge)}
+.view-switch-button{display:grid;place-items:center;position:relative;width:29px;height:27px;flex:none;color:var(--muted);border:1px solid transparent;border-radius:5px;padding:0;transition:background-color 160ms ease,border-color 160ms ease,color 160ms ease,transform 150ms ease}
+.view-switch-button:hover{color:var(--text);background:var(--surface2)}
+.view-switch-button.active{color:var(--accent);background:var(--tab-selected);border-color:var(--tab-selected-edge);box-shadow:inset 0 1px 0 var(--glass-highlight,transparent)}
+.view-switch-button:active{transform:scale(.93)}
+.view-switch-button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.view-attention{position:absolute;top:-3px;right:-4px;min-width:12px;height:12px;line-height:11px;text-align:center;font-size:9px;font-weight:650;padding:0 2px;border-radius:7px;border:1px solid var(--panel);background:var(--accent-bg);color:var(--accent);pointer-events:none;z-index:1}
+.titlebar>.title-actions{margin-left:0;border-left:1px solid var(--border);padding-left:8px;flex:none}
+@media(max-width:1250px){.titlebar .menubar{display:none}.titlebar .command-center{max-width:350px}}
+@media(max-width:800px){.titlebar{gap:5px;padding:0 7px}.view-switcher{gap:1px;padding:2px}.view-switch-button{width:25px}.titlebar>.title-actions{gap:2px;padding-left:5px}.titlebar .command-center{min-width:36px}.titlebar .command-center kbd,.titlebar .command-hint{display:none}}
+@media(max-width:500px){.titlebar .brand-toggle strong{display:none}.titlebar .command-center>span{display:none}.titlebar .command-center{flex:none;width:28px;min-width:28px;padding:0;justify-content:center}.titlebar .view-switcher{margin-left:auto}}
+/* The old tab strip no longer supplies the top edge of the nested header. */
+.density-default .tool-surface:has(.editor-body) .file-tabbar,
+.density-default .tool-surface:has(.review-body) .review-toolbar{border-top:1px solid var(--border);border-radius:var(--card-radius) var(--card-radius) 0 0;overflow:hidden}
+.density-default .tool-surface:has(.review-body) .review-toolbar{border-radius:var(--card-radius)}
+.material-glass.density-default .tool-surface:has(.editor-body) .file-tabbar,
+.material-glass.density-default .tool-surface:has(.review-body) .review-toolbar{border-color:var(--glass-edge)}
+.workbench-content{animation:workbench-view-enter 140ms ease-out}
+@keyframes workbench-view-enter{from{opacity:.72;transform:translateY(2px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.workbench-content{animation:none}.view-switch-button{transition:none}}
+
+/* v0.3.3 workspace UX hotfix. Navigation changes content, never the tool dock. */
+.app{--motion-fast:180ms;--motion-panel:280ms;--motion-ease:cubic-bezier(.22,.75,.2,1)}
+.main-area{display:flex;min-width:0;min-height:0;overflow:visible}
+.main-area>.primary-pane{position:relative;display:flex;flex:0 0 100%;min-width:0;min-height:0;max-width:100%;opacity:1;visibility:visible;transition:flex-basis var(--motion-panel) var(--motion-ease),opacity var(--motion-fast) ease,margin-inline-end var(--motion-panel) var(--motion-ease),visibility 0s}
+.main-area>.primary-split{flex-basis:var(--primary-width);min-width:min(280px,40%)}
+.main-area>.primary-hidden{flex-basis:0;min-width:0;opacity:0;overflow:hidden;pointer-events:none;visibility:hidden;margin-inline-end:calc(-1 * var(--gap));transition:flex-basis var(--motion-panel) var(--motion-ease),opacity var(--motion-fast) ease,margin-inline-end var(--motion-panel) var(--motion-ease),visibility 0s linear var(--motion-panel)}
+.primary-content{display:flex;flex:1 1 0;min-width:0;min-height:0;max-width:100%;animation:primary-page-enter var(--motion-panel) var(--motion-ease);container-type:inline-size}
+.primary-content>.chat-pane,.primary-content>.home-view,.primary-content>.page{flex:1 1 0;width:100%;min-width:0;max-width:100%;min-height:0}
+.primary-content>.chat-pane{overflow:visible}
+.primary-pane .primary-resize{z-index:12}
+.main-area>.workbench{flex:1 1 0;min-width:0;min-height:0;opacity:1;visibility:visible;transition:opacity var(--motion-fast) ease,margin-inline-start var(--motion-panel) var(--motion-ease),visibility 0s}
+.main-area>.workbench-hidden{flex:0 0 0;width:0;min-width:0!important;opacity:0;pointer-events:none;visibility:hidden;overflow:hidden;margin-inline-start:calc(-1 * var(--gap));transition:opacity var(--motion-fast) ease,margin-inline-start var(--motion-panel) var(--motion-ease),visibility 0s linear var(--motion-panel)}
+.primary-content .home-content{width:min(760px,92%);min-width:0}
+.primary-content .home-hints{flex-wrap:wrap}
+@container (max-width:650px){
+  .primary-content .page-inner{padding:16px 13px 24px}
+  .primary-content .settings-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .primary-content .settings-nav{flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--border);padding:0 0 8px;scrollbar-width:thin}
+  .primary-content .settings-nav button{white-space:nowrap;flex-shrink:0}
+  .primary-content .page-scroll{overflow:auto}
+  .primary-content .plugin-grid{grid-template-columns:minmax(0,1fr)}
+  .primary-content .agent-list-toolbar,.primary-content .page-heading,.primary-content .automation-row,.primary-content .setting-row{flex-wrap:wrap}
+  .primary-content .agent-list-header,.primary-content .agent-list-row{min-width:500px}
+  .primary-content .task-table-head,.primary-content .task-table-row{min-width:460px}
+  .primary-content .home-hero h1{font-size:24px}
+  .primary-content .home-hero{padding-top:18px}
+  .primary-content .home-context-bar{flex-wrap:wrap}
+}
+/* Existing toolbars carry the contextual dock controls; no extra workbench tab strip. */
+.workbench-controls{display:flex;align-items:center;flex:none;gap:2px;padding-left:4px;margin-left:2px;border-left:1px solid var(--border)}
+.workbench-controls>.btn{width:26px;height:26px;padding:0;flex:none}
+.workbench-controls>.btn.selected{color:var(--accent);background:var(--tab-selected)}
+.agent-pane-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.file-tab-actions{gap:1px}
+.review-toolbar .review-heading{min-width:0;overflow:hidden;white-space:nowrap}
+.review-toolbar>.spacer{min-width:0}
+.browser-toolbar>.address-bar{min-width:30px}
+.header-preferences{display:grid;place-items:center}
+.workspace-identity{cursor:default}
+/* The editor chrome is its own island at all times in default density. */
+.density-default .tool-surface:has(.editor-body) .editor-breadcrumb{border-bottom:1px solid var(--border)}
+.material-glass.density-default .tool-surface:has(.editor-body) .editor-breadcrumb{border-bottom-color:var(--glass-edge)}
+.density-default :is(.editor-body,.review-body){padding-top:var(--gap);gap:var(--gap);min-width:0}
+.density-default :is(.editor-body,.review-body)>.editor-main{min-width:0;overflow:hidden}
+/* Animated child islands. Keep nodes mounted and inert while collapsed. */
+:is(.editor-body,.review-body)>.right-explorer{min-width:0;opacity:1;visibility:visible;transition:width var(--motion-panel) var(--motion-ease),opacity var(--motion-fast) ease,padding var(--motion-panel) var(--motion-ease),margin-inline-start var(--motion-panel) var(--motion-ease),visibility 0s}
+.app :is(.editor-body,.review-body)>.right-explorer.explorer-hidden{width:0!important;min-width:0!important;flex:0 1 auto;padding-inline:0;border-width:0;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden;margin-inline-start:calc(-1 * var(--gap));transition:width var(--motion-panel) var(--motion-ease),opacity var(--motion-fast) ease,padding var(--motion-panel) var(--motion-ease),margin-inline-start var(--motion-panel) var(--motion-ease),visibility 0s linear var(--motion-panel)}
+.workbench>.terminal-panel{min-height:0;opacity:1;visibility:visible;transition:height var(--motion-panel) var(--motion-ease),opacity var(--motion-fast) ease,margin-top var(--motion-panel) var(--motion-ease),visibility 0s}
+.workbench>.terminal-hidden{height:0!important;min-height:0!important;flex:0 0 auto;opacity:0;visibility:hidden;pointer-events:none;border-width:0;overflow:hidden;margin-top:calc(-1 * var(--gap));transition:height var(--motion-panel) var(--motion-ease),opacity var(--motion-fast) ease,margin-top var(--motion-panel) var(--motion-ease),visibility 0s linear var(--motion-panel)}
+.workbench>.tool-surface{transition:opacity var(--motion-fast) ease,margin-bottom var(--motion-panel) var(--motion-ease),visibility 0s}
+.workbench.terminal-fullscreen>.tool-surface{display:flex;flex:1 1 0;min-height:0;opacity:0;visibility:hidden;pointer-events:none;margin-bottom:calc(-1 * var(--gap));border-width:0;overflow:hidden}
+.workbench.terminal-fullscreen>.terminal-maximized{height:100%;flex:0 0 auto;max-height:100%;min-height:0;animation:none}
+/* Common motion language, without animating code scroll or dragging. */
+.navigation-shell,.navigation-expanded,.navigation-collapsed{transition-duration:var(--motion-panel)}
+.workbench-content{animation:workbench-view-enter var(--motion-panel) var(--motion-ease)}
+@keyframes primary-page-enter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes workbench-view-enter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes overlay-enter{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes menu-enter{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.dropdown{animation:menu-enter 170ms var(--motion-ease)}
+.modal{animation:overlay-enter 230ms var(--motion-ease)}
+.btn,.view-switch-button,.project-row,.project-toggle,.session-row,.quick-link,.file-tab,.session-tab,.tree-file,.changed-file,.terminal-tabs>button,.composer-select,.new-session{transition:background-color var(--motion-fast) ease,border-color var(--motion-fast) ease,color var(--motion-fast) ease,box-shadow var(--motion-fast) ease,transform 140ms ease}
+.btn:active:not(:disabled),.quick-link:active,.new-session:active{transform:scale(.96)}
+.project-toggle .icon{transition:transform var(--motion-fast) ease}
+.session-list{animation:primary-page-enter 180ms var(--motion-ease)}
+.primary-content .chat-scroll{animation:primary-page-enter var(--motion-panel) var(--motion-ease)}
+.aster-resizing .primary-pane,.aster-resizing .workbench,.aster-resizing .right-explorer,.aster-resizing .terminal-panel{transition:none!important}
+@media(prefers-reduced-motion:reduce){.app *,.app *:before,.app *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0ms!important;scroll-behavior:auto!important}}
