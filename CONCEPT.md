@@ -6,12 +6,18 @@ Agent-first, không phải code-first. Conversation/session là đơn vị đi�
 
 ## Information architecture
 
-- **Application shell**: menu, command palette, activity rail, sidebar, workbench, terminal dock, status bar. Ẩn/hiện và resize các panel; trạng thái đồng thời luôn thấy ở sidebar/status bar.
-- **Workspace home**: chọn project và môi trường, tạo session, tiếp tục công việc, gợi ý use case.
+- **Application shell**: menu, command palette, sidebar theo kiểu agent-first, workbench, terminal dock, status bar. Activity rail chỉ hiện khi sidebar ẩn. Ẩn/hiện và resize các panel; trạng thái đồng thời luôn thấy ở sidebar/status bar.
+- **Workspace home**: canvas trống, prompt chính, chọn project và môi trường, một gợi ý tiếp tục công việc, các action nhỏ cạnh composer.
 - **Project navigation**: nhiều project, phiên theo project, tìm kiếm, nhánh Git; file explorer, source control. Concept production cần project settings, worktree, workspace trust, remote target.
 - **Session**: chat history, attachment/context, agent mode/model, permission, trạng thái chạy. Trạng thái đề xuất: idle → queued → running → waiting for approval → completed / failed / cancelled / paused. Có thể chuyển phiên trong khi job đang chạy.
 - **Workbench**: Editor, Review, Browser, Session agents, Artifacts, Terminal. Mỗi tab liên quan đến session/project đang chọn. Tương lai nên hỗ trợ pin tab, split/drag tab, file history, keyboard navigation, debug, browser devtools.
 - **Global control plane**: Agent Manager, Task Queue, Automations, Plugins, Settings, Notifications. Người dùng quan sát nhiều session/project mà không cần vào từng chat.
+
+## Modern UI v0.2
+
+Dùng shell trung tính thống nhất, panel nổi (gutter 6 px, radius 8 px) ở Default density, bỏ gutter ở Compact. Connected tabs là mặc định; Pill tabs là tùy chọn. Home là canvas dành cho agent; công cụ chỉ mở khi cần. Global Agent Manager và Task Queue dùng list/table thay vì KPI cards. Hai theme dùng chung hệ thống token và trạng thái tương tác. Đây là thiết kế riêng lấy cảm hứng từ VS Code Modern UI, không phải bản sao pixel-perfect.
+
+Tham khảo: https://code.visualstudio.com/blogs/2026/10/15/modern-ui
 
 ## Interaction model
 
@@ -58,3 +64,12 @@ Agent-first, không phải code-first. Conversation/session là đơn vị đi�
 | Personal assistant | Context sources, file search, local knowledge, document workflows, tool/plugin permission management |
 
 Các mục này là đề xuất chức năng; không tuyên bố đã được thực hiện trong bản React. Không chốt kiến trúc backend/native ở giai đoạn này.
+
+
+## v0.3 — Material & left workspace navigator
+
+Shell backdrop, translucent major surfaces, blurred floating controls, configurable opacity and solid accessibility fallback. Explorer and review changes share a dedicated, resizable section in the left sidebar while sessions remain independently scrollable. No file tree is nested inside the editor or review surface. This is a browser-only material simulation, not OS compositor integration.
+
+## v0.3.1 — Right Explorer
+
+The Explorer/Changes panel moves to the right edge of the workspace, with its own width, scroll region and visibility setting. Projects and sessions remain on the left. Material and density settings are unchanged.

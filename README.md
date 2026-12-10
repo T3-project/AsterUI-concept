@@ -1,8 +1,17 @@
+# v0.3.1 — Translucent Modern UI / Right Explorer
+
+- Explorer và Git Changes nằm ở panel riêng bên phải. Sidebar bên trái giữ danh sách project/session. Kéo cạnh trái của Explorer để đổi chiều rộng; nút Toggle Explorer hoặc Ctrl/Cmd+Shift+E để truy cập.
+- Settings → Appearance: Glass/Solid, Surface opacity (45–95%, mặc định 72%), Default/Compact và Connected/Pill tabs.
+- Hiệu ứng glass mô phỏng bằng CSS trên nền cửa sổ của app; không phải native OS transparency.
+- Mở `preview.html` offline hoặc `npm run dev`.
+
+---
+
 # Aster — Agentic desktop workspace
 
-**Design prototype v0.1** · React · Desktop-first · Offline
+**Design prototype v0.2 — Modern UI** · React · Desktop-first · Offline
 
-Aster là tên tạm cho concept phần mềm cá nhân kết hợp Agentic IDE, AI-native IDE, Desktop AI Agent Client và Multi-Agent Orchestrator. Thiết kế tham khảo các ảnh Antigravity, OpenCode, Codex mà người dùng cung cấp, kết hợp mô hình Activity Bar / Sidebar / Workbench / Status Bar của VS Code. Dùng màu trung tính, accent xanh, typography gọn, panel và tab có mật độ thông tin phù hợp một công cụ desktop.
+Aster là tên tạm cho concept phần mềm cá nhân kết hợp Agentic IDE, AI-native IDE, Desktop AI Agent Client và Multi-Agent Orchestrator. Thiết kế tham khảo các ảnh Antigravity, OpenCode, Codex mà người dùng cung cấp, kết hợp design system Modern UI 2026 của VS Code: bề mặt trung tính, khoảng cách 6 px giữa các panel chính, connected tabs, layout density và typography nhất quán.
 
 ## 1. Xem ngay, không cần cài đặt
 
@@ -20,7 +29,7 @@ Mở `http://localhost:5173`. Không cần `npm install` để chạy preview. N
 
 ## 2. Trải nghiệm các màn hình
 
-Mặc định mở phiên NexGear đang chạy, với hội thoại bên trái, review code bên phải và terminal ở dưới. Tất cả nội dung chỉ là **dữ liệu minh họa**, không phải dữ liệu thật từ các dự án của người dùng.
+Mặc định mở Home tối giản. Chọn phiên Implement checkout validation của NexGear để xem hội thoại và review code; bật terminal bằng nút Toggle terminal ở title bar. Tất cả nội dung chỉ là **dữ liệu minh họa**, không phải dữ liệu thật từ các dự án của người dùng.
 
 | Màn hình / vùng | Tương tác thử nghiệm |
 | --- | --- |
@@ -40,16 +49,16 @@ Mặc định mở phiên NexGear đang chạy, với hội thoại bên trái, 
 | Settings | Appearance, default model, execution mode, permissions, shortcuts, reset preference |
 | Command palette | Ctrl/Cmd+K, tìm và mở lệnh; Ctrl/Cmd+P tìm file |
 
-Có light/dark theme. Kéo ranh giới giữa sidebar/chat/workbench và mép trên terminal để đổi kích thước; nút trên title bar cho phép ẩn/hiện vùng. Nút maximize trên workbench để tập trung editor, browser hoặc agent inspector.
+Có light/dark theme, Default/Compact density và Connected/Pill tabs. Chỉnh trong Customize layout ở title bar hoặc Settings → Appearance. Kéo ranh giới giữa sidebar/chat/workbench và mép trên terminal để đổi kích thước; nút trên title bar cho phép ẩn/hiện vùng. Nút maximize trên workbench để tập trung editor, browser hoặc agent inspector.
 
 ## 3. Luồng demo đề xuất để duyệt UX
 
-1. Bắt đầu từ workspace mặc định. Xem Implementation plan, sau đó nhấn Review hoặc một file được đề xuất.
+1. Chọn phiên Implement checkout validation trong sidebar. Xem Implementation plan, sau đó nhấn Review hoặc một file được đề xuất.
 2. Chuyển Review từ unified sang split, mark reviewed từng file, rồi Approve all.
 3. Chọn Editor, mở file khác, vào chế độ edit, thay đổi nội dung và Finish editing.
 4. Chọn Browser, thử địa chỉ local, mock checkout, thay đổi viewport và Attach context.
 5. Nhập `dotnet test` vào Terminal, chuyển qua Output, Problems và Tasks.
-6. Vào Agent manager từ activity bar; tạo agent, pause/resume và xem activity. Mở Task queue để tạo tác vụ mới.
+6. Vào Agent manager từ sidebar; tạo agent, pause/resume và xem activity. Mở Task queue để tạo tác vụ mới.
 7. Nhấn New session, nhập yêu cầu, gửi và xem phản hồi mô phỏng. Dùng model/mode/permission menu.
 8. Đổi theme từ title bar, thử command palette và kéo đổi kích thước panel.
 
