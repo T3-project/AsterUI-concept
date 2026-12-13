@@ -582,8 +582,7 @@
   flex: 0 0 auto;
   color: var(--muted);
 }
-/* Keep the unified strip joined to the following toolbar without removing
-   the floating content/explorer islands or changing the dock gap. */
+/* Legacy joined-header geometry is scoped to the former in-workbench header. */
 .shell-concept .shell-unified-workbench:not(.terminal-fullscreen) > .shell-unified-header {
   margin-bottom: calc(-1 * var(--gap));
   border-radius: var(--card-radius, 7px) var(--card-radius, 7px) 0 0;
@@ -592,10 +591,7 @@
   margin-bottom: 0;
   border-radius: 0;
 }
-.shell-concept .shell-unified-workbench > .tool-surface {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
+
 .shell-concept .shell-unified-workbench .editor-breadcrumb {
   height: 29px;
   min-height: 29px;
@@ -605,10 +601,7 @@
   height: 26px;
   min-height: 26px;
 }
-.shell-concept.density-default .shell-unified-workbench .review-toolbar {
-  border-top: 0;
-  border-radius: 0 0 var(--card-radius) var(--card-radius);
-}
+
 .shell-concept .shell-secondary-tool > .workbench-content {
   display: flex;
   flex: 1 1 0;
@@ -645,4 +638,110 @@
   .shell-unified-header .shell-split-control {
     display: none;
   }
+}
+
+
+/* Adaptive title bar. Only chrome is relocated: the existing app-body,
+   sidebar, page, chat, editor, explorer and dock island rules stay in place. */
+.shell-concept .shell-adaptive-titlebar {
+  display:flex;align-items:center;flex-wrap:nowrap;gap:5px;
+  height:39px;min-height:39px;padding:0 var(--gap);overflow:visible;
+}
+.shell-concept.density-compact .shell-adaptive-titlebar {height:34px;min-height:34px;}
+.shell-title-leading,.shell-title-actions {
+  display:flex;align-items:center;flex:none;gap:2px;min-width:0;
+}
+.shell-concept .shell-adaptive-titlebar>.title-actions {
+  border-left:1px solid var(--border);padding-left:4px;margin-left:0;flex:none;gap:2px;
+}
+.shell-adaptive-titlebar :is(.shell-title-leading,.shell-title-actions) .btn {
+  width:27px;height:27px;padding:0;flex:none;border-radius:var(--control-radius,5px);
+}
+.shell-app-menu {
+  display:flex;align-items:center;justify-content:center;gap:3px;
+  height:29px;min-width:35px;padding:0 3px;color:var(--text);
+  border:1px solid transparent;border-radius:var(--control-radius,5px);
+}
+.shell-app-menu:hover,.shell-app-menu[aria-expanded="true"] {background:var(--tab-hover);}
+.shell-app-menu .brand-mark {display:flex;align-items:center;justify-content:center;}
+.shell-title-context {
+  display:flex;align-items:stretch;flex:1 1 0;min-width:0;height:100%;gap:5px;
+}
+.shell-title-context.title-session-right {flex-direction:row-reverse;}
+.shell-title-session,.shell-title-workbench {
+  display:flex;align-items:stretch;flex:1 1 0;min-width:0;gap:3px;
+  container-type:inline-size;
+}
+.title-split .shell-title-session {flex:var(--title-session-share,35) 1 0;}
+.title-split .shell-title-workbench {flex:calc(100 - var(--title-session-share,35)) 1 0;}
+.title-split .shell-title-workbench {border-inline-start:1px solid var(--border);padding-inline-start:4px;}
+.title-split .title-session-right .shell-title-workbench {border-inline-start:0;padding-inline-start:0;border-inline-end:1px solid var(--border);padding-inline-end:4px;}
+.shell-title-project {
+  display:flex;align-items:center;gap:5px;align-self:center;flex:0 1 100px;min-width:26px;
+  max-width:105px;height:27px;padding:0 5px;color:var(--muted);border-radius:5px;
+}
+.shell-title-project>span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;}
+.shell-title-project>svg {flex:none;}
+.shell-title-project:hover {background:var(--tab-hover);color:var(--text);}
+.shell-title-page-context {flex:1;align-self:center;padding:0 7px;color:var(--muted);font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+/* The old strips no longer form separate islands. All content islands
+   retain their existing gaps, materials, borders and density settings. */
+.shell-concept .shell-adaptive-titlebar :is(.shell-session-bar,.shell-unified-header),
+.shell-concept.material-glass .shell-adaptive-titlebar :is(.shell-session-bar,.shell-unified-header) {
+  flex:1 1 0;height:100%;min-width:0;align-items:stretch;
+  border:0;border-radius:0;box-shadow:none;background:transparent;
+  padding:0;gap:3px;
+}
+.shell-concept .shell-adaptive-titlebar .shell-panel-controls {
+  align-self:center;padding-inline-start:3px;gap:1px;
+}
+.shell-concept .shell-adaptive-titlebar .shell-panel-controls .btn,
+.shell-concept .shell-adaptive-titlebar .shell-unified-group>.btn {
+  width:24px;height:25px;padding:0;flex:none;
+}
+.shell-concept .shell-adaptive-titlebar .shell-unified-group {
+  align-items:stretch;flex:1 1 0;min-width:0;
+}
+.shell-concept .shell-adaptive-titlebar .shell-unified-right {min-width:0;}
+.shell-concept .shell-adaptive-titlebar .shell-unified-group>.file-tabs,
+.shell-concept .shell-adaptive-titlebar .shell-session-bar>.session-tabs {
+  flex:1 1 0;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;
+}
+.shell-concept .shell-adaptive-titlebar :is(.file-tabs,.session-tabs)::-webkit-scrollbar {display:none;}
+.shell-concept:not(.tabs-pill) .shell-adaptive-titlebar :is(.shell-session-bar .session-tabs,.file-tabbar>.file-tabs) {
+  padding-block:4px 1px;align-items:stretch;
+}
+.shell-concept .shell-adaptive-titlebar .shell-tool-selector {width:85px;}
+.shell-concept .shell-adaptive-titlebar .shell-unified-split .shell-tool-selector {width:34px;padding-inline:4px;gap:2px;}
+.shell-adaptive-titlebar .shell-unified-split .shell-tool-selector-label {display:none;}
+.shell-active-session-status {display:flex;align-items:center;gap:5px;text-transform:capitalize;white-space:nowrap;}
+/* Standalone breadcrumb uses the same existing island radius and border. */
+.shell-concept.density-default .shell-unified-workbench .editor-breadcrumb {
+  border-top:1px solid var(--border);border-radius:var(--card-radius);
+}
+.shell-concept.material-glass.density-default .shell-unified-workbench .editor-breadcrumb {border-top-color:var(--glass-edge);}
+@container (max-width:330px) {
+  .shell-title-session .shell-title-project {flex:0 0 26px;padding-inline:4px;}
+  .shell-title-session .shell-title-project>span,.shell-title-session .shell-title-panel-max,
+  .shell-title-workbench .shell-title-panel-max {display:none;}
+}
+@container (max-width:250px) {
+  .shell-title-workbench .shell-tool-selector {width:34px;padding-inline:4px;gap:2px;}
+  .shell-title-workbench .shell-tool-selector-label {display:none;}
+  .shell-title-workbench .shell-unified-group>.btn {display:none;}
+  .shell-title-session .session-tab-actions>.btn {display:none;}
+}
+@media(max-width:760px){
+  .shell-adaptive-titlebar .shell-history-control{display:none;}
+  .shell-concept .shell-adaptive-titlebar{gap:3px;}
+  .shell-title-context{gap:2px;}
+  .shell-concept .shell-adaptive-titlebar .shell-title-leading .btn,
+  .shell-concept .shell-adaptive-titlebar .shell-title-actions .btn{width:24px;}
+  .shell-active-session-status{display:none;}
+}
+@media(max-width:500px){
+  .shell-title-context .shell-title-project{display:none;}
+  .shell-concept .shell-adaptive-titlebar .shell-unified-split .shell-unified-secondary{display:none;}
+  .shell-concept .shell-adaptive-titlebar .shell-unified-split .shell-unified-right{flex:0 0 auto;border:0;padding:0;}
 }
