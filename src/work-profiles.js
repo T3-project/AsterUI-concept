@@ -86,11 +86,11 @@
           p&&h('div',{className:'wf-policy'},kv('Authority',p.authority),kv('Work unit',p.unit),kv('Delegation',p.autonomy),kv('Rhythm',p.rhythm),kv('Completion',p.done)),body));
       }
       chooseAnswer(i,value){if(!this.state.wfApproved)this.setState(s=>({wfAnswers:s.wfAnswers.map((a,j)=>i===j?value:a)}));}
-      approve(){if(this.state.wfAnswers.every(Boolean))this.setState({wfApproved:true});}
+      approveWorkRequirements(){if(this.state.wfAnswers.every(Boolean))this.setState({wfApproved:true});}
       delivery(){
         const s=this.state,p=byId('delivery'),v=s.wfViews.delivery,n=s.wfAnswers.filter(Boolean).length;
         const decisions=stack(...qs.map(([q,...opts],i)=>h('div',{key:q,className:'wf-question'},h('strong',null,q),...opts.map(o=>h('label',{key:o},h('input',{type:'radio',name:'wf-q'+i,checked:s.wfAnswers[i]===o,disabled:s.wfApproved,onChange:()=>this.chooseAnswer(i,o)}),o)))),
-          s.wfApproved?button('Reopen requirements',()=>this.setState({wfApproved:false})):button('Approve requirements',()=>this.approve(),n!==2,true),h('small',null,'Approval unlocks design in this demo; no agents start.'));
+          s.wfApproved?button('Reopen requirements',()=>this.setState({wfApproved:false})):button('Approve requirements',()=>this.approveWorkRequirements(),n!==2,true),h('small',null,'Approval unlocks design in this demo; no agents start.'));
         const status=i=>i===0?s.wfApproved?'Done':'Needs decision':i===1&&s.wfApproved?'Running':'Waiting';
         let body;
         if(v==='Requirements')body=cols(block('BA decisions',decisions),block('Agreed handoff',...qs.map(([q],i)=>kv(q,s.wfAnswers[i]||'Not decided')),tag(s.wfApproved?'Approved':'Waiting')));
@@ -138,7 +138,7 @@
           block('Acceptance criteria',...['Reject empty cart and invalid quantities','Return validation errors without creating orders','Test valid and invalid checkout'].map((x,i)=>h('label',{key:x,className:'wf-check'},h('input',{type:'checkbox',checked:s.wfChecks[i],onChange:e=>{const value=e.target.checked;this.setState(q=>({wfChecks:q.wfChecks.map((v,j)=>i===j?value:v)}));}}),x))),
           block('Scope & authority',kv('Write scope','Checkout module + assigned tests'),kv('Outside scope','Propose another ticket'),kv('Merge','Independent reviewer'),h('small',null,'Visual policy only; no access controls enforced.')),
           block('Delivery path',h('div',{className:'wf-flow'},...['Ticket','Branch','Code','Test','PR','Review','CI','Merge'].map((x,i)=>h('span',{key:x,className:i===2?'current':i<2?'done':''},x)))),
-          button('Open conversation',()=>this.setState({wfTeamPane:'chat'})));
+          button('Open conversation',()=>{this.setState({wfTeamPane:'chat'});this.showPrimary();}));
       }
       renderChat(){
         if(this.activeProfile()?.id!=='engineering'||this.state.session!=='s1')return super.renderChat();
