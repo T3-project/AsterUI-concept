@@ -7,7 +7,10 @@
     ['editor','code','Editor'], ['review','git-diff','Review'],
     ['browser','globe','Browser'], ['desktop','monitor','Desktop'],
     ['agents','bot','Agents'], ['plan','file-text','Artifacts'],
-    ['research','search','Research'], ['canvas','layers','Canvas'], ['office','file-text','Office']
+    ['research','search','Research Lab'], ['mission','bot','Mission'],
+    ['delivery','list-check','Roadmap'], ['operations','activity','Operations'],
+    ['experiments','activity','Experiments'], ['ticket','git-pull-request','Ticket'],
+    ['canvas','layers','Canvas'], ['office','file-text','Office']
   ];
   const extensions = [
     ['canvas','layers','Aster Canvas','Visual thinking and whiteboards'],
@@ -20,8 +23,8 @@
   const layouts = [
     {id:'assistant',label:'Assistant',icon:'chat',desc:'Ask, discuss and brainstorm',tab:'editor',tabs:['editor','browser'],sidebar:true,workbench:false,dock:false,side:'left',width:46},
     {id:'dev',label:'Dev',icon:'code',desc:'Code, preview and observe with an AI copilot',tab:'editor',tabs:['editor','review','browser','desktop'],sidebar:true,workbench:true,dock:true,side:'left',width:35},
-    {id:'orches',label:'Orches',icon:'bot',desc:'Coordinate parallel agents',tab:'agents',tabs:['agents','plan','review'],sidebar:true,workbench:true,dock:false,side:'left',width:35},
-    {id:'research',label:'Research',icon:'search',desc:'Explore sources and synthesize',tab:'research',tabs:['research','browser','plan'],sidebar:true,workbench:true,dock:false,side:'left',width:35},
+    {id:'orches',label:'Orches',icon:'bot',desc:'Coordinate work, tasks and agents',tab:'mission',tabs:['mission','agents','plan','review'],sidebar:false,workbench:true,dock:false,side:'left',width:28},
+    {id:'research',label:'Research',icon:'search',desc:'Explore evidence and experiments',tab:'research',tabs:['research','experiments','browser','plan'],sidebar:false,workbench:true,dock:false,side:'left',width:28},
     {id:'canvas',label:'Canvas',icon:'layers',desc:'Visual thinking · extension',tab:'canvas',tabs:['canvas','browser'],sidebar:false,workbench:true,dock:false,side:'right',width:32,extension:true},
     {id:'office',label:'Office',icon:'file-text',desc:'Document workspace · extension',tab:'office',tabs:['office','plan'],sidebar:false,workbench:true,dock:false,side:'right',width:32,extension:true}
   ];

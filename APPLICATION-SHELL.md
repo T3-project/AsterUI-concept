@@ -19,4 +19,4 @@ Canvas and Office are optional first-party extension layouts. In Extensions & to
 
 ## Review scope
 
-Orches and Research content are unchanged pending P2. Desktop, Canvas and Office are mock work tools, not functional external applications. No backend, native runtime or performance claim. Review in preview.html and index.html; visual checks on different screen sizes are still required.
+This stacked review branch adds experimental Work Profiles and P2 work surfaces. See [WORK-PROFILES.md](WORK-PROFILES.md). The shell remains the base. Desktop, Canvas and Office are mock work tools, not functional external applications. No backend, native runtime or performance claim. Review in preview.html and index.html; visual checks on different screen sizes are still required.
