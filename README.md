@@ -1,5 +1,9 @@
 # Aster
 
+**Bản chuẩn của Aster nằm ở thư mục gốc của nhánh `main`.** Tạo nhánh phát triển từ `main` mới nhất. Mốc đối chiếu là tag [0.3.0](https://github.com/Pleiades-project/AsterUI-concept/tree/0.3.0) (`e6a31d4`).
+
+Các bản thử nghiệm trước đây, kể cả bản ghi v0.3.3 và thư mục `prototypes/aster-0.3.0/`, nằm trong [lịch sử cũ](https://github.com/Pleiades-project/AsterUI-concept/tree/96ffd162b1840e5cd6f5d506d56b7bcdc2f405fa). Khi đối chiếu thiết kế, hãy dùng chúng làm tài liệu tham khảo.
+
 Prototype web React và Vite. Giao diện dùng toàn bộ vùng hiển thị của trình duyệt. Dữ liệu mẫu và tùy chọn lưu trên trình duyệt.
 
 ## Chạy tại máy
@@ -16,7 +20,7 @@ Mở [Aster](http://localhost:5173/). Khi chiều rộng dưới 680 px, chat, s
 - `npm run build` tạo thư mục `dist`. Dùng `npm run preview` để kiểm tra bản build.
 - `npm run standalone` tạo `release/Aster.html` với mã, phông chữ, biểu tượng và worker của trình soạn thảo được nhúng trong một tệp. Mở bằng trình duyệt hiện đại. Trình duyệt có thể giới hạn lưu dữ liệu khi mở tệp trực tiếp.
 
-## Thử nhánh giao diện agent
+## Thử giao diện agent
 
 - Nhấn **Alt+K** để mở bảng lệnh, **Alt+S** để tìm trong lịch sử và **Alt+N** để mở phiên mới. Trong thanh tìm kiếm, dùng `>` cho lệnh, `@` cho file, `#` cho project, `:` cho agent, `!` cho Inbox và thông báo, `*` cho bookmark hoặc `?` để tra phím.
 - Vào **Settings → Keyboard Shortcuts** để ghi tổ hợp mới, xem xung đột hoặc nhập và xuất cấu hình JSON. Aster mặc định dùng bộ phím Web. Chế độ Desktop dùng để thử bố cục phím cho ứng dụng tương lai. Trình duyệt và hệ điều hành có thể giữ lại một số tổ hợp.

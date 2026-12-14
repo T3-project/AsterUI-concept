@@ -24,3 +24,9 @@ dist-ssr
 *.sw?
 
 /release/
+
+# Local credentials and recovery bundles
+.env
+.env.*
+!.env.example
+*.bundle
