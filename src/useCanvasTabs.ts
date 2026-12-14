@@ -1,0 +1,48 @@
+import { useRef, useState } from "react"
+
+export type CanvasMode = "Files" | "Browser" | "Terminal"
+
+function newTab(id: number) {
+  return { id, name: "Terminal " + id, history: [""], index: 0, revision: 0, loaded: -1, zoom: 100, exitCode: null as number | null }
+}
+
+export function useCanvasTabs() {
+  const counter = useRef(1)
+  const [tabs, setTabs] = useState(() => [newTab(1)])
+  const [current, select] = useState(1)
+  const active = tabs.find(t => t.id === current)!
+  const url = active.history[active.index]
+
+  function update(change: Partial<typeof active>) {
+    setTabs(old => old.map(t => t.id === current ? { ...t, ...change, revision: change.revision ?? (change.index === undefined ? t.revision : t.revision + 1) } : t))
+  }
+  function add() {
+    const next = newTab(++counter.current)
+    setTabs(old => [...old, next])
+    select(next.id)
+  }
+  function close(id: number) {
+    if (tabs.length === 1) {
+      const next = newTab(++counter.current)
+      setTabs([next])
+      select(next.id)
+      return
+    }
+    const remaining = tabs.filter(t => t.id !== id)
+    if (id === current) {
+      const index = tabs.findIndex(t => t.id === id)
+      select(remaining[Math.min(index, remaining.length - 1)].id)
+    }
+    setTabs(remaining)
+  }
+  function loaded(id: number, revision: number) {
+    setTabs(old => old.map(t => t.id === id && t.revision === revision ? { ...t, loaded: revision } : t))
+  }
+  function navigate(address: string) {
+    if (address === url) update({ revision: active.revision + 1 })
+    else update({ revision: active.revision + 1, history: [...active.history.slice(0, active.index + 1), address], index: active.index + 1 })
+  }
+  return { tabs, active, url, select, add, close, update, navigate, loaded }
+}
+
+export type CanvasTabs = ReturnType<typeof useCanvasTabs>
