@@ -1,3 +1,5 @@
+import { FramePicker } from "./WindowDecoration"
+import { decorations } from "./frameModel"
 import { tr } from "./i18n"
 import { languages, matchesLabel } from "./i18n"
 import { useState, type RefObject } from "react"
@@ -28,6 +30,7 @@ const sections = [
         "Menus, conversations and prompt.",
         ["Inter", "system-ui", "Arial", "Georgia"],
       ],
+      ["decoration", "Window decoration", "Title bar", decorations],
       [
         "sidebarMode",
         "Sidebar mode",
@@ -83,7 +86,16 @@ export default function Settings({
   const keys = section.name === "Keyboard Shortcuts"
   const rows = sections
     .flatMap((group) => group.rows.map((row) => ({ row, group })))
-    .filter(({ row, group }) => (term ? matchesLabel(term, row[1], row[2]) : group === section))
+    .filter(({ row, group }) =>
+      term
+        ? matchesLabel(
+            term,
+            row[1],
+            row[2],
+            ...(row[0] === "decoration" ? [...decorations, "niri Sway Hyprland"] : []),
+          )
+        : group === section,
+    )
   return (
     <dialog
       ref={dialog}
@@ -134,36 +146,44 @@ export default function Settings({
               />
               <div className="settings-rows" key={section.name}>
                 {!rows.length && <p>{tr("No matching settings")}</p>}
-                {rows.map(({ row: [name, title, description, options] }) => (
-                  <label key={name}>
-                    <span>
-                      <strong>{tr(title)}</strong>
-                      <small>{tr(description)}</small>
-                    </span>
-                    {options ? (
-                      <select
-                        aria-label={tr(title)}
-                        value={String(settings[name])}
-                        onChange={(e) => change({ [name]: e.target.value })}
-                      >
-                        {options.map((value) => (
-                          <option key={value} value={value}>
-                            {tr(value)}
-                            {options === sizes && " px"}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        aria-label={tr(title)}
-                        checked={Boolean(settings[name])}
-                        onChange={(e) => change({ [name]: e.target.checked })}
-                      />
-                    )}
-                  </label>
-                ))}
+                {rows.map(({ row: [name, title, description, options] }) =>
+                  name === "decoration" ? (
+                    <FramePicker
+                      key={name}
+                      value={settings.decoration}
+                      change={(decoration) => change({ decoration })}
+                    />
+                  ) : (
+                    <label key={name}>
+                      <span>
+                        <strong>{tr(title)}</strong>
+                        <small>{tr(description)}</small>
+                      </span>
+                      {options ? (
+                        <select
+                          aria-label={tr(title)}
+                          value={String(settings[name])}
+                          onChange={(e) => change({ [name]: e.target.value })}
+                        >
+                          {options.map((value) => (
+                            <option key={value} value={value}>
+                              {tr(value)}
+                              {options === sizes && " px"}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          aria-label={tr(title)}
+                          checked={Boolean(settings[name])}
+                          onChange={(e) => change({ [name]: e.target.checked })}
+                        />
+                      )}
+                    </label>
+                  ),
+                )}
               </div>
             </>
           )}

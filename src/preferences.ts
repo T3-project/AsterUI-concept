@@ -1,3 +1,4 @@
+import { decorations, type Decoration } from "./frameModel"
 import { useState, useLayoutEffect } from "react"
 import type { CanvasMode } from "./useCanvasTabs"
 
@@ -7,6 +8,7 @@ export const sidebarModes = ["Default", "Icons Only", "Floating"] as const
 export type SidebarMode = (typeof sidebarModes)[number]
 export const sizes = ["12", "13", "14", "15", "16", "18"]
 export const defaults = {
+  decoration: decorations[0] as Decoration,
   language: languages[0] as Language,
   sidebar: true,
   rightCanvas: true,
@@ -36,7 +38,9 @@ function load(): Preferences {
     if (saved.rail === true) result.sidebarMode = "Icons Only"
     for (const name of Object.keys(defaults) as (keyof Preferences)[]) {
       const value = saved[name]
-      if (name === "language") {
+      if (name === "decoration") {
+        if (decorations.includes(value)) result.decoration = value
+      } else if (name === "language") {
         if (languages.includes(value)) result.language = value
       } else if (name === "sidebarMode") {
         if (sidebarModes.includes(value)) result.sidebarMode = value

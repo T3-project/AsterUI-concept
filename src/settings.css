@@ -84,7 +84,7 @@
   color: var(--text);
   background: #fafafd;
 }
-.settings-rows input {
+.settings-rows input[role=switch] {
   appearance: none;
   flex: none;
   margin: 0;
@@ -95,7 +95,7 @@
   cursor: pointer;
   transition: background var(--motion-duration) ease;
 }
-.settings-rows input::before {
+.settings-rows input[role=switch]::before {
   content: "";
   display: block;
   width: 14px;
@@ -105,8 +105,8 @@
   border-radius: 50%;
   transition: transform var(--motion-duration) ease;
 }
-.settings-rows input:checked { background: var(--accent-2); }
-.settings-rows input:checked::before { transform: translateX(14px); }
+.settings-rows input[role=switch]:checked { background: var(--accent-2); }
+.settings-rows input[role=switch]:checked::before { transform: translateX(14px); }
 .settings-layout footer { padding: 11px 0; border-top: 1px solid #eeeff2; }
 .settings-layout footer button { font-size: 12px; gap: 6px; white-space: nowrap; }
 .settings-layout button:disabled { opacity: .5; cursor: default; }
@@ -117,7 +117,7 @@
   .settings-layout nav :is(h2,span) { display: none; }
   .settings-layout section { padding: 0 14px; }
   .settings-rows label { flex-wrap: wrap; gap: 8px; }
-  .settings-rows label span { flex: 1 1 120px; }
+  .settings-rows > label > span { flex: 1 1 120px; }
 }
 .settings-dialog {width:min(770px,100vw - 24px);height:min(540px,100dvh - 24px);background:var(--sidebar-bg)}
 .settings-layout section {min-width:0}

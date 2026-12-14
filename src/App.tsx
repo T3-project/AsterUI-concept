@@ -1,7 +1,9 @@
+import { resolveFrame } from "./frameModel"
+import { WindowControls } from "./WindowDecoration"
 import { tr, projectLabel } from "./i18n"
 import {
   Archive, Check, ChevronDown, ChevronRight, EllipsisVertical, Files,
-  Folder, FolderPlus, FolderOpen, Minus, X, FilePlus2, GitFork, Maximize, MessageSquareCheck, Minimize, PanelRight, Plus,
+  Folder, FolderPlus, FolderOpen, FilePlus2, GitFork, Maximize, MessageSquareCheck, Minimize, PanelRight, Plus,
   Search, SlidersHorizontal, SquareTerminal,
 } from "lucide-react"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -46,6 +48,7 @@ import "./workspace.css"
 import { conversations as defaultProject, projectFor, projectPrefix } from "./projectModel"
 
 import "./editor-view.css"
+import "./window-decoration.css"
 
 const SIDEBAR_DEFAULT = 160
 const EXPLORER_DEFAULT = 192
@@ -84,6 +87,7 @@ export default function App() {
   const legacy = project.legacy && "aster.layout."+chats.activeId+"."
   const preferences = usePreferences()
   const { settings } = preferences
+  const frame = resolveFrame(settings.decoration)
   const settingsDialog = useRef<HTMLDialogElement>(null)
   const [desktopSidebar, setDesktopSidebar] = useStored(prefix+"sidebar",settings.sidebar,legacy && legacy+"sidebar")
   const [preferredSidebar, setSidebarWidth] = useStored(prefix+"sideWidth",SIDEBAR_DEFAULT,legacy && legacy+"sideWidth")
@@ -433,9 +437,8 @@ export default function App() {
   return (
     <>
       <section className="window" aria-label="Aster">
-        <header className="titlebar" data-tools={rightOpen}>
-          <button className="window-glyph" disabled title={tr("Close window · desktop")} aria-label={tr("Close window")}><X size={14} /></button>
-          <button className="window-glyph" disabled title={tr("Minimize window · desktop")} aria-label={tr("Minimize window")}><Minus size={14} /></button>
+        <header className="titlebar" data-tools={rightOpen} data-frame={frame}>
+          <WindowControls key={frame} frame={frame} />
           <AsterLogo sidebarVisible={sidebarVisible} mode={settings.sidebarMode}
             shortcut={keys.hint("sidebar")}
             onModeChange={sidebarMode => {

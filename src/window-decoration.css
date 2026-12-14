@@ -1,0 +1,207 @@
+/* Same palette and glyphs in the title bar and settings samples. Only the
+   header changes theme here. The app keeps its own content and accent tokens. */
+[data-frame] {
+  --frame-bg: var(--titlebar-bg);
+  --frame-ink: var(--text-dim);
+  --face: transparent;
+  --glyph-size: 14px;
+  --glyph-weight: 2.6;
+  --hit-width: 26px;
+  --hit-height: 28px;
+  --button-gap: 4px;
+  background: var(--frame-bg);
+}
+[data-frame="GNOME"] {
+  --bar-height: 46px;
+  --control-space: 38px;
+  --frame-bg: light-dark(#ebebed, #303030);
+  --frame-ink: light-dark(#2e3436, white);
+  --face: light-dark(#dcdcdd, #454545);
+  --face-hover: light-dark(#cdcdcf, #505050);
+  --face-pressed: light-dark(#bfc0c2, #606060);
+  --hit-width: 34px;
+  --hit-height: 34px;
+  --face-size: 24px;
+  --glyph-size: 16px;
+  --glyph-weight: 2.25;
+  --button-gap: 3px;
+  padding-inline: 7px;
+}
+[data-frame="KDE Plasma 6"] {
+  --bar-height: 32px;
+  --control-space: 84px;
+  --frame-bg: light-dark(#dee0e2, #202326);
+  --frame-ink: light-dark(#232629, #eff0f1);
+  --face-hover: light-dark(#d0d3d6, #3d4145);
+  --face-pressed: light-dark(#bfc3c7, #505458);
+  --close-hover: #da4453;
+  --hit-width: 24px;
+  --hit-height: 24px;
+  --glyph-size: 16px;
+  --glyph-weight: 1.6;
+  padding-inline: 4px;
+}
+[data-frame="macOS"] {
+  --bar-height: 28px;
+  --frame-bg: light-dark(#efefef, #323232);
+  --frame-ink: light-dark(#333, white);
+  --hit-width: 12px;
+  --hit-height: 28px;
+  --face-size: 12px;
+  --glyph-size: 10px;
+  --glyph-weight: 2.4;
+  --button-gap: 8px;
+}
+.titlebar[data-frame="macOS"] > .logo-button { height: 28px; }
+.titlebar[data-frame="macOS"] .session-search { height: 24px; }
+[data-frame="macOS"] [data-action=close] { --face: #ff5f57; }
+[data-frame="macOS"] [data-action=minimize] { --face: #febc2e; }
+[data-frame="macOS"] [data-action=maximize] { --face: #28c840; }
+[data-frame="macOS"] .window-face { box-shadow: inset 0 0 0 .5px #0002; color: #0009; }
+[data-frame="macOS"] .window-controls:not(:hover) svg { opacity: 0; }
+[data-frame="Windows 10"] {
+  --bar-height: 30px;
+  --frame-bg: light-dark(white, black);
+  --frame-ink: light-dark(black, white);
+  --face-hover: light-dark(#e5e5e5, #333);
+  --face-pressed: light-dark(#ccc, #444);
+  --close-hover: #e81123;
+  padding-left: 8px;
+}
+[data-frame="Windows 11"] {
+  --bar-height: 32px;
+  --frame-bg: light-dark(#f3f3f3, #202020);
+  --frame-ink: light-dark(#1b1b1b, white);
+  --face-hover: light-dark(#e9e9e9, #303030);
+  --face-pressed: light-dark(#ddd, #404040);
+  --close-hover: #c42b1c;
+  padding-left: 16px;
+}
+.titlebar[data-frame] { background: var(--frame-bg); }
+[data-frame^=Windows] {
+  --control-space: 142px;
+  --hit-width: 46px;
+  --hit-height: var(--bar-height);
+  --glyph-size: 16px;
+  --glyph-weight: 1.5;
+  --button-gap: 0px;
+  --face-radius: 0;
+  padding-right: 0;
+}
+.window-controls {
+  display: flex;
+  flex: none;
+  gap: var(--button-gap);
+  align-items: center;
+}
+[data-frame]:not([data-frame="macOS"], [data-frame="Aster"]) > .window-controls {
+  order: 1;
+}
+.window-glyph {
+  display: grid;
+  place-items: center;
+  width: var(--hit-width);
+  height: var(--hit-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--frame-ink);
+  opacity: 1;
+}
+.window-face {
+  display: grid;
+  place-items: center;
+  width: var(--face-size, 100%);
+  height: var(--face-size, 100%);
+  border-radius: var(--face-radius, 50%);
+  background: var(--face);
+  transition: background-color var(--motion-duration), color var(--motion-duration);
+}
+.window-face svg {
+  width: var(--glyph-size);
+  height: var(--glyph-size);
+  stroke-width: var(--glyph-weight);
+  transition: opacity var(--motion-duration);
+}
+[data-frame="Aster"] [data-action=minimize] svg { margin-top: 7px; }
+.window-glyph:hover .window-face { background: var(--face-hover, var(--face)); }
+.window-glyph[data-action=close]:hover .window-face {
+  background: var(--close-hover, var(--face-hover, var(--face)));
+}
+:is([data-frame^=Windows], [data-frame^=KDE]) [data-action=close]:hover .window-face { color: white; }
+.window-glyph:active .window-face { background: var(--face-pressed, var(--face)); }
+
+/* Leave space for the controls even when the workspace tab list scrolls. */
+@media (801px <= width <= 1100px) {
+  .titlebar[data-frame^=Windows] .session-search:not(:focus-within) { left: 26%; }
+  .titlebar[data-frame^=Windows] .tool-tabs { max-width: calc(74% - var(--search-width) / 2 - 254px); }
+}
+@media (max-width: 800px) {
+  .titlebar[data-frame^=Windows] { padding-inline: 5px 0; --hit-width: clamp(26px, 8vw, 46px); }
+}
+@media (max-width: 490px) {
+  .titlebar[data-frame=Aster] { --hit-width: 22px; --button-gap: 2px; }
+  .titlebar[data-frame="KDE Plasma 6"] { --button-gap: 2px; }
+}
+
+/* Native radio buttons keep arrow-key navigation and announced selection. */
+.frame-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0 3px 15px;
+  border: 0;
+}
+.frame-picker legend { width: 100%; font-weight: 550; padding: 15px 0 0; border-top: 1px solid var(--line); }
+.frame-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 186px), 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.frame-grid label {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--motion-duration), background var(--motion-duration);
+}
+.settings-layout .frame-grid label:hover { border-color: var(--text-faint); }
+.settings-layout .frame-grid label:has(:checked) { border-color: var(--accent-2); background: var(--tint); }
+.frame-grid label:has(:focus-visible) { outline: 2px solid var(--accent-2); }
+.frame-grid .frame-caption {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.frame-caption input { margin: 0; accent-color: var(--accent-2); cursor: pointer; }
+.frame-grid .frame-preview {
+  display: flex;
+  position: relative;
+  height: 32px;
+  align-items: center;
+  color: var(--frame-ink);
+  border-bottom: 1px solid var(--line);
+  pointer-events: none;
+  padding-inline: 7px;
+}
+.frame-preview .window-controls { zoom: .8; }
+.frame-preview[data-frame^=Windows] { padding-right: 0; }
+.frame-preview[data-frame^=Windows] .window-controls { --hit-width: 34px; }
+.frame-preview .frame-title {
+  margin-right: auto;
+  font-size: 11px;
+  font-weight: 500;
+  padding-left: 3px;
+}
+.frame-preview:not([data-frame^=Windows]) .frame-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0;
+}
+.frame-preview:not([data-frame="macOS"], [data-frame="Aster"]) .window-controls { margin-left: auto; }

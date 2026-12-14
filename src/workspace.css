@@ -3,24 +3,11 @@
   --search-width: min(360px, 28vw);
 }
 .titlebar > button { flex: none; }
-.window-glyph {
-  width: 26px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--text-dim);
-  opacity: 1;
-}
-.window-glyph svg { stroke-width: 2.6; }
-.window-glyph:nth-child(2) svg { margin-top: 7px; }
 .titlebar .session-search { width: min(360px, 100% - 224px); }
 .titlebar[data-tools=true] .session-search { width: var(--search-width); }
 .titlebar .tool-tabs {
   margin-left: auto;
-  max-width: calc(50% - var(--search-width) / 2 - 112px);
+  max-width: calc(50% - var(--search-width) / 2 - 112px - var(--control-space, 0px));
 }
 .titlebar .tool-tabs + .canvas-more { margin-left: 0; }
 @media (min-width: 801px) {
@@ -44,7 +31,7 @@
   .titlebar .tool-tabs [role=tab] { padding-inline: 6px; }
 }
 @media (max-width: 800px) {
-  .titlebar[data-tools=true] .session-search:not(:focus-within) {
+  .titlebar:is([data-tools=true], [data-frame^=Windows], [data-frame^=KDE], [data-frame=GNOME]) .session-search:not(:focus-within) {
     position: relative;
     left: auto;
     transform: none;
@@ -56,14 +43,14 @@
     background: transparent;
     border-color: transparent;
   }
-  .titlebar[data-tools=true] .session-search:not(:focus-within) input {
+  .titlebar:is([data-tools=true], [data-frame^=Windows], [data-frame^=KDE], [data-frame=GNOME]) .session-search:not(:focus-within) input {
     position: absolute;
     inset: 0;
     width: 100%;
     opacity: 0;
     cursor: pointer;
   }
-  .titlebar[data-tools=true] .session-search:not(:focus-within) > button { display: none; }
+  .titlebar:is([data-tools=true], [data-frame^=Windows], [data-frame^=KDE], [data-frame=GNOME]) .session-search:not(:focus-within) > button { display: none; }
   .titlebar .session-search:focus-within {
     width: min(92vw, 460px);
     background: var(--sidebar-bg);
@@ -73,7 +60,6 @@
 @media (max-width: 490px) {
   .titlebar { padding-inline: 5px; gap: 2px; }
   .titlebar .session-search { width: calc(100% - 198px); }
-  .titlebar .window-glyph { width: 22px; }
   .titlebar .tool-tabs [data-active=false] [role=tab] + button { display: none; }
   .titlebar .tool-tabs [role=tablist] { gap: 1px; }
 }
@@ -220,7 +206,7 @@
   overflow: auto;
   scrollbar-width: thin;
   overscroll-behavior: contain;
-  top: 40px;
+  top: var(--bar-height, 40px);
   right: 8px;
   top: calc(anchor(bottom) + 4px);
   right: min(anchor(right), max(8px, 100vw - 226px));
