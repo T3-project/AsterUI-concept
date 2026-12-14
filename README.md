@@ -22,10 +22,10 @@ Mở [Aster](http://localhost:5173/). Khi chiều rộng dưới 680 px, chat, s
 
 ## Thử giao diện agent
 
-- Nhấn **Alt+K** để mở bảng lệnh, **Alt+S** để tìm trong lịch sử và **Alt+N** để mở phiên mới. Trong thanh tìm kiếm, dùng `>` cho lệnh, `@` cho file, `#` cho project, `:` cho agent, `!` cho Inbox và thông báo, `*` cho bookmark hoặc `?` để tra phím.
+- Nhấn **Alt+K** để mở bảng lệnh, **Alt+S** để tìm trong lịch sử và **Alt+N** để mở hội thoại mới. Trong thanh tìm kiếm, dùng `>` cho lệnh, `@` cho file, `#` cho project, `:` cho agent, `!` cho Inbox và thông báo, `*` cho bookmark hoặc `?` để tra phím.
 - Vào **Settings → Keyboard Shortcuts** để ghi tổ hợp mới, xem xung đột hoặc nhập và xuất cấu hình JSON. Aster mặc định dùng bộ phím Web. Chế độ Desktop dùng để thử bố cục phím cho ứng dụng tương lai. Trình duyệt và hệ điều hành có thể giữ lại một số tổ hợp.
 - Trong ô nhập, gõ `@` để đính kèm ngữ cảnh hoặc `/` để chọn thao tác. Khi ô trống, **Shift+Tab** chuyển giữa Ask, Plan và Edit. Trong lúc agent chạy, gửi tiếp để xếp hàng hoặc dùng Steer để bổ sung chỉ dẫn.
-- Thử Plan, duyệt kế hoạch và mở Changes. Chọn dòng để thêm nhận xét, dùng **Ctrl+Enter** để gửi cả nhóm. Accept áp dụng bản nháp cho file cục bộ. Nhấp tên yêu cầu để quay lại chat. Nhấp phải lên bản đồ chat để tìm checkpoint. Khôi phục chat sẽ mở một phiên riêng. Khôi phục file sẽ thay thế cả bộ file của project bằng ảnh chụp trước lần sửa đó.
+- Thử Plan, duyệt kế hoạch và mở Changes. Chọn dòng để thêm nhận xét, dùng **Ctrl+Enter** để gửi cả nhóm. Accept áp dụng bản nháp cho file cục bộ. Nhấp tên yêu cầu để quay lại chat. Nhấp phải lên bản đồ chat để tìm checkpoint. Khôi phục chat sẽ mở một hội thoại riêng. Khôi phục file sẽ thay thế cả bộ file của project bằng ảnh chụp trước lần sửa đó.
 - Mở **Agents → Inbox** hoặc nhấn **Alt+J** để tới việc chờ duyệt. Chọn **Run now** trong Automations để thử ngay. Lịch chỉ chạy khi trang đang mở, theo giờ trên máy.
 - Dùng dấu **+** trên thanh tab để mở Overview, Artifacts, Context, Browser hoặc Terminal. Browser hỗ trợ chọn phần tử trên trang mẫu và khoanh vùng trên cả trang mẫu lẫn trang ngoài. Trang đích có thể chặn hiển thị trong iframe.
 
@@ -34,15 +34,15 @@ Mở [Aster](http://localhost:5173/). Khi chiều rộng dưới 680 px, chat, s
 - Nhấp chuột phải vào logo Aster hoặc nhấn **Shift+F10** khi logo có tiêu điểm để chọn **Default**, **Icons Only** hoặc **Floating**. Với **Floating**, rê chuột lên dải icon hoặc dùng Tab để mở rộng sidebar phía trên chat. Cửa sổ hẹp dưới 680px vẫn dùng ngăn kéo.
 - **Conversations** là project mặc định. Đường dẫn `~/Documents/Aster` minh họa vị trí dự kiến trên Linux. Bản web không tự truy cập thư mục này.
 - Trong **Projects**, nhấn biểu tượng thư mục có dấu cộng. **Open Project…** nạp bản sao các file văn bản tối đa 1 MB mỗi file. **New Project** cho phép chọn thư mục cha và tạo thư mục con trên trình duyệt hỗ trợ. Để trống vị trí nếu chỉ muốn lưu trong trình duyệt.
-- **New Session** dùng project đang chọn. Dấu **+** cạnh **Conversations** mở chat trong project mặc định. Mặc định các chat trong một project dùng chung bộ file, tab công cụ, tab file, Browser, Terminal, bố cục và Memory. Lịch sử, bản nháp prompt và ngữ cảnh đính kèm thuộc về từng chat.
-- Sau tin nhắn đầu tiên, thanh cố định trên khung chat hiển thị project và tên phiên. Với một nhánh chat, bấm **Forked from** để quay về đúng lượt đã tách nhánh trong phiên cha.
+- **New Conversation** dùng project đang chọn. Dấu **+** cạnh **Conversations** mở chat trong project mặc định. Mặc định các chat trong một project dùng chung bộ file, tab công cụ, tab file, Browser, Terminal, bố cục và Memory. Lịch sử, bản nháp prompt và ngữ cảnh đính kèm thuộc về từng chat.
+- Sau tin nhắn đầu tiên, thanh cố định trên khung chat hiển thị project và tên hội thoại. Với một nhánh chat, bấm **Forked from** để quay về đúng lượt đã tách nhánh trong hội thoại cha.
 - Tab công cụ nằm trên titlebar. Trong **Files**, hàng tab file nằm ngay trên đường dẫn cố định của trình soạn thảo. Đóng tab vẫn giữ file trong Explorer.
 - Dấu **+** trên titlebar mở thêm công cụ. Khi workspace đang ẩn, menu này hiển thị cả những tab đã mở và đánh dấu chúng. Dấu **⋮** quản lý tab và bố cục. Mỗi project có lịch sử tab đã đóng riêng.
 - **Ctrl+S** trong editor mở hộp thoại lưu file hoặc tải file xuống nếu trình duyệt không hỗ trợ chọn vị trí. Việc sửa, đổi tên và xóa trong Explorer chỉ tác động đến bản sao trong trình duyệt. Mở lại trang có thể cần chọn lại nơi lưu. Dung lượng project chịu giới hạn lưu trữ của trình duyệt.
 
 ### Kết nối chat với workspace
 
-- Nút liên kết nằm trên thanh thông tin của chat hoặc cạnh tên project khi bắt đầu phiên mới. **Linked** mặc định lấy file, vùng chọn hoặc tab đang hiện nếu chưa gắn ngữ cảnh thủ công. Mỗi lượt tự lấy tối đa 6.000 ký tự. **Independent** chỉ dùng mục được gắn thủ công. **Follow Agent** còn tự chuyển tới nhiệm vụ cần duyệt hoặc dòng có đề xuất sửa.
+- Nút liên kết nằm trên thanh thông tin của chat hoặc cạnh tên project khi bắt đầu hội thoại mới. **Linked** mặc định lấy file, vùng chọn hoặc tab đang hiện nếu chưa gắn ngữ cảnh thủ công. Mỗi lượt tự lấy tối đa 6.000 ký tự. **Independent** chỉ dùng mục được gắn thủ công. **Follow Agent** còn tự chuyển tới nhiệm vụ cần duyệt hoặc dòng có đề xuất sửa.
 - Kéo file, thư mục hoặc tab Browser và Terminal vào prompt. Rê chuột lên thẻ để xem trước, bấm tên để mở nguồn. Ghim thẻ để dùng tiếp qua nhiều lượt. **Live** cập nhật nội dung đến lúc gửi. **Snapshot** giữ nguyên nội dung đã chọn. Tin nhắn đã gửi luôn giữ bản chụp.
 - Thử nhắn `scratch.ts:2-6`, bấm đường dẫn rồi chọn **Refactor**. Có thể thảo luận ngay trên vùng chọn. Trong chế độ Edit, agent mô phỏng chèn một dòng chú thích. Duyệt ngay trong editor hoặc trong Changes. Vạch cạnh số dòng dẫn về lượt chat liên quan. Nếu file đã thay đổi, cần yêu cầu bản sửa mới.
 - Kéo khối code từ câu trả lời sang editor hoặc dùng nút mở để tạo file trong workspace. Các khối khác có thể mở riêng trong Artifacts.
@@ -62,4 +62,4 @@ Mở [Aster](http://localhost:5173/). Khi chiều rộng dưới 680 px, chat, s
 
 Mô hình, agent, plugin, terminal và thao tác commit trong giao diện đều là mô phỏng. Agent tạo nội dung mẫu và đề xuất thêm dòng chú thích vào file. Thao tác review, chỉnh file, sửa tài liệu và lưu lịch sử diễn ra cục bộ trong trình duyệt. File đính kèm từ nút cộng trong prompt chỉ lưu tên. Trình duyệt tích hợp vẫn tải URL bên ngoài khi được yêu cầu.
 
-Dùng `npm test` trên Node.js 26 để kiểm tra phiên chat, cây file, quyền chỉnh sửa, hàng đợi và cấu hình phím tắt. Dùng `npm run lint` để kiểm tra mã nguồn.
+Dùng `npm test` trên Node.js 26 để kiểm tra hội thoại, cây file, quyền chỉnh sửa, hàng đợi và cấu hình phím tắt. Dùng `npm run lint` để kiểm tra mã nguồn.

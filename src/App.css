@@ -138,6 +138,16 @@
   text-overflow: ellipsis;
 }
 
+.sidebar-item.new-conversation:lang(en) {
+  padding-right: 4px;
+  font-size: 12px;
+  letter-spacing: -0.2px;
+}
+
+.sidebar-item.new-conversation > span {
+  white-space: normal;
+}
+
 .sidebar-item:hover {
   background: rgba(17, 20, 26, 0.06);
   color: var(--text);

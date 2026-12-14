@@ -513,9 +513,9 @@ export default function App() {
               aria-hidden={!isSidebarOpen}
               inert={!isSidebarOpen}
             >
-              <button type="button" className="sidebar-item" title={tr("New Session · "+keys.hint("new"))} aria-label={tr("New Session")} onClick={()=>newSession()}>
+              <button type="button" className="sidebar-item new-conversation" title={tr("New Conversation") + " · " + keys.hint("new")} aria-label={tr("New Conversation")} onClick={()=>newSession()}>
                 <Plus />
-                <span>{tr("New Session")}</span>
+                <span>{tr("New Conversation")}</span>
               </button>
               <AgentPanel studio={studio} showJob={keys.showJob} />
               <Automations studio={studio} />
@@ -534,8 +534,8 @@ export default function App() {
                 <button
                   type="button"
                   className="sidebar-add-button"
-                  aria-label={tr("New Session")}
-                  data-tooltip="New Session"
+                  aria-label={tr("New Conversation")}
+                  data-tooltip={tr("New Conversation")}
                   onClick={()=>newSession(defaultProject.name)}
                 >
                   <Plus />

@@ -92,7 +92,7 @@ export default function Automations({studio:s}:{studio:Studio}) {
             <input autoFocus required pattern=".*\S.*" maxLength={80} name="name" placeholder={tr("Summarize recent changes")} />
           </label>
           <label className="wide">{tr("Prompt")}<input name="prompt" placeholder={tr("Defaults to the name")}/></label>
-          <label className="wide">{tr("Destination")}<select name="target"><option value="">{tr("New session")}</option>
+          <label className="wide">{tr("Destination")}<select name="target"><option value="">{tr("New conversation")}</option>
             {s.chats.sessions.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}
           </select></label>
           <label>{tr("Repeat")}
@@ -124,7 +124,7 @@ export default function Automations({studio:s}:{studio:Studio}) {
                 <strong>{displayName(item)}</strong>
                 <small>{tr(item.schedule)} · {item.time}</small>
                 <details><summary>{tr("History ·")} {item.history?.length??0}</summary>
-                  <small>{item.prompt||displayName(item)} → {s.chats.sessions.find(x=>x.id===item.target)?.title??tr("New session")}</small>
+                  <small>{item.prompt||displayName(item)} → {s.chats.sessions.find(x=>x.id===item.target)?.title??tr("New conversation")}</small>
                   {item.history?.map((stamp,i)=><small key={i}>{stamp}</small>)}
                 </details>
                 <button className="mini" onClick={()=>run(item)}>{tr("Run now")}</button>

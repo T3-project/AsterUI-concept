@@ -17,7 +17,7 @@ test("All shortcuts, tools, modes and permissions have Vietnamese display labels
     assert.notEqual(tr(label), label, label)
   }
   assert.equal(locale(), "vi-VN")
-  assert.equal(tr("New Session"), "Phiên mới")
+  assert.equal(tr("New Conversation"), "Hội thoại mới")
   assert.equal(tr("Ẩn thanh bên"), "Ẩn thanh bên")
   assert.equal(globalThis._VSCODE_NLS_MESSAGES[1026], "Tìm")
 })
@@ -35,7 +35,7 @@ test("Language switching keeps internal names and user defined titles intact", (
   )
   setLanguage("English")
   assert.equal(locale(), "en-US")
-  assert.equal(tr("New Session"), "New Session")
+  assert.equal(tr("New Conversation"), "New Conversation")
   assert.equal(tr("Ẩn thanh bên"), "Hide sidebar")
   assert.equal(globalThis._VSCODE_NLS_MESSAGES, undefined)
   setLanguage("Tiếng Việt")
@@ -47,4 +47,23 @@ test("Localized search supports Vietnamese with and without accents and original
   assert(matchesLabel("PHIM TAT", "Keyboard Shortcuts"))
   assert(matchesLabel("DONG LENH", "Terminal"))
   assert(matchesLabel("keyboard", "Keyboard Shortcuts"))
+})
+
+test("Conversation actions keep their shortcut IDs and use consistent display names", () => {
+  const actions = [
+    ["new", "New Conversation", "Hội thoại mới"],
+    ["search", "Search Conversation", "Tìm hội thoại"],
+    ["prevSession", "Previous Conversation", "Hội thoại trước"],
+    ["nextSession", "Next Conversation", "Hội thoại tiếp theo"],
+  ]
+  for (const [id, title, vietnamese] of actions) {
+    assert.equal(commands.find((command) => command.id === id)?.title, title)
+    setLanguage("English")
+    assert.equal(tr(title), title)
+    assert.equal(tr("Session"), "Conversation")
+    setLanguage("Tiếng Việt")
+    assert.equal(tr(title), vietnamese)
+    assert.equal(tr("Session"), "Hội thoại")
+    assert(matchesLabel("hoi thoai", title))
+  }
 })

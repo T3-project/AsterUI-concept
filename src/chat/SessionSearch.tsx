@@ -175,7 +175,7 @@ export default function SessionSearch({
       <input
         ref={input}
         role="combobox"
-        aria-label={tr("Search Session")}
+        aria-label={tr("Search Conversation")}
         placeholder={tr("Search or run a command")}
         autoComplete="off"
         aria-expanded={open}

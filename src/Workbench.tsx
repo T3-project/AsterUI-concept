@@ -41,7 +41,7 @@ function Overview({ s }: Props) {
   }
   return (
     <>
-      <h2>{s.chats.active?.title ?? tr("New session")}</h2>
+      <h2>{s.chats.active?.title ?? tr("New conversation")}</h2>
       <small>
         {projectLabel(s.project)} · {s.turns.length} {tr("messages · Local demo")}
       </small>
@@ -143,7 +143,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
       ["committed", "Committed"],
     ] as const
     if (!changes.some(({ p }) => p.state !== "rejected"))
-      return <p className="panel-empty">{tr("No changes in this session.")}</p>
+      return <p className="panel-empty">{tr("No changes in this conversation.")}</p>
     return (
       <>
         {accepted > 0 && (
@@ -199,7 +199,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
   }
   if (!records.length)
     return panel ? (
-      <p className="panel-empty">{tr("No edits to review in this session.")}</p>
+      <p className="panel-empty">{tr("No edits to review in this conversation.")}</p>
     ) : (
       <Empty text="Send an Edit request to prepare a diff. Approve the draft before it reaches your files." />
     )
@@ -541,7 +541,7 @@ function Contents({ s }: Props) {
     case "Memory":
       return (
         <>
-          <small>{projectLabel(s.project)} {tr("· Shared by sessions in this project. Saved locally.")}</small>
+          <small>{projectLabel(s.project)} {tr("· Shared by conversations in this project. Saved locally.")}</small>
           <h3>{tr("Instructions")}</h3>
           <textarea
             aria-label={tr("Instructions")}
@@ -670,7 +670,7 @@ export function Checkpoint({ s }: Props) {
     <dialog ref={ref} className="checkpoint" onClose={() => s.setRestore(undefined)}>
       <h3>{tr("Restore before message #")}{s.restore! + 1}?</h3>
       <p>
-        {tr("Restoring files replaces the current workspace’s local files, including later edits. Restoring chat opens a separate session and keeps the original history.")}
+        {tr("Restoring files replaces the current workspace’s local files, including later edits. Restoring chat opens a separate conversation and keeps the original history.")}
       </p>
       {["files", "chat", "both"].map((x) => (
         <label key={x}>

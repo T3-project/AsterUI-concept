@@ -157,7 +157,7 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
             }}
           >
             <strong>{tr(agent.name)}</strong>
-            <small>{tr("Runs in this session ·")} {tr(s.options.model)}</small>
+            <small>{tr("Runs in this conversation ·")} {tr(s.options.model)}</small>
             <textarea
               className="job-input"
               rows={3}

@@ -17,8 +17,8 @@ function cmd(id: string, title: string, web = "", desktop = web, scope: Scope = 
 }
 export const commands = [
   cmd("palette", "Command Palette", "Alt+K", "Ctrl+Shift+P"),
-  cmd("search", "Search Session", "Alt+S", "Ctrl+K"),
-  cmd("new", "New Session", "Alt+N", "Ctrl+N"),
+  cmd("search", "Search Conversation", "Alt+S", "Ctrl+K"),
+  cmd("new", "New Conversation", "Alt+N", "Ctrl+N"),
   cmd("open", "Quick Open File", "Alt+P", "Ctrl+P"),
   cmd("settings", "Settings", "Ctrl+,"),
   cmd("keys", "Keyboard Shortcuts", "Ctrl+Shift+/"),
@@ -30,8 +30,8 @@ export const commands = [
   cmd("pending", "Next Pending Action", "Alt+J"),
   cmd("openProject", "Open Project"),
   cmd("newProject", "New Project", "", "Ctrl+Shift+N"),
-  cmd("prevSession", "Previous Session", "Alt+ArrowUp"),
-  cmd("nextSession", "Next Session", "Alt+ArrowDown"),
+  cmd("prevSession", "Previous Conversation", "Alt+ArrowUp"),
+  cmd("nextSession", "Next Conversation", "Alt+ArrowDown"),
   cmd("explorer", "Toggle Explorer", "", "Ctrl+Shift+E"),
   cmd("Files", "Focus Editor", "", "Ctrl+1"),
   cmd("Browser", "Open Browser", "", "Ctrl+2"),
