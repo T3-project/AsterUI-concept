@@ -2,7 +2,7 @@ import { months, paragraphs, phrases, samples, series } from "./sampleData.ts"
 import type { Reply } from "./replies"
 import type { Session } from "./sessions"
 
-function normalize(value: string) {
+export function normalize(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d").replace(/\s+/g, " ").trim()
 }
 
@@ -45,8 +45,8 @@ export function searchSessions(sessions: readonly Session[], query: string) {
       results.push({ id, title, index: term && turns[0].prompt.text === title ? 0 : undefined, snippet: "" })
     }
     if (!term) continue
-    turns.forEach(({ prompt, reply }, index) => {
-      const fields = [prompt.text, prompt.attachment, replyText(reply)]
+    turns.forEach(({ prompt, reply, work }, index) => {
+      const fields = [prompt.text, prompt.attachment, work?.answer ?? replyText(reply), work?.artifact ?? "", ...(prompt.sources ?? []).map(s=>s.name)]
       for (const field of fields) {
         const text = field.replace(/\s+/g, " ").trim()
         const pos = normalize(text).indexOf(term)

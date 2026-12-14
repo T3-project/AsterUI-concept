@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react"
+import { read,write } from '../storage'
 import { MOTION_MS } from "../motion"
 
 // Use the turn crossing the upper third of the viewport, including tall replies.
@@ -14,7 +15,7 @@ function visibleTurn(view: HTMLElement) {
   return low
 }
 
-export function useTurnNavigation(count: number) {
+export function useTurnNavigation(count: number, id: string) {
   const history = useRef<HTMLDivElement>(null)
   const [current, setCurrent] = useState(count - 1)
   const [showLatest, setShowLatest] = useState(false)
@@ -51,11 +52,12 @@ export function useTurnNavigation(count: number) {
     const view = history.current!
     let width = view.clientWidth
     let height = view.clientHeight
+    const saved = read("aster.scroll."+id,{count:0,y:0})
     const end = view.scrollHeight - height
     const start = (view.lastElementChild as HTMLElement).offsetTop
     // Let short turns flow to the bottom. For long replies, keep the prompt and
     // some preceding context in view instead of skipping to the final block.
-    view.scrollTop = end <= start ? end : Math.max(0, start - height / 6)
+    view.scrollTop = saved.count===count ? saved.y : end <= start ? end : Math.max(0, start - height / 6)
     let following = end - view.scrollTop < 2
 
     function sync() {
@@ -84,6 +86,7 @@ export function useTurnNavigation(count: number) {
     view.addEventListener("pointerdown", interrupt)
     view.addEventListener("keydown", interrupt)
     return () => {
+      write("aster.scroll."+id,{count,y:view.scrollTop})
       cancelJump()
       observer.disconnect()
       view.removeEventListener("scroll", sync)

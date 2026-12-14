@@ -1,11 +1,12 @@
-import { useId, useMemo, useRef } from "react"
+import { useId, useRef } from "react"
 import {
   Bell, Bot, CheckCheck, CircleAlert, CircleX, CodeXml, Folder, GitBranch, Globe, Minus,
   Plus, SquareTerminal, TriangleAlert,
 } from "lucide-react"
-import type { CanvasMode, CanvasTabs } from "./useCanvasTabs"
+import type { Studio } from "./useStudio"
+import type { Tool } from "./work"
+import type { CanvasTabs } from "./useCanvasTabs"
 import type { Turn } from "./chat/sessions"
-import { replyText } from "./chat/search"
 import type { useNotifications } from "./useNotifications"
 import "./status.css"
 
@@ -18,7 +19,8 @@ export type EditorStatus = {
 }
 
 type Props = {
-  mode: CanvasMode | "Chat"
+  studio: Studio
+  mode: Tool | "Chat"
   project?: string
   editor?: EditorStatus
   browser: CanvasTabs
@@ -28,15 +30,14 @@ type Props = {
   warning: string
 }
 
-function ChatStats({ turns }: { turns: Turn[] }) {
-  const tokens = useMemo(() => Math.ceil(turns.reduce((sum, t) =>
-    sum + t.prompt.text.length + replyText(t.reply).length, 0) / 4), [turns])
+function ChatStats({s}:{s:Studio}) {
+  const tokens=s.context.tokens
   const percent = Math.min(100, tokens / 1280)
   return <>
-    <span title="Estimated context usage · 128k demo limit">
+    <button onClick={()=>s.open("Context")} title="Inspect context · 128k demo limit">
       <i className="context-ring" style={{ background: `conic-gradient(#3481dc ${percent}%, #d4d8df 0)` }} />
       {percent > 0 && percent < 1 ? "<1" : Math.round(percent)}%<span className="status-extra"> context</span>
-    </span>
+    </button>
     <span title="Estimated from prompt and response text · about 4 characters per token">≈{tokens.toLocaleString("en-US")} tokens</span>
     <span className="status-secondary" title="Local demo · no API charges">$0.00</span>
   </>
@@ -55,12 +56,14 @@ function BrowserStats({ browser }: { browser: CanvasTabs }) {
   </>
 }
 
-export default function StatusBar({ mode, project, editor, browser, terminal, turns, notifications, warning }: Props) {
+export default function StatusBar({ studio:s, mode, project, editor, browser, terminal, notifications, warning }: Props) {
   const exit = terminal.active.exitCode
   return (
     <footer className="statusbar" aria-label="Thanh trạng thái">
       <div className="status-left">
-        <span title="Local AI demo · no live connection"><i className="status-dot" />AI Demo</span>
+        <button onClick={()=>s.open("Tasks")} title="Local AI demo · no live connection"><i className="status-dot" />{s.running>=0?"Working…":"AI Demo"}</button>
+        {!!s.inbox.length && <button onClick={()=>document.querySelector<HTMLButtonElement>(".agents-trigger")?.click()}>{s.inbox.length} pending</button>}
+        <button className="status-extra" onClick={()=>document.querySelector<HTMLButtonElement>(".picker-shield")?.click()}>{s.options.permission}</button>
         {project && project !== "No Project" && <>
           <span className="status-project" title={project}><Folder /><span>{project}</span></span>
           <span className="status-extra" title="Demo branch · no Git repository connected"><GitBranch />main</span>
@@ -72,7 +75,8 @@ export default function StatusBar({ mode, project, editor, browser, terminal, tu
         {warning && <span role="status" className="status-warning" title={warning}><CircleAlert />Unsaved</span>}
       </div>
       <div key={mode} className="status-context">
-        {mode === "Chat" && <ChatStats turns={turns} />}
+        {mode==="Chat" && <ChatStats s={s}/>}
+        {!["Chat","Browser","Files","Terminal"].includes(mode) && <span>{mode}</span>}
         {mode === "Files" && (editor ? <>
           <span title="Cursor position">Ln {editor.lineNumber}, Col {editor.column}</span>
           <span className="status-secondary" title="Text encoding">UTF-8</span>

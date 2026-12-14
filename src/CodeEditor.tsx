@@ -1,3 +1,4 @@
+import type { Source } from "./work"
 import type { Preferences } from "./preferences"
 import { useLayoutEffect, useRef } from "react"
 import { editor, MarkerSeverity, KeyCode, KeyMod, Uri } from "monaco-editor/editor"
@@ -59,7 +60,8 @@ type DocumentState = {
 
 import type { EditorStatus } from "./StatusBar"
 
-export default function CodeEditor({ preferences, file, files, jump, onEdit, onStatus }: {
+export default function CodeEditor({ onSelection, preferences, file, files, jump, onEdit, onStatus }: {
+  onSelection:(source?:Source)=>void
   preferences: Preferences
   onStatus: (value: EditorStatus) => void
   files: Draft[]
@@ -154,11 +156,16 @@ export default function CodeEditor({ preferences, file, files, jump, onEdit, onS
         warnings: markers.filter(m => m.severity === MarkerSeverity.Warning).length })
     }
     publish()
+    onSelection()
+    const selection = code.onDidChangeCursorSelection(({selection})=>{
+      onSelection(selection.isEmpty()?undefined:{kind:"Selection",name:file.name+":"+selection.startLineNumber+"-"+selection.endLineNumber,text:doc!.model.getValueInRange(selection)})
+    })
     const cursor = code.onDidChangeCursorPosition(publish)
     const diagnostics = editor.onDidChangeMarkers(publish)
     const { model } = doc
     const listener = model.onDidChangeContent(() => onEdit(file.name, model.getValue()))
     return () => {
+      selection.dispose()
       cursor.dispose()
       diagnostics.dispose()
       listener.dispose()
@@ -168,6 +175,11 @@ export default function CodeEditor({ preferences, file, files, jump, onEdit, onS
     // Monaco owns the live buffer. Only switch models when the file changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [file.name, onEdit, onStatus])
+
+  useLayoutEffect(() => {
+    const model=documents.current.get(file.name)?.model
+    if(model&&model.getValue()!==file.text) model.setValue(file.text)
+  },[file])
 
   useLayoutEffect(() => {
     if (!jump || jump.name !== file.name) return

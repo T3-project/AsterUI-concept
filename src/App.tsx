@@ -1,6 +1,6 @@
 import {
   Check, ChevronDown, ChevronRight, EllipsisVertical, Files,
-  Folder, FolderPlus, GitBranch, Globe, Maximize, MessageSquareCheck, Minimize, PanelRight, Plus,
+  Folder, FolderPlus, GitBranch, Maximize, MessageSquareCheck, Minimize, PanelRight, Plus,
   Search, SlidersHorizontal, SquareTerminal,
 } from "lucide-react"
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -22,11 +22,16 @@ import { sessionsByProject, useChatSessions } from "./chat/sessions"
 import { FileBar } from "./EditorTools"
 import { Explorer } from "./Explorer"
 import { AddressBar, BrowserPages, TabList, TerminalName } from "./CanvasTabs"
-import { useCanvasTabs, type CanvasMode } from "./useCanvasTabs"
+import { useCanvasTabs } from "./useCanvasTabs"
 import ScratchTerminal from "./ScratchTerminal"
 import { useDrafts } from "./drafts"
 import "./App.css"
 import "./editor.css"
+import { useStored, read, write } from "./storage"
+import { useStudio } from "./useStudio"
+import type { Tool } from "./work"
+import { Checkpoint, ToolTabs, ToolMenu, Workbench, icons } from "./Workbench"
+import "./studio.css"
 
 const CodeEditor = lazy(() => import("./CodeEditor"))
 
@@ -56,15 +61,17 @@ function PanelRightIcon({ open }: { open: boolean }) {
 }
 
 export default function App() {
+  const chats = useChatSessions()
+  const prefix = "aster.layout."+chats.activeId+"."
   const preferences = usePreferences()
   const { settings } = preferences
   const settingsDialog = useRef<HTMLDialogElement>(null)
-  const [desktopSidebar, setDesktopSidebar] = useState(settings.sidebar)
-  const [preferredSidebar, setSidebarWidth] = useState(SIDEBAR_DEFAULT)
+  const [desktopSidebar, setDesktopSidebar] = useStored(prefix+"sidebar",settings.sidebar)
+  const [preferredSidebar, setSidebarWidth] = useStored(prefix+"sideWidth",SIDEBAR_DEFAULT)
 
   const [inTools, setInTools] = useState(false)
   const [editorStatus, setEditorStatus] = useState<EditorStatus>()
-  const [rightView, setRightView] = useState<"closed" | "split" | "expanded">(settings.rightCanvas ? "split" : "closed")
+  const [rightView, setRightView] = useStored<"closed" | "split" | "expanded">(prefix+"view",settings.rightCanvas ? "split" : "closed")
   const [bodyWidth, setBodyWidth] = useState(() => window.innerWidth)
   const compact = bodyWidth < 680
   const [mobilePanel, setMobilePanel] = useState<"chat" | "sidebar" | "tools">("chat")
@@ -99,7 +106,7 @@ export default function App() {
     window.addEventListener("keydown", restore)
     return () => window.removeEventListener("keydown", restore)
   }, [expanded, compact, isSidebarOpen])
-  const [preferredWidth, setPreferredWidth] = useState<number | null>(null)
+  const [preferredWidth, setPreferredWidth] = useStored<number | null>(prefix+"width",null)
   const bodyRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const body = bodyRef.current!
@@ -118,15 +125,18 @@ export default function App() {
 
   const notifications = useNotifications()
   const [isConversationsOpen, setIsConversationsOpen] = useState(true)
-  const chats = useChatSessions()
   const projects = useProjects()
   const projectList = useRef<HTMLDivElement>(null)
-  const currentProject = chats.turns.length ? chats.turns[0].prompt.project : projects.selected
+  const currentProject = chats.turns.length ? chats.turns[0].prompt.project ?? "No Project" : projects.selected
   const { groups, conversations } = useMemo(
     () => sessionsByProject(chats.sessions, projects.names), [chats.sessions, projects.names])
   const [collapsedProjects, setCollapsedProjects] = useState<string[]>([])
   function changeProject(name: string, next?: string) {
     if (name === next) return
+    for(const key of ["aster.memory.","aster.workspace."]) {
+      const data=read(key+name,null)
+      if(!next || write(key+next,data))write(key+name,undefined)
+    }
     projects.change(name, next)
     chats.changeProject(name, next)
     setCollapsedProjects(old => old.flatMap(item => item !== name ? [item] : next ? [next] : []))
@@ -227,20 +237,26 @@ export default function App() {
       document.removeEventListener("keydown", handleKeyDown)
     }
   }, [isProjectMenuOpen])
-  const drafts = useDrafts()
-  const [canvasMode, setCanvasMode] = useState<CanvasMode>(settings.tool)
-  const browser = useCanvasTabs()
-  const terminal = useCanvasTabs()
+  const drafts = useDrafts(currentProject,chats.activeId)
+  const browser = useCanvasTabs("browser."+chats.activeId)
+  const terminal = useCanvasTabs("terminal."+chats.activeId)
+  const studio = useStudio(chats,currentProject,drafts,browser,terminal,settings.tool,showChat,showTools,chatJump)
+  const canvasMode = studio.tool
+  const ToolIcon = icons[canvasMode]
+  const standard = canvasMode==="Files" || canvasMode==="Browser" || canvasMode==="Terminal"
+  function closeTool(name:Tool){
+    if(!studio.close(name)) {showChat();setRightView("closed")}
+  }
   const [fileTool, setFileTool] = useState<"files" | "search">("files")
   // Keep the user's wide layout when switching between a narrow and a wide tool canvas.
   const toolWidth = expanded ? bodyWidth - 16 : rightWidth
-  const wideIsland = useState(true)
-  const narrowIsland = useState(false)
+  const wideIsland = useStored(prefix+"island",true)
+  const narrowIsland = useStored(prefix+"smallIsland",false)
   const [islandRequested, setIslandOpen] = toolWidth < 420 ? narrowIsland : wideIsland
-  const [islandSize, setIslandSize] = useState(EXPLORER_DEFAULT)
+  const [islandSize, setIslandSize] = useStored(prefix+"explorer",EXPLORER_DEFAULT)
   const islandMax = Math.max(0, toolWidth - 8 - 64)
   const islandMin = 126
-  const islandOpen = islandRequested && islandMax >= islandMin
+  const islandOpen = standard && islandRequested && islandMax >= islandMin
   const islandLabel = islandOpen ? "Ẩn đảo bên phải" : "Hiện đảo bên phải"
   const resizeIsland = (width: number) => {
     if (width < islandMin) {
@@ -345,29 +361,7 @@ export default function App() {
             <EllipsisVertical size={16} />
           </button>
           <div id="canvas-options" className="sidebar-menu" popover="auto" aria-label="Tùy chọn khác">
-            {([
-              [Files, "Files"],
-              [Globe, "Browser"],
-              [SquareTerminal, "Terminal"],
-            ] as const).map(([Icon, label]) => (
-              <button
-                key={label}
-                className="sidebar-menu-item"
-                type="button"
-                popoverTarget="canvas-options"
-                popoverTargetAction="hide"
-                onClick={() => {
-                  showTools()
-                  setCanvasMode(label)
-                  if (toolWidth >= 420) setIslandOpen(true)
-                  if (label === "Files") setFileTool("files")
-                }}
-              >
-                <Icon size={14} />
-                {label}
-                {canvasMode === label && <Check size={14} style={{ marginLeft: "auto" }} />}
-              </button>
-            ))}
+            <ToolMenu s={studio}/>
           </div>
           {rightOpen && !compact && (
             <button
@@ -392,7 +386,7 @@ export default function App() {
             aria-expanded={rightOpen}
             aria-controls="right-canvas"
             onClick={() => {
-              if (!rightOpen) showTools()
+              if (!rightOpen) studio.open(studio.tool)
               else if (compact) showChat()
               else { setInTools(false); setRightView("closed") }
             }}
@@ -601,7 +595,7 @@ export default function App() {
           <div className="window-content chat-canvas" inert={expanded || (compact && isSidebarOpen)}
             style={{ "--chat-font": settings.chatSize + "px" } as CSSProperties}
             onFocusCapture={() => setInTools(false)} onPointerDownCapture={() => setInTools(false)}>
-            <ChatCanvas projects={projects} ref={chatJump} key={chats.activeId} smoke={settings.smoke && !isSidebarOpen && !rightOpen} showMap={settings.turnMap}
+            <ChatCanvas studio={studio} projects={projects} ref={chatJump} key={chats.activeId} smoke={settings.smoke && !isSidebarOpen && !rightOpen} showMap={settings.turnMap}
               turns={chats.turns} onUpdate={turns => {
                 if (!chats.turns.length) revealGroup(turns[0].prompt.project)
                 chats.update(turns)
@@ -643,7 +637,10 @@ export default function App() {
                 setPreferredWidth(Math.min(rightMax, Math.max(rightMin, rightWidth + delta)))
               }}
             />
+            <ToolTabs s={studio} close={closeTool}/>
             <div className="window-content canvas-toolbar">
+              {!standard&&<div className="tool-title"><ToolIcon size={15}/>{canvasMode}</div>}
+              {canvasMode==="Terminal"&&<button className="mini" onClick={()=>studio.attach(studio.terminalSource)}>Send output</button>}
               {canvasMode === "Files" && <FileBar key={drafts.file?.name} drafts={drafts} />}
               {canvasMode === "Browser" && (
                 <AddressBar group={browser} key={browser.active.id + ":" + browser.active.index} />
@@ -654,7 +651,7 @@ export default function App() {
                 className="logo-button right-toggle"
                 aria-label={islandLabel}
                 title={islandLabel}
-                disabled={islandMax < islandMin}
+                style={{display:standard?undefined:"none"}} disabled={islandMax < islandMin}
                 aria-expanded={islandOpen}
                 aria-controls="right-island"
                 onClick={() => setIslandOpen(open => !open)}
@@ -662,22 +659,21 @@ export default function App() {
                 <PanelRightIcon open={islandOpen} />
               </button>
             </div>
-            <div className="canvas-columns">
+            <div className="canvas-columns" data-standard={standard}>
               <div className="window-content">
+                {!standard && <Workbench s={studio}/>}
                 <div className="mode-page" hidden={canvasMode !== "Files"}>
                   <Suspense fallback={<span className="editor-loading">Loading editor…</span>}>
                     {drafts.file ? (
-                      <CodeEditor preferences={settings} onStatus={setEditorStatus} file={drafts.file} files={drafts.files} jump={drafts.jump} onEdit={drafts.edit} />
+                      <CodeEditor key={currentProject+chats.activeId} onSelection={studio.setSelection} preferences={settings} onStatus={setEditorStatus} file={drafts.file} files={drafts.files} jump={drafts.jump} onEdit={drafts.edit} />
                     ) : <span className="editor-loading">No file open</span>}
                   </Suspense>
                 </div>
                 <div className="mode-page" hidden={canvasMode !== "Browser"}>
                   <BrowserPages group={browser} />
                 </div>
-                {terminal.tabs.map(t => (
-                  <ScratchTerminal onExit={exitCode => terminal.update({ exitCode })} key={t.id} files={drafts.files}
-                    active={canvasMode === "Terminal" && terminal.active.id === t.id && rightOpen} />
-                ))}
+                <ScratchTerminal group={terminal} key={chats.activeId+":"+terminal.active.id} files={drafts.files}
+                  active={canvasMode === "Terminal" && rightOpen} />
               </div>
               <div
                 id="right-island"
@@ -721,15 +717,14 @@ export default function App() {
                         [MessageSquareCheck, "Reviews"],
                       ] as const).map(([Icon, label]) => (
                         <button key={label} type="button" title={label} aria-label={label}
-                          disabled={label !== "Files" && label !== "Search"}
                           aria-pressed={label === "Search" ? fileTool === "search" : label === "Files" && fileTool !== "search"}
-                          onClick={() => setFileTool(label === "Search" ? "search" : "files")}>
+                          onClick={() => label==="Files"||label==="Search"?setFileTool(label==="Search"?"search":"files"):studio.open(label)}>
                           <Icon size={16} />
                         </button>
                       ))}
                     </div>
                   </div>
-                  {canvasMode !== "Files" && (
+                  {standard && canvasMode !== "Files" && (
                     <TabList browser={canvasMode === "Browser"}
                       group={canvasMode === "Browser" ? browser : terminal} />
                   )}
@@ -739,13 +734,14 @@ export default function App() {
           </div>
         </div>
 
-        <StatusBar mode={rightOpen && !compact && (expanded || inTools) ? canvasMode : "Chat"}
+        <StatusBar studio={studio} mode={rightOpen && !compact && (expanded || inTools) ? canvasMode : "Chat"}
           project={currentProject} editor={drafts.file ? editorStatus : undefined}
           browser={browser} terminal={terminal} turns={chats.turns} notifications={notifications}
           warning={[projects.memoryOnly && "Projects", chats.memoryOnly && "Chat history",
             drafts.memoryOnly && "Files"].filter(Boolean).join(", ")} />
       </section>
 
+      {studio.restore!==undefined&&<Checkpoint s={studio}/>}
       <Settings dialog={settingsDialog} {...preferences} />
       <ProjectDialog projects={projects} onCreated={() => {
         setIsProjectsOpen(true)

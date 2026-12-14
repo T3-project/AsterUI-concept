@@ -1,10 +1,11 @@
+import type { Work } from "../work"
 import { useState } from "react"
 import type { Prompt } from "../PromptComposer"
 import { isReply, type Reply } from "./replies.ts"
 
-export type Turn = { prompt: Prompt; reply: Reply; bookmarked?: boolean }
+export type Turn = { prompt: Prompt; reply: Reply; bookmarked?: boolean; work?: Work }
 type Branch = { parentId: string; at: number; number: number }
-export type Session = { id: string; updatedAt: number; title: string; turns: Turn[]; branch?: Branch }
+export type Session = { id: string; updatedAt: number; title: string; turns: Turn[]; branch?: Branch; pinned?: boolean; archived?: boolean }
 
 export function sessionsByProject(sessions: Session[], names: string[]) {
   const groups = new Map<string, Session[]>(names.map(name => [name, []]))
@@ -60,12 +61,14 @@ export function readSessions(storage: Storage) {
     const key = storage.key(i)
     if (!key?.startsWith(prefix)) continue
     try {
-      const { updatedAt, turns, branch, title } = JSON.parse(storage.getItem(key) ?? "null")
+      const { updatedAt, turns, branch, title, pinned, archived } = JSON.parse(storage.getItem(key) ?? "null")
       if (Number.isFinite(updatedAt) && Array.isArray(turns) && turns.length && turns.every(validTurn)) {
         const validBranch = typeof branch?.parentId === "string" && Number.isInteger(branch.number)
           && Number.isInteger(branch.at) && branch.at > 0 && branch.at <= turns.length
         const session = makeSession(key.slice(prefix.length), turns, updatedAt, validBranch ? branch : undefined)
         if (typeof title === "string" && title.trim()) session.title = title
+        if (pinned) session.pinned = true
+        if (archived) session.archived = true
         sessions.push(session)
       }
     } catch {
@@ -119,6 +122,17 @@ export function useChatSessions() {
     commit(active ? { ...active, turns, updatedAt: Date.now() } : makeSession(activeId, turns))
   }
 
+  function replaceAll(next: Session[]) {
+    setHistory({ sessions: next, activeId })
+    const old = new Set(sessions)
+    try { for (const item of next) if (!old.has(item)) saveSession(localStorage,item,false) }
+    catch { setMemoryOnly(true) }
+  }
+
+  function patch(id: string, data: Partial<Session>) {
+    replaceAll(sessions.map(s => s.id === id ? {...s,...data} : s))
+  }
+
   function rename(id: string, title: string) {
     const session = sessions.find(s => s.id === id)
     if (!session || !title.trim()) return
@@ -151,13 +165,15 @@ export function useChatSessions() {
     } catch { setMemoryOnly(true) }
   }
 
-  function fork(index: number) {
+  function fork(index: number, alternate?: Turn) {
     if (!active?.turns[index]) return
     const siblings = sessions.filter(s => s.branch?.parentId === active.id)
-    commit(forkSession(active, index, 1 + Math.max(0, ...siblings.map(s => s.branch!.number))))
+    const child = forkSession(active, index, 1 + Math.max(0, ...siblings.map(s => s.branch!.number)))
+    if (alternate) child.turns[index] = alternate
+    commit(child)
   }
 
   // An empty session gets its own composer, but no list entry until the first send.
-  return { sessions, activeId, turns: active?.turns ?? [], memoryOnly, open, update, fork, rename, remove, changeProject,
+  return { sessions, activeId, active, replaceAll, patch, turns: active?.turns ?? [], memoryOnly, open, update, fork, rename, remove, changeProject,
     start: () => open(crypto.randomUUID()) }
 }

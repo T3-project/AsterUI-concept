@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react"
+import { useId, useRef, useState, useImperativeHandle, useLayoutEffect } from "react"
 import { createPortal } from "react-dom"
 import "./PromptComposer.css"
 import type { Projects } from "./useProjects"
@@ -11,11 +11,11 @@ import "./chat/prompt-markdown.css"
 
 import {
   ArrowUp, AudioLines, Check, ChevronDown, Cloud, Mic, Monitor,
-  Plus, ShieldAlert, Sparkles, X,
+  Plus, ShieldAlert, Sparkles, X, Gauge, MessageCircle, Square, ListPlus, CornerUpRight,
 } from "lucide-react"
 
 const icons = {
-  computer: Monitor, cloud: Cloud, check: Check, down: ChevronDown,
+  mode: MessageCircle, effort: Gauge, computer: Monitor, cloud: Cloud, check: Check, down: ChevronDown,
   plus: Plus, shield: ShieldAlert, mic: Mic, star: Sparkles,
   voice: AudioLines, send: ArrowUp, remove: X,
 }
@@ -25,14 +25,15 @@ function Icon({ name }: { name: keyof typeof icons }) {
   return <Glyph size={15} />
 }
 
-function Picker({ icon, label, options, projects }: {
+function Picker({ icon, label, options, projects, selected, choose }: {
+  selected?: string; choose?: (value:string)=>void
   projects?: Projects
   icon?: keyof typeof icons
   label: string
   options: string[]
 }) {
   const [choice, setValue] = useState(options[0])
-  const value = projects?.selected ?? choice
+  const value = projects?.selected ?? selected ?? choice
   const menuId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const activeIcon = icon === "computer" && value === "Cloud" ? "cloud" : icon
@@ -93,6 +94,7 @@ function Picker({ icon, label, options, projects }: {
               className="sidebar-menu-item"
               onClick={event => {
                 if (projects) projects.select(option)
+                else if (choose) choose(option)
                 else setValue(option)
                 event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover()
                 trigger.current?.focus()
@@ -110,85 +112,192 @@ function Picker({ icon, label, options, projects }: {
   )
 }
 
-export type Prompt = { text: string; attachment: string; project?: string }
+import type { Options, Source } from "./work"
+export type Prompt = { text: string; attachment: string; project?: string; options?: Options; sources?: Source[] }
 
-export default function PromptComposer({ projects, onSend, isNewSession }: {
-  projects: Projects
-  onSend: (prompt: Prompt) => void
-  isNewSession: boolean
+import { efforts, models, modes, permissions, busy } from "./work"
+import { agents } from "./agents"
+import type { Studio } from "./useStudio"
+import { read, write } from "./storage"
+
+type Draft = { text: string; attachment: string; caret?: number; project?: string }
+export type Composer = {
+  focus:()=>void; edit:(prompt:Prompt)=>void; history:(delta:number)=>void; send:()=>void; cycle:()=>void
+}
+const actions = ["plan","review","explain","compact","fork","diff","browser","terminal","agent","automation"]
+export default function PromptComposer({ projects, studio:s, onSend }: {
+  projects: Projects; studio: Studio; onSend: (prompt: Prompt) => void
 }) {
-  const [hasText, setHasText] = useState(false)
-  const [attachment, setAttachment] = useState("")
+  const { options,configure,turns, sources, setSources } = s
+  const isNewSession = !turns.length
+  const key = "aster.draft."+s.id
+  const [initial] = useState(()=>read<Draft>(key,{text:"",attachment:""}))
+  const [hasText,setHasText] = useState(Boolean(initial.text))
+  const [attachment,setAttachment] = useState(initial.attachment)
+  const [menu,show] = useState<{token:string;from:number;at:number}|null>(null)
+  const [cursor,move] = useState(0)
+  const pos = useRef(turns.length)
+  const scratch = useRef<Prompt | null>(null)
   const file = useRef<HTMLInputElement>(null)
+  const [dirty,setDirty] = useState(0)
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ link: { openOnClick: false }, underline: false, trailingNode: false }),
-      Markdown, TableKit, TaskList, TaskItem,
+      StarterKit.configure({link:{openOnClick:false},underline:false,trailingNode:false}),
+      Markdown,TableKit,TaskList,TaskItem,
     ],
-    autofocus: isNewSession,
+    content:initial.text,contentType:"markdown",
     editorProps: {
-      attributes: {
-        class: "prompt-input prompt-markdown",
-        role: "textbox",
-        "aria-label": "Prompt",
-        "aria-multiline": "true",
-        "data-placeholder": "Ask anything, @ to mention, / for actions",
-      },
-      handlePaste(view, event): boolean {
+      attributes:{ class:"prompt-input prompt-markdown", role:"textbox", "aria-label":"Prompt", "aria-multiline":"true",
+        "data-placeholder":"Ask anything, @ for context, / for actions" },
+      handlePaste(view,event):boolean {
         const text = event.clipboardData?.getData("text/plain")
-        if (!text || view.state.selection.$from.parent.type.spec.code) return false
-        return editor.commands.insertContent(text, { contentType: "markdown" })
+        if(!text || view.state.selection.$from.parent.type.spec.code) return false
+        return editor.commands.insertContent(text,{contentType:"markdown"})
       },
     },
-    onUpdate: ({ editor }) => setHasText(Boolean(editor.getText().trim())),
+    onUpdate({editor}) {
+      setHasText(Boolean(editor.getText().trim()))
+      const { $from,from } = editor.state.selection
+      const match = $from.parent.textBetween(0,$from.parentOffset).match(/(?:^|\s)([@/][^\s@/]*)$/)
+      show(match && !$from.parent.type.spec.code ? {token:match[1],from:from-match[1].length,at:from}:null)
+      move(0)
+      setDirty(v=>v+1)
+    },
+    onSelectionUpdate(){setDirty(v=>v+1)},
   })
+  useLayoutEffect(()=>{
+    if(initial.caret) editor.commands.setTextSelection(initial.caret)
+    if(isNewSession && !document.querySelector("dialog[open]")) editor.commands.focus(initial.caret ?? "end")
+  },[editor])
+  useLayoutEffect(()=>{
+    const data = {text:editor.getMarkdown(),attachment,caret:editor.state.selection.from,project:s.project}
+    write(key,hasText || attachment || sources.length ? data : undefined)
+  },[dirty,attachment,sources,s.project])
+  useLayoutEffect(()=>{pos.current=turns.length;scratch.current=null},[turns.length])
   const ready = hasText || Boolean(attachment)
-
-  function submit() {
-    if (!ready) return
-    onSend({ project: isNewSession && projects.selected !== "No Project" ? projects.selected : undefined,
-      text: hasText ? editor.getMarkdown().trimEnd() : "", attachment })
+  const focus = ()=>editor.commands.focus()
+  const draft = ():Prompt => ({text:hasText?editor.getMarkdown().trimEnd():"",attachment,sources,options})
+  function edit(prompt:Prompt) {
+    editor.commands.setContent(prompt.text,{contentType:"markdown"})
+    setAttachment(prompt.attachment)
+    setSources(prompt.sources ?? [])
+    if(prompt.options) configure(prompt.options)
+    editor.commands.focus("end")
+    show(null)
+  }
+  function history(delta:number) {
+    if(!turns.length) return
+    if(pos.current===turns.length) scratch.current=draft()
+    pos.current=Math.max(0,Math.min(turns.length,pos.current+delta))
+    edit(turns[pos.current]?.prompt ?? scratch.current!)
+  }
+  function cycle() { configure({...options,mode:modes[(modes.indexOf(options.mode)+1)%modes.length]}) }
+  useImperativeHandle(s.composer,()=>({focus,edit,history,send:submit,cycle}))
+  function action(value:string) {
+    switch(value){
+      case "plan": configure({...options,mode:"Plan"});break
+      case "review": case "explain":
+        configure({...options,mode:"Ask",agent:value==="review"?"Review Agent":"Aster"})
+        editor.commands.insertContent("/"+value+" ")
+        break
+      case "compact":s.compact();break
+      case "fork":s.chats.fork(turns.length-1);break
+      case "diff":s.open("Changes");break
+      case "browser":s.open("Browser");break
+      case "terminal":s.open("Terminal");break
+      case "agent":case "automation":document.querySelector<HTMLButtonElement>("."+value+"s-trigger")?.click()
+    }
+  }
+  function submit(steer=false) {
+    if(!ready) return
+    const prompt=draft()
+    const command = prompt.text.match(/^\/(\w+)\b/)
+    if(steer && s.running>=0) {
+      const work=turns[s.running].work!
+      s.patch(s.running,{steering:[...(work.steering??[]),prompt.text||attachment],due:Date.now()+4000})
+      setSources([])
+    } else if(command && actions.includes(command[1]) && !["plan","review","explain"].includes(command[1])){
+      editor.commands.clearContent()
+      action(command[1])
+      return
+    } else {
+      if(command?.[1]==="plan") prompt.options={...options,mode:"Plan"}
+      onSend(prompt)
+    }
     editor.chain().clearContent().focus().run()
     setAttachment("")
+    show(null)
   }
 
-  return (
-    <div className="content-island">
-      <div className="prompt-shell">
-        <div className="prompt-context" inert={!isNewSession}>
-          <Picker icon="computer" label="Environment" options={["This Computer", "Cloud"]} />
-          <Picker projects={projects} label="Project" options={["No Project", ...projects.names]} />
+  const candidates:Source[]=menu?.token.startsWith("/") ? actions.filter(a=>a!=="fork"||turns.length).map(name=>({kind:"Action",name:"/"+name,text:name})) : [
+    ...s.available,...projects.names.map(name=>({kind:"Project",name,text:name})),
+    ...agents.map(a=>({kind:"Agent",name:a.name,text:a.activity})),
+  ]
+  const matches=menu ? candidates.filter(c=>(c.kind+" "+c.name).toLowerCase().includes(menu.token.slice(1).toLowerCase())) : []
+  function choose(item:Source) {
+    if(!menu) return
+    editor.chain().focus().deleteRange({from:menu.from,to:menu.at}).run()
+    show(null)
+    if(item.kind==="Action") action(item.text)
+    else {
+      if(item.kind==="Agent") configure({...options,agent:item.name})
+      s.attach(item)
+    }
+  }
+  const queue = turns.some(busy)
+  return <div className="content-island">
+    {menu && !!matches.length && <div className="suggestions" role="listbox" aria-label="Prompt suggestions" onMouseDown={e=>e.preventDefault()}>
+      {matches.map((item,i)=><button key={i} role="option" aria-selected={cursor===i} onClick={()=>choose(item)}>
+        <span>{item.name}</span><small>{item.kind}</small>
+      </button>)}
+    </div>}
+    <div className="prompt-shell">
+      <div className="prompt-context" inert={!isNewSession}>
+        <Picker icon="computer" label="Environment" options={["This Computer","Cloud"]} selected={options.environment} choose={environment=>configure({...options,environment})}/>
+        <Picker projects={projects} label="Project" options={["No Project",...projects.names]}/>
+      </div>
+      <div className="prompt-editor">
+        <div className="chips">
+          {attachment && <button className="prompt-file" title="Remove attachment" onClick={()=>setAttachment("")}><span>{attachment}</span><Icon name="remove"/></button>}
+          {sources.map((src,i)=><button key={i} className="prompt-file" title={"Remove "+src.kind+" · "+src.name}
+            onClick={()=>{setSources(sources.filter(x=>x!==src));if(src.kind==="Agent")configure({...options,agent:"Aster"})}}><span>{src.name}</span><X size={12}/></button>)}
         </div>
-        <div className="prompt-editor">
-          {attachment && (
-            <button className="prompt-file" title="Remove attachment" onClick={() => setAttachment("")}>
-              <span>{attachment}</span><Icon name="remove" />
-            </button>
-          )}
-          <EditorContent editor={editor} onKeyDownCapture={event => {
-            if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return
-            event.preventDefault()
-            event.stopPropagation()
-            if (event.shiftKey) editor.commands.enter()
+        <EditorContent editor={editor} onBlur={()=>show(null)} onKeyDownCapture={e=>{
+          if(e.nativeEvent.isComposing || e.keyCode===229) return
+          const stop=()=>{e.preventDefault();e.stopPropagation()}
+          if(menu && matches.length){
+            if(e.key==="Escape"){stop();show(null);return}
+            if(e.key==="Enter"||e.key==="Tab"){stop();choose(matches[cursor]??matches[0]);return}
+            if(["ArrowUp","ArrowDown"].includes(e.key)){
+              stop()
+              const next=(cursor+(e.key==="ArrowUp"?-1:1)+matches.length)%matches.length
+              move(next)
+              document.querySelector(".suggestions")?.children[next]?.scrollIntoView({block:"nearest"})
+              return
+            }
+            if(["ArrowLeft","ArrowRight"].includes(e.key)) show(null)
+          }
+          if(e.key==="Enter" && !e.ctrlKey && !e.altKey && !e.metaKey){
+            stop()
+            if(e.shiftKey)editor.commands.enter()
             else submit()
-          }} />
-          <div className="prompt-tools">
-            <input hidden type="file" ref={file} onChange={event => {
-              const selected = event.target.files?.[0]
-              if (selected) setAttachment(selected.name)
-              event.target.value = ""
-            }} />
-            <button aria-label="Attach file" title="Attach file" onClick={() => file.current?.click()}><Icon name="plus" /></button>
-            <Picker icon="star" label="Model" options={["Gemini 4 Hydrogen High", "Gemini 4 Hydrogen Low"]} />
-            <Picker icon="shield" label="Mode" options={["Turbo", "Standard"]} />
-            <button disabled aria-label="Dictate" title="Dictation unavailable in preview"><Icon name="mic" /></button>
-            <button className="prompt-action" disabled={!ready} onClick={submit}
-              aria-label={ready ? "Send prompt" : "Voice mode"} title={ready ? "Send locally" : "Voice unavailable in preview"}>
-              <Icon name={ready ? "send" : "voice"} />
-            </button>
-          </div>
+          }
+        }}/>
+        <div className="prompt-tools">
+          <input hidden type="file" ref={file} onChange={e=>{setAttachment(e.target.files?.[0]?.name??"");e.target.value=""}}/>
+          <button aria-label="Attach file" title="Attach file" onClick={()=>file.current?.click()}><Icon name="plus"/></button>
+          <Picker icon="mode" label="Mode" options={modes} selected={options.mode} choose={mode=>configure({...options,mode})}/>
+          <Picker icon="star" label="Model" options={models} selected={options.model} choose={model=>configure({...options,model})}/>
+          <Picker icon="effort" label="Reasoning" options={efforts} selected={options.effort} choose={effort=>configure({...options,effort})}/>
+          <Picker icon="shield" label="Permissions" options={permissions} selected={options.permission} choose={permission=>configure({...options,permission})}/>
+          {s.running>=0 && ready && <button onClick={()=>submit(true)} title="Steer current response" aria-label="Steer"><CornerUpRight size={16}/></button>}
+          {s.running>=0 && <button title="Stop" aria-label="Stop" onClick={()=>s.patch(s.running,{phase:"stopped"})}><Square size={13} fill="currentColor"/></button>}
+          {(!queue||ready) && <button className="prompt-action" disabled={!ready} onClick={()=>submit()}
+            aria-label={queue?"Queue prompt":"Send prompt"} title={queue?"Queue prompt":"Send locally"}>
+            {queue?<ListPlus/>:<ArrowUp/>}
+          </button>}
         </div>
       </div>
     </div>
-  )
+  </div>
 }

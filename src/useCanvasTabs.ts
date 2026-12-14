@@ -1,29 +1,29 @@
-import { useRef, useState } from "react"
+import { useStored } from "./storage"
 
 export type CanvasMode = "Files" | "Browser" | "Terminal"
 
 function newTab(id: number) {
-  return { id, name: "Terminal " + id, history: [""], index: 0, revision: 0, loaded: -1, zoom: 100, exitCode: null as number | null }
+  return { id, name: "Terminal " + id, history: [""], index: 0, revision: 0, loaded: -1, zoom: 100, log: undefined as string | undefined, commands: [] as string[], viewport: 0, exitCode: null as number | null }
 }
 
-export function useCanvasTabs() {
-  const counter = useRef(1)
-  const [tabs, setTabs] = useState(() => [newTab(1)])
-  const [current, select] = useState(1)
-  const active = tabs.find(t => t.id === current)!
+export function useCanvasTabs(key: string) {
+  const [tabs, setTabs] = useStored("aster.tabs."+key,[newTab(1)])
+  const [current, select] = useStored("aster.current."+key,1)
+  const active = tabs.find(t => t.id === current) ?? tabs[0]
+  const nextId = Math.max(...tabs.map(t=>t.id))+1
   const url = active.history[active.index]
 
   function update(change: Partial<typeof active>) {
     setTabs(old => old.map(t => t.id === current ? { ...t, ...change, revision: change.revision ?? (change.index === undefined ? t.revision : t.revision + 1) } : t))
   }
   function add() {
-    const next = newTab(++counter.current)
+    const next = newTab(nextId)
     setTabs(old => [...old, next])
     select(next.id)
   }
   function close(id: number) {
     if (tabs.length === 1) {
-      const next = newTab(++counter.current)
+      const next = newTab(nextId)
       setTabs([next])
       select(next.id)
       return

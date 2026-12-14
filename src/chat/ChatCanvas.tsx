@@ -1,5 +1,5 @@
 import { memo, useImperativeHandle, useEffect, useRef, useState } from "react"
-import { ArrowDown, Check, ClipboardX, Copy, GitFork, Paperclip, RefreshCw } from "lucide-react"
+import { ArrowDown, Check, Pencil, Bookmark, Columns2, FilePenLine, History, LoaderCircle, ClipboardX, Copy, GitFork, Paperclip, RefreshCw } from "lucide-react"
 import PixelSmokeBackground from "../PixelSmokeBackground"
 import type { Projects } from "../useProjects"
 import PromptComposer, { type Prompt } from "../PromptComposer"
@@ -9,11 +9,13 @@ import TurnMap from "./TurnMap"
 import PromptMarkdown from "./PromptMarkdown"
 import { useTurnNavigation } from "./useTurnNavigation"
 import { VisualBlock } from "./VisualBlocks"
-import { createReplySampler, type BlockKind } from "./replies"
+import type { Studio } from "../useStudio"
+import { busy, startTurn } from "../work"
+import { type BlockKind } from "./replies"
 import type { Turn } from "./sessions"
 import "./chat.css"
 
-function ReplyBlock({ kind, seed }: { kind: BlockKind; seed: number }) {
+export function ReplyBlock({ kind, seed }: { kind: BlockKind; seed: number }) {
   switch (kind) {
     case "markdown": case "code": case "table": case "citation":
       return <TextBlock kind={kind} seed={seed} />
@@ -24,13 +26,17 @@ function ReplyBlock({ kind, seed }: { kind: BlockKind; seed: number }) {
   }
 }
 
-const ChatTurn = memo(function ChatTurn({ turn, index, onFork, regenerate }: {
+const ChatTurn = memo(function ChatTurn({ turn, index, onFork, regenerate, studio:s }: {
+  studio: Studio
   turn: Turn
   index: number
   onFork: (index: number) => void
   regenerate?: () => void
 }) {
-  const { prompt, reply } = turn
+  const { prompt, reply, work } = turn
+  const working = busy(turn)
+  const edit = ()=>s.composer.current?.edit(prompt)
+  const bookmark = ()=>s.change(index,{...turn,bookmarked:!turn.bookmarked})
   const blocks = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState("Copy response")
   useEffect(() => {
@@ -68,7 +74,8 @@ const ChatTurn = memo(function ChatTurn({ turn, index, onFork, regenerate }: {
       <div className="chat-answer">
         <header className="chat-author">
           <img src="/aster-symbol.svg" alt="" width="17" height="17" />
-          Aster
+          <span title={[prompt.options?.model,prompt.options?.effort,prompt.options?.environment].filter(Boolean).join(" · ")}>{prompt.options?.agent ?? "Aster"}</span>
+          {prompt.options && <small>{prompt.options.mode}</small>}
           {regenerate && (
             <button type="button" className="chat-retry" aria-label="Regenerate response"
               title="Regenerate response" onClick={regenerate}>
@@ -77,26 +84,45 @@ const ChatTurn = memo(function ChatTurn({ turn, index, onFork, regenerate }: {
           )}
         </header>
         <div className="chat-blocks" key={reply.seed} ref={blocks}>
-          {reply.blocks.map(kind => (
+          {work?.steering?.map((text,i)=><small key={i}>Steered · {text}</small>)}
+          {working ? <div className="actions" role="status"><LoaderCircle size={15}/>{work!.phase}
+            <button onClick={()=>s.patch(index,{phase:"stopped"})}>Stop</button>
+          </div> : work?.phase==="stopped" ? <small>Stopped</small> : work?.answer ? <div>
+            {work.answer}
+            <div className="actions">
+              {(work.phase==="plan" || work.phase==="permission") && <>
+                <button className="primary" onClick={()=>s.approve(index)}>{work.phase==="plan"?"Approve plan":"Allow once"}</button>
+                <button onClick={()=>s.patch(index,{phase:"stopped"})}>Decline</button>
+              </>}
+              {work.patches && <button onClick={()=>s.open("Changes",index)}>View changes</button>}
+              <button onClick={()=>s.open("Tasks",index)}>Tasks</button>
+            </div>
+          </div> : reply.blocks.map(kind => (
             <div key={kind} data-block={kind}>
               <ReplyBlock kind={kind} seed={reply.seed} />
             </div>
           ))}
         </div>
-        <footer className="response-actions">
+        {!working && <footer className="response-actions">
+          <button title="Edit prompt" aria-label="Edit prompt" onClick={edit}><Pencil size={14}/></button>
+          <button title="Bookmark" aria-label="Bookmark" aria-pressed={!!turn.bookmarked} onClick={bookmark}><Bookmark size={14} fill={turn.bookmarked?"currentColor":"none"}/></button>
+          <button title="Compare responses" aria-label="Compare responses" onClick={()=>s.compare(index)}><Columns2 size={14}/></button>
+          <button title="Open artifact" aria-label="Open artifact" onClick={()=>s.open("Artifacts",index)}><FilePenLine size={14}/></button>
+          {work?.snapshot && <button title="Restore checkpoint" aria-label="Restore checkpoint" onClick={()=>s.setRestore(index)}><History size={14}/></button>}
           <button type="button" title={status} aria-label={status} onClick={copy}>
             {status === "Copied" ? <Check size={14} /> : status === "Copy failed" ? <ClipboardX size={14} /> : <Copy size={14} />}
           </button>
           <button type="button" title="Fork conversation" aria-label="Fork conversation" onClick={() => onFork(index)}>
             <GitFork size={14} />
           </button>
-        </footer>
+        </footer>}
       </div>
     </article>
   )
 })
 
-export default function ChatCanvas({ projects, ref, smoke, showMap, turns, onUpdate, onFork }: {
+export default function ChatCanvas({ studio:s, projects, ref, smoke, showMap, turns, onUpdate, onFork }: {
+  studio: Studio
   projects: Projects
   ref: React.Ref<(index?: number) => void>
   smoke: boolean
@@ -105,18 +131,17 @@ export default function ChatCanvas({ projects, ref, smoke, showMap, turns, onUpd
   onUpdate: (turns: Turn[]) => void
   onFork: (index: number) => void
 }) {
-  const [sample] = useState(createReplySampler)
-  const { history, current, showLatest, jump } = useTurnNavigation(turns.length)
+  const { history, current, showLatest, jump } = useTurnNavigation(turns.length,s.id)
   useImperativeHandle(ref, () => jump, [jump])
   const latest = turns.at(-1)
 
   function send(prompt: Prompt) {
-    onUpdate([...turns, { prompt, reply: sample() }])
+    s.send(prompt)
   }
 
   function regenerate() {
     if (!latest) return
-    onUpdate([...turns.slice(0, -1), { ...latest, reply: sample() }])
+    onUpdate([...turns.slice(0,-1),startTurn(latest.prompt,s.sample(),s.drafts.workspace)])
   }
 
   return (
@@ -126,11 +151,11 @@ export default function ChatCanvas({ projects, ref, smoke, showMap, turns, onUpd
         <div className="chat-history" ref={history} role="log" aria-label="Conversation"
           aria-relevant="additions" tabIndex={latest ? 0 : -1}>
           {turns.map((turn, index) => (
-            <ChatTurn key={index} turn={turn} index={index} onFork={onFork}
-              regenerate={turn === latest ? regenerate : undefined} />
+            <ChatTurn studio={s} key={index} turn={turn} index={index} onFork={onFork}
+              regenerate={turn === latest && !busy(turn) && !turn.work?.snapshot ? regenerate : undefined} />
           ))}
         </div>
-        {showMap && <TurnMap turns={turns} current={current} onJump={jump}
+        {showMap && <TurnMap studio={s} onFork={onFork} turns={turns} current={current} onJump={jump}
           onBookmark={index => onUpdate(turns.map((turn, i) =>
             i === index ? { ...turn, bookmarked: !turn.bookmarked } : turn))} />}
         {showLatest && (
@@ -140,7 +165,7 @@ export default function ChatCanvas({ projects, ref, smoke, showMap, turns, onUpd
           </button>
         )}
       </div>
-      <PromptComposer projects={projects} onSend={send} isNewSession={!latest} />
+      <PromptComposer studio={s} projects={projects} onSend={send} />
     </>
   )
 }

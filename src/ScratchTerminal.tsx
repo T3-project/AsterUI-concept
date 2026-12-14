@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react"
+import type { CanvasTabs } from "./useCanvasTabs"
+import { useEffect, useRef } from "react"
 import { useSmoothScroll } from "./useSmoothScroll"
 import type { Draft } from "./drafts"
 
@@ -16,10 +17,9 @@ function run(line: string, files: Draft[]) {
   return { error: "Unknown command. Try help.", code: 127 }
 }
 
-export default function ScratchTerminal({ files, active, onExit }: { files: Draft[]; active: boolean; onExit: (code: number) => void }) {
-  const [log, setLog] = useState("Scratch terminal\n" + help)
-  const history = useRef<string[]>([])
-  const cursor = useRef(0)
+export default function ScratchTerminal({ files, active, group }: { files: Draft[]; active: boolean; group: CanvasTabs }) {
+  const {log = "Scratch terminal\n" + help, commands} = group.active
+  const cursor = useRef(commands.length)
   const input = useRef<HTMLInputElement>(null)
   const output = useSmoothScroll()
   useEffect(() => {
@@ -39,20 +39,19 @@ export default function ScratchTerminal({ files, active, onExit }: { files: Draf
           const line = input.current!.value.trim()
           if (!line) return
           input.current!.value = ""
-          history.current.push(line)
-          cursor.current = history.current.length
+          const next = [...commands,line].slice(-200)
+          cursor.current = next.length
           const result = line === "clear" ? "" : run(line, files)
-          onExit(typeof result === "string" ? 0 : result.code)
-          if (line === "clear") setLog("")
-          else setLog(old => [old, "$ " + line, typeof result === "string" ? result : result.error].filter(Boolean).join("\n").slice(-100000))
+          group.update({exitCode: typeof result === "string" ? 0 : result.code, commands: next,
+            log: line === "clear" ? "" : [log, "$ " + line, typeof result === "string" ? result : result.error].filter(Boolean).join("\n").slice(-100000) })
         }}>
           <span>$</span>
           <input aria-label="Terminal command" ref={input} autoComplete="off" spellCheck={false}
             onKeyDown={event => {
               if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return
               event.preventDefault()
-              cursor.current = Math.max(0, Math.min(history.current.length, cursor.current + (event.key === "ArrowUp" ? -1 : 1)))
-              event.currentTarget.value = history.current[cursor.current] ?? ""
+              cursor.current = Math.max(0, Math.min(commands.length, cursor.current + (event.key === "ArrowUp" ? -1 : 1)))
+              event.currentTarget.value = commands[cursor.current] ?? ""
             }} />
         </form>
       </div>
