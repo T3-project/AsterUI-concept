@@ -1,0 +1,166 @@
+.file-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  animation: fade-in var(--motion-duration) ease;
+}
+.file-panel header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 9px;
+  min-height: 32px;
+  color: var(--text-dim);
+  font-weight: 600;
+  font-size: 11px;
+}
+.file-panel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-inline: 6px;
+}
+.file-panel .panel-empty {
+  margin: 4px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.file-panel .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+.file-panel .actions :is(button, input) {
+  font-size: 11px;
+  padding: 5px 6px;
+  justify-content: center;
+  max-width: 100%;
+}
+.file-panel .actions input,
+.file-panel form button,
+.file-panel [data-command="submit"] {
+  width: 100%;
+}
+.file-panel .work-section {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 7px 0 0;
+}
+.file-panel .origin,
+.file-panel .review-note button,
+.change-path {
+  cursor: pointer;
+  border: 0;
+  padding: 3px;
+  background: none;
+  color: var(--link);
+  text-align: left;
+  font-size: 11px;
+}
+.file-panel .origin {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  width: 100%;
+  overflow: hidden;
+}
+.file-panel .actions small {
+  flex: 1;
+  color: var(--text-dim);
+}
+.file-panel .diff-line {
+  align-items: start;
+  gap: 3px;
+  border-radius: 4px;
+  font-size: 11px;
+  padding: 4px;
+}
+.file-panel .diff-line span {
+  min-width: 0;
+}
+.file-panel .diff-line svg,
+.change-path svg {
+  flex: none;
+}
+.file-panel .diff-line code {
+  overflow-wrap: anywhere;
+}
+.file-panel .review-note {
+  border-radius: 5px;
+  margin-block: 4px;
+}
+.file-panel .review-note small {
+  display: block;
+  color: var(--text-dim);
+}
+.file-panel [role="alert"] {
+  color: #be5144;
+}
+.change-group h4,
+.change-path {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+.change-group h4 {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
+  margin: 8px 0 3px;
+  padding-inline: 4px;
+}
+.change-group h4 span {
+  margin-left: auto;
+  color: var(--text-faint);
+}
+.change-path {
+  padding: 5px 4px;
+  border-radius: 5px;
+  color: var(--text);
+  font-size: 12px;
+}
+.change-path:enabled:hover,
+.file-panel .origin:hover {
+  background: var(--hover);
+}
+.change-path:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.change-path span,
+.change-path span small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.change-path span small {
+  display: block;
+  color: var(--text-dim);
+}
+.change-path > small {
+  margin-left: auto;
+  color: var(--link);
+}
+@container (width < 156px) {
+  .file-panel header {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .file-panel .actions button {
+    flex-grow: 1;
+  }
+  .file-panel .diff-line svg {
+    display: none;
+  }
+}

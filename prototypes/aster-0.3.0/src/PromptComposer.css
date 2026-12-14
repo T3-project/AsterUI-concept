@@ -1,0 +1,181 @@
+.prompt-shell {
+  background: #f8f8f9;
+  border: 1px solid #e9e9ec;
+  border-radius: 14px;
+  padding: 5px;
+  font-size: 13px;
+  box-shadow: 0 6px 18px -10px #11141a24;
+}
+
+.prompt-context, .prompt-tools, .prompt-picker, .prompt-editor button:where(:not(.prompt-picker)) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.prompt-context {
+  height: 36px;
+  padding: 0 12px 4px;
+  overflow: clip;
+  transition: height var(--motion-duration) ease-in-out,
+    padding-bottom var(--motion-duration) ease-in-out,
+    opacity var(--motion-duration) ease-out;
+  gap: 14px;
+  color: #55555f;
+  font-size: 14px;
+}
+
+.prompt-context[inert] {
+  height: 0;
+  padding-bottom: 0;
+  opacity: 0;
+}
+
+.prompt-picker {
+  position: relative;
+  gap: 5px;
+  padding: 5px 2px;
+  border-radius: 7px;
+}
+
+.prompt-picker {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.prompt-menu {
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  min-width: 148px;
+  font-family: var(--font-sans);
+}
+
+.prompt-menu .sidebar-menu-item {
+  min-height: 30px;
+  gap: 9px;
+}
+
+.prompt-menu [aria-checked="true"] svg:last-child {
+  margin-left: auto;
+  color: var(--text);
+}
+
+.prompt-menu button:focus-visible,
+.prompt-picker:focus-visible,
+.prompt-picker:active {
+  background: rgba(17, 20, 26, 0.07);
+  outline: none;
+}
+
+.prompt-shell svg { flex: none; }
+.prompt-picker svg:last-of-type { width: 12px; }
+.prompt-picker span, .prompt-file span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.prompt-picker:hover, .prompt-editor button:where(:not(.prompt-picker)):enabled:hover { background: #0000000a; }
+
+
+.prompt-editor {
+  padding: 6px;
+  border: 1px solid #e3e3e6;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 1px 3px #11141a08;
+}
+
+.prompt-editor:focus-within { border-color: #c9c9cf; }
+.prompt-editor .prompt-input {
+  display: block;
+  width: 100%;
+  padding: 7px 7px 3px;
+  border: none;
+  outline: none;
+  overflow: auto;
+  scrollbar-width: thin;
+  background: transparent;
+  font: 14px/21px var(--font-sans);
+  color: inherit;
+
+  min-height: 52px;
+  max-height: 140px;
+}
+
+.prompt-input:has(> p:only-child > br:only-child)::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: #69696b;
+  pointer-events: none;
+}
+.prompt-input ul[data-type="taskList"] { list-style: none; }
+.prompt-input ul[data-type="taskList"] li { display: flex; gap: 5px; }
+.prompt-input li > div { min-width: 0; }
+.prompt-input .tableWrapper { overflow-x: auto; }
+.prompt-tools { gap: 8px; }
+.prompt-editor button:where(:not(.prompt-picker)) {
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+}
+
+.prompt-editor button:where(:not(.prompt-picker)):enabled { cursor: pointer; }
+.prompt-editor .prompt-action { background: #050505; color: white; }
+.prompt-editor .prompt-action:enabled:hover { background: #303035; }
+.prompt-action svg { width: 18px; height: 18px; }
+.picker-shield { margin-left: auto; flex: none; }
+
+.prompt-editor .prompt-file {
+  width: fit-content;
+  max-width: 100%;
+  background: #f4f4f5;
+  border-radius: 16px;
+  padding: 0 10px;
+  gap: 6px;
+}
+
+@container (width < 440px) {
+  .prompt-context { gap: 6px; padding-inline: 6px; font-size: 12px; }
+  .prompt-tools { gap: 3px; font-size: 12px; }
+  .prompt-editor .prompt-input { font-size: 13px; }
+  .picker-shield span { display: none; }
+}
+
+
+@container (width < 245px) {
+  .prompt-picker span, .prompt-picker svg:last-of-type { display: none; }
+  .picker-project span, .picker-project svg:last-of-type { display: block; }
+  .prompt-context .picker-project { gap: 5px; }
+  .prompt-tools { justify-content: space-between; flex-wrap: wrap; }
+  .prompt-editor button:where(:not(.prompt-picker)) { width: 23px; height: 23px; }
+  .picker-shield { margin-left: 0; }
+  .prompt-picker { gap: 0; }
+}
+
+.prompt-menu { max-width: min(310px, 90vw); max-height: 45vh; overflow-y: auto; scrollbar-width: thin; }
+.prompt-menu .sidebar-menu-item svg { flex: none; }
+
+.prompt-shell[data-attach=true] { position: relative; }
+.prompt-drop {
+  position: absolute;
+  z-index: 6;
+  inset: 4px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--accent-2);
+  border-radius: 10px;
+  color: var(--link);
+  background: color-mix(in srgb, var(--tint) 94%, transparent);
+}

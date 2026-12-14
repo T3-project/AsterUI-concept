@@ -1,0 +1,101 @@
+.reply-prose, .reply-prose :is(h3,p,ul) {
+  margin: 0;
+}
+
+.reply-prose h3 {
+  font-size: 1.1em;
+  line-height: 1.4;
+  margin-bottom: 5px;
+}
+
+.reply-prose strong, .reply-prose h3 { font-weight: 600; }
+.reply-prose ul { margin-top: 6px; padding-left: 21px; }
+.reply-prose li::marker { color: #747e90; }
+.reply-prose code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #f0f2f6;
+  font-size: .91em;
+}
+
+.reply-code, .reply-table {
+  border: 1px solid #e3e6eb;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+.reply-code { background: #f7f8fa; }
+.reply-code header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 4px 13px;
+  font-size: 12px;
+  color: #5a6475;
+  font-weight: 500;
+  border-bottom: 1px solid #e7e9ef;
+}
+
+.response-actions { display: flex; gap: 2px; margin: 7px 0 0 -5px; }
+.response-actions button, .reply-code button, .chat-retry {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  color: #6a7281;
+  background: transparent;
+  transition: color var(--motion-duration), background var(--motion-duration);
+}
+.response-actions button:hover, .reply-code button:hover, .chat-retry:hover {
+  background: #11141a0d;
+  color: #1a2233;
+}
+
+.reply-code pre {
+  margin: 0;
+  padding: 11px 13px 13px;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  font: 12.5px/1.6 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  color: #293347;
+}
+.reply-code pre:focus-visible { outline-offset: -2px; }
+.reply-code code { font: inherit; }
+.reply-code b { color: #8243a7; font-weight: 500; }
+.reply-code span { color: #275eb3; }
+.reply-code i { color: #167159; font-style: normal; }
+
+.reply-table table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.reply-table :is(th,td) { padding: 7px 12px; text-align: right; }
+.reply-table :first-child:is(th,td) { text-align: left; }
+.reply-table thead { color: #4b5667; background: #f7f8fa; }
+.reply-table th { font-weight: 550; }
+.reply-table tbody tr { border-top: 1px solid #eceef2; }
+
+.reply-citation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 9px;
+  margin: 0;
+  color: #4c5566;
+}
+.reply-citation svg { margin-top: 3px; color: #7387a7; }
+.reply-citation blockquote { margin: 0; font-size: .96em; }
+.reply-citation figcaption { grid-column: 2; font-size: 12px; color: #707889; }
+.reply-citation cite { font-style: normal; font-weight: 500; }
+
+@container (max-width: 290px) {
+  .reply-table :is(th, td) { padding: 6px; font-size: 12px; }
+  .reply-code pre { padding: 9px; font-size: 12px; }
+}
