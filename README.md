@@ -1,105 +1,61 @@
-# v0.3.3 — Editor Explorer hotfix
+# Aster
 
-- Files nằm trong Editor, Changes nằm trong Review. Nút đóng/mở ở cuối thanh công cụ tương ứng; Browser, Agents và Artifacts không còn Explorer. Kéo cạnh trái của Explorer để thay đổi chiều rộng trong công cụ hiện tại. Ctrl/Cmd+Shift+E vẫn mở Editor cùng Files.
+Prototype web React và Vite. Giao diện dùng toàn bộ vùng hiển thị của trình duyệt. Dữ liệu mẫu và tùy chọn lưu trên trình duyệt.
 
-# v0.3.3 — Session Tabs & Tab Hierarchy
+## Chạy tại máy
 
-- Session tabs theo project: chỉ các phiên đang mở/ghim, có menu mở lại phiên, đóng tab không xóa session, ghim từ menu hoặc sidebar. Phiên giữ bản nháp prompt và layout panel khi chuyển tab trong lần chạy.
-- Active tabs của session, workbench và editor có nền/viền tương phản, accent, trạng thái hover/close; giữ cả Connected/Pill. Header chat thu gọn còn project, branch, trạng thái, agent và thao tác.
-
-## v0.3.2 — Floating Sidebar Islands
-
-- Bỏ project picker bên ngoài đảo Projects. Project đang focus có nền tint, accent line và chữ đậm; click tên để focus, click mũi tên để bung/gập session độc lập. Sidebar gồm bốn đảo: điều hướng, Projects/Sessions, trạng thái agent và tài khoản.
-- Explorer và Git Changes nằm ở panel riêng bên phải. Sidebar bên trái giữ danh sách project/session. Kéo cạnh trái của Explorer để đổi chiều rộng; nút Toggle Explorer hoặc Ctrl/Cmd+Shift+E để truy cập.
-- Settings → Appearance: Glass/Solid, Surface opacity (45–95%, mặc định 72%), Default/Compact và Connected/Pill tabs.
-- Hiệu ứng glass mô phỏng bằng CSS trên nền cửa sổ của app; không phải native OS transparency.
-- Mở `preview.html` offline hoặc `npm run dev`.
-
----
-
-# Aster — Agentic desktop workspace
-
-**Design prototype v0.3.3 — Modern UI** · React · Desktop-first · Offline
-
-Aster là tên tạm cho concept phần mềm cá nhân kết hợp Agentic IDE, AI-native IDE, Desktop AI Agent Client và Multi-Agent Orchestrator. Thiết kế tham khảo các ảnh Antigravity, OpenCode, Codex mà người dùng cung cấp, kết hợp design system Modern UI 2026 của VS Code: bề mặt trung tính, khoảng cách 6 px giữa các panel chính, connected tabs, layout density và typography nhất quán.
-
-## 1. Xem ngay, không cần cài đặt
-
-1. Giải nén file ZIP.
-2. Mở **`preview.html`** bằng Chrome, Edge hoặc Firefox (khuyến nghị màn hình từ 1280 × 720; tốt nhất 1440 × 900 trở lên). Đây là HTML tự chứa, gồm React, CSS và dữ liệu mẫu, không cần internet.
-3. Hoặc mở `index.html` trong thư mục đã giải nén. Không được tách `index.html` khỏi thư mục `src` và `vendor`.
-
-Nếu trình duyệt hạn chế `file://`, có thể dùng Node.js:
-
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-Mở `http://localhost:5173`. Không cần `npm install` để chạy preview. Nếu cổng bị dùng, đặt biến môi trường `PORT` trước khi chạy. Hoặc dùng Python: `python -m http.server 5173` từ thư mục dự án.
+Mở [Aster](http://localhost:5173/). Khi chiều rộng dưới 680 px, chat, sidebar và công cụ dùng chung vùng hiển thị. Nhấn logo để mở sidebar và biểu tượng bên phải để mở công cụ. Khi vùng công cụ hẹp hơn 420 px, Explorer thu gọn theo mặc định.
 
-## 2. Trải nghiệm các màn hình
+## Đóng gói
 
-Mặc định mở Home tối giản. Chọn phiên Implement checkout validation của NexGear để xem hội thoại và review code; bật terminal bằng nút Toggle terminal ở title bar. Tất cả nội dung chỉ là **dữ liệu minh họa**, không phải dữ liệu thật từ các dự án của người dùng.
+- `npm run build` tạo thư mục `dist`. Dùng `npm run preview` để kiểm tra bản build.
+- `npm run standalone` tạo `release/Aster.html` với mã, phông chữ, biểu tượng và worker của trình soạn thảo được nhúng trong một tệp. Mở bằng trình duyệt hiện đại. Trình duyệt có thể giới hạn lưu dữ liệu khi mở tệp trực tiếp.
 
-| Màn hình / vùng | Tương tác thử nghiệm |
-| --- | --- |
-| Home / New session | Tạo phiên, chọn dự án, chọn model và mode, thử prompt gợi ý, xem phiên đang chạy |
-| Projects & Sessions | Mở/thu gọn dự án, tìm phiên, chuyển phiên, đổi tên, tạm dừng, xóa phiên mô phỏng, thêm project mẫu |
-| Chat / Orchestrator | Gửi prompt, gắn file/browser context, chọn Build/Plan/Ask/Multi-agent/Computer use, chọn policy, xem plan và tool activity, duyệt thay đổi |
-| Editor | Cây thư mục, tab file, syntax highlight C#/JSON/TSX/Rust đơn giản, chế độ edit bằng textarea, sửa code trong RAM |
-| Review | Danh sách file thay đổi, diff xanh/đỏ, unified/split, filter đã/chưa review, đánh dấu từng file, approve all |
-| Browser | Address bar, back/forward/reload, local checkout mô phỏng, tăng giảm số lượng, mobile viewport, attach browser context. Link ngoài chỉ mở trình duyệt thật nếu nhấn nút Open external. |
-| Terminal | Log build/test mẫu, terminal tab, tạo shell mẫu, nhập `help`, `ls`, `pwd`, `git status`, `dotnet build`, `dotnet test`, `clear`. Không có thực thi shell thật. |
-| Artifacts | Implementation plan, walkthrough, test report; copy và export Markdown mẫu |
-| Session agents | Orchestrator và worker, phân vai trò, xem model/progress, pause/run, thêm agent, xem activity |
-| Agent manager | Tổng quan agent theo nhiều project, filter, agent activity, chuyển đến session |
-| Task queue | Filter trạng thái, tạo task, pause/resume/approve, xem chi tiết và mở phiên liên quan |
-| Automations | Workflow lịch mẫu, thêm/bật/tắt và Run now đưa công việc vào hàng đợi mô phỏng |
-| Plugins & tools | Bật/tắt quyền truy cập công cụ giả lập, thêm connector placeholder |
-| Settings | Appearance, default model, execution mode, permissions, shortcuts, reset preference |
-| Command palette | Ctrl/Cmd+K, tìm và mở lệnh; Ctrl/Cmd+P tìm file |
+## Thử nhánh giao diện agent
 
-Có light/dark theme, Default/Compact density và Connected/Pill tabs. Chỉnh trong Customize layout ở title bar hoặc Settings → Appearance. Kéo ranh giới giữa sidebar/chat/workbench và mép trên terminal để đổi kích thước; nút trên title bar cho phép ẩn/hiện vùng. Nút maximize trên workbench để tập trung editor, browser hoặc agent inspector.
+- Nhấn **Alt+K** để mở bảng lệnh, **Alt+S** để tìm trong lịch sử và **Alt+N** để mở phiên mới. Trong thanh tìm kiếm, dùng `>` cho lệnh, `@` cho file, `#` cho project, `:` cho agent, `!` cho Inbox và thông báo, `*` cho bookmark hoặc `?` để tra phím.
+- Vào **Settings → Keyboard Shortcuts** để ghi tổ hợp mới, xem xung đột hoặc nhập và xuất cấu hình JSON. Aster mặc định dùng bộ phím Web. Chế độ Desktop dùng để thử bố cục phím cho ứng dụng tương lai. Trình duyệt và hệ điều hành có thể giữ lại một số tổ hợp.
+- Trong ô nhập, gõ `@` để đính kèm ngữ cảnh hoặc `/` để chọn thao tác. Khi ô trống, **Shift+Tab** chuyển giữa Ask, Plan và Edit. Trong lúc agent chạy, gửi tiếp để xếp hàng hoặc dùng Steer để bổ sung chỉ dẫn.
+- Thử Plan, duyệt kế hoạch và mở Changes. Chọn dòng để thêm nhận xét, dùng **Ctrl+Enter** để gửi cả nhóm. Accept áp dụng bản nháp cho file cục bộ. Nhấp tên yêu cầu để quay lại chat. Nhấp phải lên bản đồ chat để tìm checkpoint. Khôi phục chat sẽ mở một phiên riêng. Khôi phục file sẽ thay thế cả bộ file của project bằng ảnh chụp trước lần sửa đó.
+- Mở **Agents → Inbox** hoặc nhấn **Alt+J** để tới việc chờ duyệt. Chọn **Run now** trong Automations để thử ngay. Lịch chỉ chạy khi trang đang mở, theo giờ trên máy.
+- Dùng dấu **+** trên thanh tab để mở Overview, Artifacts, Context, Browser hoặc Terminal. Browser hỗ trợ chọn phần tử trên trang mẫu và khoanh vùng trên cả trang mẫu lẫn trang ngoài. Trang đích có thể chặn hiển thị trong iframe.
 
-## 3. Luồng demo đề xuất để duyệt UX
+### Project và workspace
 
-1. Chọn phiên Implement checkout validation trong sidebar. Xem Implementation plan, sau đó nhấn Review hoặc một file được đề xuất.
-2. Chuyển Review từ unified sang split, mark reviewed từng file, rồi Approve all.
-3. Chọn Editor, mở file khác, vào chế độ edit, thay đổi nội dung và Finish editing.
-4. Chọn Browser, thử địa chỉ local, mock checkout, thay đổi viewport và Attach context.
-5. Nhập `dotnet test` vào Terminal, chuyển qua Output, Problems và Tasks.
-6. Vào Agent manager từ sidebar; tạo agent, pause/resume và xem activity. Mở Task queue để tạo tác vụ mới.
-7. Nhấn New session, nhập yêu cầu, gửi và xem phản hồi mô phỏng. Dùng model/mode/permission menu.
-8. Đổi theme từ title bar, thử command palette và kéo đổi kích thước panel.
+- Nhấp chuột phải vào logo Aster hoặc nhấn **Shift+F10** khi logo có tiêu điểm để chọn **Default**, **Icons Only** hoặc **Floating**. Với **Floating**, rê chuột lên dải icon hoặc dùng Tab để mở rộng sidebar phía trên chat. Cửa sổ hẹp dưới 680px vẫn dùng ngăn kéo.
+- **Conversations** là project mặc định. Đường dẫn `~/Documents/Aster` minh họa vị trí dự kiến trên Linux. Bản web không tự truy cập thư mục này.
+- Trong **Projects**, nhấn biểu tượng thư mục có dấu cộng. **Open Project…** nạp bản sao các file văn bản tối đa 1 MB mỗi file. **New Project** cho phép chọn thư mục cha và tạo thư mục con trên trình duyệt hỗ trợ. Để trống vị trí nếu chỉ muốn lưu trong trình duyệt.
+- **New Session** dùng project đang chọn. Dấu **+** cạnh **Conversations** mở chat trong project mặc định. Mặc định các chat trong một project dùng chung bộ file, tab công cụ, tab file, Browser, Terminal, bố cục và Memory. Lịch sử, bản nháp prompt và ngữ cảnh đính kèm thuộc về từng chat.
+- Sau tin nhắn đầu tiên, thanh cố định trên khung chat hiển thị project và tên phiên. Với một nhánh chat, bấm **Forked from** để quay về đúng lượt đã tách nhánh trong phiên cha.
+- Tab công cụ nằm trên titlebar. Trong **Files**, hàng tab file nằm ngay trên đường dẫn cố định của trình soạn thảo. Đóng tab vẫn giữ file trong Explorer.
+- Dấu **+** trên titlebar mở thêm công cụ. Khi workspace đang ẩn, menu này hiển thị cả những tab đã mở và đánh dấu chúng. Dấu **⋮** quản lý tab và bố cục. Mỗi project có lịch sử tab đã đóng riêng.
+- **Ctrl+S** trong editor mở hộp thoại lưu file hoặc tải file xuống nếu trình duyệt không hỗ trợ chọn vị trí. Việc sửa, đổi tên và xóa trong Explorer chỉ tác động đến bản sao trong trình duyệt. Mở lại trang có thể cần chọn lại nơi lưu. Dung lượng project chịu giới hạn lưu trữ của trình duyệt.
 
-## 4. Cấu trúc mã nguồn
+### Kết nối chat với workspace
 
-```text
-aster-desktop/
-  preview.html       # Bản HTML standalone đã build
-  index.html         # Entry HTML đọc assets rời
-  package.json       # npm run dev / npm run build
-  server.mjs         # Local preview server, không dependency
-  build.cjs          # Transpile JSX + đóng gói HTML
-  src/
-    app.jsx          # React UI, component và state mô phỏng (nguồn chính)
-    app.js           # JS đã transpile, không sửa trực tiếp nếu có thể
-    data.js          # Mock project/session/agent/task/file/plugin/automation data
-    styles.css       # Design tokens, layout, light/dark, responsive rules
-  vendor/            # React / ReactDOM UMD được đóng gói để chạy offline
-  screenshots/       # Ảnh chụp bản preview
-  CONCEPT.md         # Kiến trúc chức năng ở mức UX, không chốt công nghệ native
-  README.md
-```
+- Nút liên kết nằm trên thanh thông tin của chat hoặc cạnh tên project khi bắt đầu phiên mới. **Linked** mặc định lấy file, vùng chọn hoặc tab đang hiện nếu chưa gắn ngữ cảnh thủ công. Mỗi lượt tự lấy tối đa 6.000 ký tự. **Independent** chỉ dùng mục được gắn thủ công. **Follow Agent** còn tự chuyển tới nhiệm vụ cần duyệt hoặc dòng có đề xuất sửa.
+- Kéo file, thư mục hoặc tab Browser và Terminal vào prompt. Rê chuột lên thẻ để xem trước, bấm tên để mở nguồn. Ghim thẻ để dùng tiếp qua nhiều lượt. **Live** cập nhật nội dung đến lúc gửi. **Snapshot** giữ nguyên nội dung đã chọn. Tin nhắn đã gửi luôn giữ bản chụp.
+- Thử nhắn `scratch.ts:2-6`, bấm đường dẫn rồi chọn **Refactor**. Có thể thảo luận ngay trên vùng chọn. Trong chế độ Edit, agent mô phỏng chèn một dòng chú thích. Duyệt ngay trong editor hoặc trong Changes. Vạch cạnh số dòng dẫn về lượt chat liên quan. Nếu file đã thay đổi, cần yêu cầu bản sửa mới.
+- Kéo khối code từ câu trả lời sang editor hoặc dùng nút mở để tạo file trong workspace. Các khối khác có thể mở riêng trong Artifacts.
+- Trong Browser, **Select region** lưu tọa độ vùng và nhận xét. Với chữ trên trang mẫu, nhập nội dung thay thế và dùng **Before** hoặc **After** để xem thử. Terminal có thể gửi lỗi về chat. **Insert** chèn lệnh vào ô nhập. **Run** yêu cầu xác nhận và chỉ chạy trong trình mô phỏng cục bộ.
+- **Fork → Chat only** dùng chung workspace hiện tại. **Chat + Workspace** tạo bản sao file và tab riêng, có thể lấy file từ checkpoint trước lần chỉnh sửa. Memory vẫn thuộc project. Vào **Compare → Workspaces**, chọn các file muốn nhận từ nhánh khác rồi xác nhận. Thao tác này thêm, thay thế hoặc xóa từng file đã chọn trong bản sao trình duyệt.
 
-Sửa `styles.css` hoặc `data.js` rồi reload `index.html` để xem thay đổi. Nếu sửa JSX, chạy `npm install` (cần internet lần đầu để lấy TypeScript) rồi `npm run build`. React runtime đóng gói là React 16.0/ReactDOM 16.0.1 do môi trường tạo bản offline; lớp component tương thích với runtime này. Đây không phải đề xuất sử dụng React phiên bản cũ cho bản production. Không có SDK AI, Tauri, GPUI, Monaco, xterm.js hoặc backend trong prototype.
+### Đọc và viết code
 
-## 5. Giới hạn và quyết định thiết kế
+- Trong **Files**, bốn nút ở đáy đảo bên phải chuyển giữa Explorer, Search, Source Control và Reviews. **Source Control** nhóm các thay đổi theo trạng thái và hỗ trợ commit mô phỏng. **Reviews** cho phép bình luận theo dòng, duyệt hoặc từ chối đề xuất. Mở **Changes** khi cần xem toàn bộ diff.
+- Bấm biểu tượng quyển sách trên hàng tab để chuyển **Edit** và **Read** riêng cho từng file. Markdown hiển thị theo định dạng tài liệu. Cỡ chữ, xuống dòng, số dòng, minimap và các tùy chọn hiển thị dùng chung với **Settings → Editor**.
+- Nút sao chép trên thanh đường dẫn lấy đường dẫn tương đối từ gốc project. Bấm chuột phải vào tab để sao chép cả nội dung, tìm file trong Explorer hoặc đóng một nhóm tab.
+- Kéo tab để sắp xếp. Kéo file từ Explorer vào hàng tab để chọn vị trí mở, hoặc vào prompt để đính kèm. Trong Explorer, giữ **Ctrl** hoặc **Alt** khi thả vào thư mục để tạo bản sao.
+- Thả vào giữa editor để mở file. Thả sát mép phải để mở bản chỉ đọc cạnh editor. Khi khung hẹp dưới 520px, thả sát mép dưới. Kéo đường chia để đổi kích thước, nhấp đúp để chia đều. File từ máy được nhập thành bản sao, tên trùng sẽ được đổi tự động.
+- Trong editor, dùng **Ctrl+G** hoặc bấm số dòng ở status bar để nhảy đến dòng và cột. **Alt+Z** bật tắt xuống dòng. Kéo vùng văn bản đã chọn để di chuyển trong file.
 
-- Đây là concept UI tương tác, không phải Agentic IDE chạy thật. Mọi model, plugin, lịch tự động, task, quyền hệ thống, diff, test và tool call chỉ mô phỏng. Không thực thi lệnh, không đọc ghi filesystem thực, không lấy token hay gọi API AI. Browser trong workbench là trang giả lập, không phải WebView điều khiển website thật.
-- Dữ liệu session, file edit, agent/task và automation chỉ sống trong state của trang. Reload trả về dữ liệu mẫu; một số preference (theme/model/mode/policy/sidebar) lưu bằng localStorage nếu trình duyệt cho phép.
-- Code editor, diff, terminal, browser, settings và workflow automation thể hiện concept UX, chưa có đầy đủ tính năng IDE thực như language server, debugging, breakpoint, git staging, worktree isolation, multi-pane editor, remote workspace, agent memory, secret manager hoặc MCP runtime.
-- Tên Aster, accent xanh, UI tiếng Anh, dữ liệu NexGear/EStudy/Pleiades và màn hình mở mặc định là quyết định tạm để đánh giá thiết kế. Có thể thay đổi sau khi duyệt.
-- Kiểm thử trong Chromium headless bằng nội dung HTML inline (môi trường render chặn điều hướng trực tiếp file:// và localhost). Luồng editor, browser, agent, task, terminal, home, dark theme, review và command palette đã chạy không lỗi JavaScript. Chưa kiểm thử trên hệ điều hành/trình duyệt thực của người dùng.
+### Phạm vi demo
 
-Các runtime React và ReactDOM được phân phối theo giấy phép MIT, xem `vendor/LICENSE.txt`.
+Mô hình, agent, plugin, terminal và thao tác commit trong giao diện đều là mô phỏng. Agent tạo nội dung mẫu và đề xuất thêm dòng chú thích vào file. Thao tác review, chỉnh file, sửa tài liệu và lưu lịch sử diễn ra cục bộ trong trình duyệt. File đính kèm từ nút cộng trong prompt chỉ lưu tên. Trình duyệt tích hợp vẫn tải URL bên ngoài khi được yêu cầu.
+
+Dùng `npm test` trên Node.js 26 để kiểm tra phiên chat, cây file, quyền chỉnh sửa, hàng đợi và cấu hình phím tắt. Dùng `npm run lint` để kiểm tra mã nguồn.
