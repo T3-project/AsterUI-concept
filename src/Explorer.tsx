@@ -238,8 +238,7 @@ export function Explorer({ drafts, search, closeSearch }: ExplorerProps) {
     const mod = event.ctrlKey || event.metaKey
     const rows = [...list.current!.querySelectorAll<HTMLButtonElement>("button")]
     const i = rows.indexOf(event.currentTarget)
-    if (event.key === "F2") begin("rename", path)
-    else if (event.key === "Delete") begin("delete", path)
+    if (event.key === "Delete") begin("delete", path)
     else if (mod && ["c", "x"].includes(event.key)) setClipboard({ path, cut: event.key === "x" })
     else if (mod && event.key === "v") attempt(() => paste(entry.folder ? path : parent(path)))
     else if (event.key === "ArrowDown") rows[i + 1]?.focus()
@@ -274,6 +273,11 @@ export function Explorer({ drafts, search, closeSearch }: ExplorerProps) {
       closeSearch(); setOperation(null); expand(new Set()); select(""); setCollapsed(true)
     }],
   ] as const
+  useEffect(()=>{
+    const rename=()=>{if(selected)begin("rename",selected)}
+    window.addEventListener("aster-rename",rename)
+    return ()=>window.removeEventListener("aster-rename",rename)
+  })
   const results = search ? matches(workspace, query) : []
   return (
     <>

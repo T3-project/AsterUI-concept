@@ -10,7 +10,7 @@ import PromptMarkdown from "./PromptMarkdown"
 import { useTurnNavigation } from "./useTurnNavigation"
 import { VisualBlock } from "./VisualBlocks"
 import type { Studio } from "../useStudio"
-import { busy, startTurn } from "../work"
+import { busy, pending, startTurn } from "../work"
 import { type BlockKind } from "./replies"
 import type { Turn } from "./sessions"
 import "./chat.css"
@@ -46,7 +46,7 @@ const ChatTurn = memo(function ChatTurn({ turn, index, onFork, regenerate, studi
   }, [status])
 
   async function copy() {
-    const text = Array.from(blocks.current!.children, node => {
+    const text = work?.answer ?? Array.from(blocks.current!.children, node => {
       const block = node as HTMLElement
       if (block.dataset.block === "code") return block.querySelector("code")!.textContent
       if (block.dataset.block === "chart") {
@@ -64,6 +64,7 @@ const ChatTurn = memo(function ChatTurn({ turn, index, onFork, regenerate, studi
   return (
     <article className="chat-turn">
       <div className="chat-message" dir="auto">
+        {prompt.sources?.map((src,i)=><small className="source-label" key={i} title={src.text}>{src.kind} · {src.name}</small>)}
         {prompt.attachment && (
           <div className="chat-attachment">
             <Paperclip size={14} />{prompt.attachment}
@@ -83,12 +84,14 @@ const ChatTurn = memo(function ChatTurn({ turn, index, onFork, regenerate, studi
             </button>
           )}
         </header>
-        <div className="chat-blocks" key={reply.seed} ref={blocks}>
+        <div className="chat-blocks" key={reply.seed} ref={blocks}
+          onClick={e=>{if((e.target as Element).closest('[aria-label="Retry preview"]'))s.change(index,{...turn,errorResolved:true})}}>
           {work?.steering?.map((text,i)=><small key={i}>Steered · {text}</small>)}
           {working ? <div className="actions" role="status"><LoaderCircle size={15}/>{work!.phase}
             <button onClick={()=>s.patch(index,{phase:"stopped"})}>Stop</button>
           </div> : work?.phase==="stopped" ? <small>Stopped</small> : work?.answer ? <div>
             {work.answer}
+            {work.phase==="plan"&&<ol>{work.steps.map((step,i)=><li key={i}>{step.name}</li>)}</ol>}
             <div className="actions">
               {(work.phase==="plan" || work.phase==="permission") && <>
                 <button className="primary" onClick={()=>s.approve(index)}>{work.phase==="plan"?"Approve plan":"Allow once"}</button>
@@ -99,14 +102,14 @@ const ChatTurn = memo(function ChatTurn({ turn, index, onFork, regenerate, studi
             </div>
           </div> : reply.blocks.map(kind => (
             <div key={kind} data-block={kind}>
-              <ReplyBlock kind={kind} seed={reply.seed} />
+              <ReplyBlock kind={kind==="error"&&turn.errorResolved?"progress":kind} seed={reply.seed} />
             </div>
           ))}
         </div>
         {!working && <footer className="response-actions">
           <button title="Edit prompt" aria-label="Edit prompt" onClick={edit}><Pencil size={14}/></button>
           <button title="Bookmark" aria-label="Bookmark" aria-pressed={!!turn.bookmarked} onClick={bookmark}><Bookmark size={14} fill={turn.bookmarked?"currentColor":"none"}/></button>
-          <button title="Compare responses" aria-label="Compare responses" onClick={()=>s.compare(index)}><Columns2 size={14}/></button>
+          {!pending(turn)&&!work?.patches&&work?.phase!=="stopped"&&<button title="Compare responses" aria-label="Compare responses" onClick={()=>s.compare(index)}><Columns2 size={14}/></button>}
           <button title="Open artifact" aria-label="Open artifact" onClick={()=>s.open("Artifacts",index)}><FilePenLine size={14}/></button>
           {work?.snapshot && <button title="Restore checkpoint" aria-label="Restore checkpoint" onClick={()=>s.setRestore(index)}><History size={14}/></button>}
           <button type="button" title={status} aria-label={status} onClick={copy}>
@@ -121,8 +124,9 @@ const ChatTurn = memo(function ChatTurn({ turn, index, onFork, regenerate, studi
   )
 })
 
-export default function ChatCanvas({ studio:s, projects, ref, smoke, showMap, turns, onUpdate, onFork }: {
+export default function ChatCanvas({ onFirst, studio:s, projects, ref, smoke, showMap, turns, onUpdate, onFork }: {
   studio: Studio
+  onFirst?:(project:string)=>void
   projects: Projects
   ref: React.Ref<(index?: number) => void>
   smoke: boolean
@@ -137,6 +141,7 @@ export default function ChatCanvas({ studio:s, projects, ref, smoke, showMap, tu
 
   function send(prompt: Prompt) {
     s.send(prompt)
+    if(!turns.length)onFirst?.(s.project)
   }
 
   function regenerate() {

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
 import type { Studio } from "../useStudio"
-import { pending } from "../work"
+import { pending,busy } from "../work"
 import { Bookmark, Filter } from "lucide-react"
 import { replyText } from "./search"
 import type { Turn } from "./sessions"
@@ -24,22 +24,31 @@ function updateEdges(list: HTMLDivElement) {
 }
 
 export default function TurnMap({ studio:s, onFork, turns, current, onJump, onBookmark }: Props) {
+  const [preview, setPreview] = useState<{ index: number; top: number } | null>(null)
   const [filter,filterBy]=useState("All")
   const [popup,setPopup]=useState(false)
+  useLayoutEffect(()=>{
+    if(!popup)return
+    function outside(e:PointerEvent) {
+      if(!(e.target as Element).closest(".turn-map-preview")) {setPopup(false);setPreview(null)}
+    }
+    document.addEventListener("pointerdown",outside)
+    return ()=>document.removeEventListener("pointerdown",outside)
+  },[popup])
   const forkAt=s.chats.sessions.filter(x=>x.branch?.parentId===s.id).map(x=>x.branch!.at-1)
   function landmark(t:Turn,i:number) {
-    return pending(t)?"Waiting":t.reply.blocks.includes("error")&&!t.work?.answer?"Error":t.bookmarked?"Bookmark":forkAt.includes(i)?"Fork":t.work?.snapshot?"Checkpoint":""
+    return pending(t)?"Waiting":t.reply.blocks.includes("error")&&!t.errorResolved&&!t.work?.answer&&!busy(t)?"Error":t.bookmarked?"Bookmark":forkAt.includes(i)?"Fork":t.work?.snapshot?"Checkpoint":""
   }
   const indices=turns.map((_,i)=>i).filter(i=>filter==="All" || (filter==="Bookmarks"?turns[i].bookmarked:landmark(turns[i],i)))
+  const markIndex=indices.indexOf(current)
   const rail = useRef<HTMLDivElement>(null)
-  const [preview, setPreview] = useState<{ index: number; top: number } | null>(null)
 
   useLayoutEffect(() => {
     const list = rail.current
     if (!list) return
     const reveal = () => {
-      const mark = list.children[indices.indexOf(current)] as HTMLElement | undefined
-      if (!mark) return
+      const mark = list.children[markIndex] as HTMLElement | undefined
+      if (!mark) {updateEdges(list);return}
       const bottom = mark.offsetTop + mark.offsetHeight
       if (mark.offsetTop < list.scrollTop) list.scrollTop = mark.offsetTop
       else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight
@@ -49,7 +58,7 @@ export default function TurnMap({ studio:s, onFork, turns, current, onJump, onBo
     const observer = new ResizeObserver(reveal)
     observer.observe(list)
     return () => observer.disconnect()
-  }, [current, turns.length,filter])
+  }, [markIndex,indices.length,filter])
 
   function show(mark: HTMLButtonElement) {
     const list = rail.current!
@@ -76,12 +85,13 @@ export default function TurnMap({ studio:s, onFork, turns, current, onJump, onBo
   const selected = preview && turns[preview.index]
   function jump(index: number) {
     setPreview(null)
+    setPopup(false)
     onJump(index)
   }
   return (
     <nav className="turn-map" aria-label="Conversation map"
       onPointerLeave={event => { if (!popup && event.pointerType === "mouse") setPreview(null) }}
-      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPreview(null) }}
+      onBlur={event => { if (!popup&&!event.currentTarget.contains(event.relatedTarget)) setPreview(null) }}
       onKeyDown={event => { if (event.key === "Escape") {event.preventDefault();setPopup(false);setPreview(null)} }}>
       <button className="map-filter" title={"Filter · "+filter} aria-label={"Filter · "+filter} aria-pressed={filter!=="All"}
         onClick={()=>{filterBy(filter==="All"?"Landmarks":filter==="Landmarks"?"Bookmarks":"All");setPreview(null)}}><Filter size={12}/></button>
@@ -98,7 +108,7 @@ export default function TurnMap({ studio:s, onFork, turns, current, onJump, onBo
             tabIndex={index === (indices.includes(current)?current:indices[0]) ? 0 : -1}
             data-distance={preview ? Math.abs(index - preview.index) : undefined}
             data-bookmarked={turn.bookmarked || undefined}
-            aria-label={`Message ${index + 1} of ${turns.length}, ${landmark(turn,index)}, ${label(turn)}`}
+            aria-label={`Message ${index + 1} of ${turns.length}, ${landmark(turn,index)?landmark(turn,index)+", ":""} ${label(turn)}`}
             aria-current={index === current ? "true" : undefined}
             onClick={() => jump(index)}
             onPointerEnter={event => !popup && show(event.currentTarget)}

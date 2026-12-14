@@ -1,22 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react"
 import {
-  ArrowUpRight, Bot, BookOpen, Check, CircleHelp, Columns2, Database, FileDiff,
-  Files, GitBranch, Globe, LayoutDashboard, ListChecks, MessageSquareCheck,
-  NotebookPen, Plus, SquareTerminal, X, Library, History, MessageSquarePlus,
+  ArrowUpRight, Bot, Check, CircleHelp, Plus, X, History, MessageSquarePlus,
 } from "lucide-react"
 import { ReplyBlock } from "./chat/ChatCanvas"
 import { replyText } from "./chat/search"
 import PromptMarkdown from "./chat/PromptMarkdown"
 import type { Studio } from "./useStudio"
-import { applyPatch, busy, models, startTurn, tools, type Tool, type Patch } from "./work"
+import { applyPatch, busy, pending, models, startTurn, tools, type Tool, type Patch } from "./work"
 import { agents } from "./agents"
 import { downloadFile } from "./drafts"
 
-export const icons = {
-  Files, Browser:Globe, Terminal:SquareTerminal, Overview:LayoutDashboard, Tasks:ListChecks,
-  Changes:FileDiff, Reviews:MessageSquareCheck, "Source Control":GitBranch, Artifacts:Library,
-  Sources:BookOpen, Context:Database, Memory:NotebookPen, Compare:Columns2,
-}
+import {icons} from "./toolIcons"
 export function ToolMenu({s}:{s:Studio}) {
   return tools.map(name=>{
     const Icon=icons[name]
@@ -106,7 +100,7 @@ function Changes({s}:Props){
           steps:t.work!.steps.map(step=>({...step,done:done||step.done}))})
       }
       return <section key={i} data-origin={i} className="work-section">
-        <button className="origin" onClick={()=>s.reveal(i)}>↖ #{i+1} · {t.prompt.options?.agent} · {t.prompt.text || t.prompt.attachment}</button>
+        <button className="origin" onClick={()=>s.reveal(i)}>↖ #{i+1} · {t.work?.author??t.prompt.options?.agent} · {t.prompt.text || t.prompt.attachment}</button>
         {patches.map(p=><div key={p.path} className="diff" data-change={i}>
           <div className="actions">
             <button onClick={()=>{s.drafts.open(p.path,p.line);s.open("Files")}} disabled={!s.drafts.files.some(f=>f.name===p.path)}>{p.path} · L{p.line}</button>
@@ -186,10 +180,10 @@ function Artifacts({s}:Props){
   </>
 }
 function Compare({s}:Props){
-  const [model,setModel]=useState(models[2])
+  const [model,setModel]=useState(s.turns[s.index]?.work?.alternatives?.[1].model??models[2])
   const [agent,setAgent]=useState("Review Agent")
   const t=s.turns[s.index]
-  if(!t || busy(t))return <Empty text="Use Compare responses under a completed answer."/>
+  if(!t || busy(t)||pending(t)||t.work?.patches)return <Empty text="Use Compare responses under a completed Ask response."/>
   return <>
     <button className="origin" onClick={()=>s.reveal(s.index)}>↖ {t.prompt.text}</button>
     <div className="actions">
@@ -199,7 +193,7 @@ function Compare({s}:Props){
     </div>
     <div className="comparison">{t.work?.alternatives?.map((alt,i)=>{
       const result={...t,prompt:{...t.prompt,options:{...t.prompt.options??s.options,agent:alt.agent,model:alt.model}},
-        work:{...t.work!,selection:i,answer:i===0?t.work?.answer:undefined},reply:alt.reply}
+        work:{...t.work!,selection:i,answer:alt.answer},reply:alt.reply}
       return <section key={i} className="work-section">
         <strong>{alt.model}</strong><small>{alt.agent}</small>
         <div className="actions"><button className="primary" onClick={()=>s.change(s.index,result)}>{t.work?.selection===i?"Selected":"Choose"}</button>

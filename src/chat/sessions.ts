@@ -1,9 +1,9 @@
 import type { Work } from "../work"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import type { Prompt } from "../PromptComposer"
 import { isReply, type Reply } from "./replies.ts"
 
-export type Turn = { prompt: Prompt; reply: Reply; bookmarked?: boolean; work?: Work }
+export type Turn = { prompt: Prompt; reply: Reply; bookmarked?: boolean; errorResolved?:boolean; work?: Work }
 type Branch = { parentId: string; at: number; number: number }
 export type Session = { id: string; updatedAt: number; title: string; turns: Turn[]; branch?: Branch; pinned?: boolean; archived?: boolean }
 
@@ -99,9 +99,12 @@ export function useChatSessions() {
   })
   const [memoryOnly, setMemoryOnly] = useState(false)
   const active = sessions.find(session => session.id === activeId)
+  useEffect(()=>{
+    try{localStorage.setItem(activeKey,activeId)}catch{ /* in-memory only */ }
+  },[activeId])
 
   function open(id: string) {
-    setHistory({ sessions, activeId: id })
+    setHistory(old=>({ ...old, activeId: id }))
     try {
       localStorage.setItem(activeKey, id)
     } catch {
@@ -159,6 +162,9 @@ export function useChatSessions() {
     setHistory({ sessions: next, activeId: selected })
     try {
       localStorage.removeItem(prefix + id)
+      for(const key of Object.keys(localStorage)) {
+        if(key.startsWith("aster.") && (key.endsWith("."+id)||key.startsWith("aster.layout."+id+".")||key.startsWith("aster.file."+id+"."))) localStorage.removeItem(key)
+      }
       const old = new Set(sessions)
       for (const session of next) if (!old.has(session)) saveSession(localStorage, session, false)
       localStorage.setItem(activeKey, selected)

@@ -1,7 +1,7 @@
 import type { Source } from "./work"
 import type { Preferences } from "./preferences"
 import { useLayoutEffect, useRef } from "react"
-import { editor, MarkerSeverity, KeyCode, KeyMod, Uri } from "monaco-editor/editor"
+import { editor, MarkerSeverity, Uri } from "monaco-editor/editor"
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker"
 import "monaco-editor/features/codicon/register"
 import "monaco-editor/features/bracketMatching/register"
@@ -25,7 +25,7 @@ import "monaco-editor/languages/definitions/html/register"
 import "monaco-editor/languages/definitions/python/register"
 import "monaco-editor/languages/definitions/markdown/register"
 import "monaco-editor/languages/definitions/shell/register"
-import { downloadFile, type Draft, type DraftController } from "./drafts"
+import { type Draft, type DraftController } from "./drafts"
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() }
 
@@ -94,14 +94,21 @@ export default function CodeEditor({ onSelection, preferences, file, files, jump
     })
     updateMotion()
     motion.addEventListener("change", updateMotion)
-    code.addCommand(KeyMod.CtrlCmd | KeyCode.KeyS, () => {
-      const model = code.getModel()
-      if (model) downloadFile({ name: model.uri.path.slice(1), text: model.getValue() })
-    })
+    const theme=()=>editor.setTheme(document.documentElement.dataset.theme==="dark"?"vs-dark":"aster")
+    const observer=new MutationObserver(theme)
+    observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]})
+    theme()
+    const find=()=>code.getAction("actions.find")?.run()
+    const focus=()=>code.focus()
+    window.addEventListener("aster-find",find)
+    window.addEventListener("aster-editor",focus)
     instance.current = code
     const cache = documents.current
     return () => {
       motion.removeEventListener("change", updateMotion)
+      observer.disconnect()
+      window.removeEventListener("aster-find",find)
+      window.removeEventListener("aster-editor",focus)
       code.dispose()
       instance.current = null
       cache.forEach(doc => doc.model.dispose())
@@ -109,13 +116,13 @@ export default function CodeEditor({ onSelection, preferences, file, files, jump
     }
   }, [])
 
-  const { codeSize, wrap, minimap } = preferences
+  const { codeSize, wrap, minimap, mono } = preferences
   useLayoutEffect(() => {
     instance.current?.updateOptions({
-      fontSize: Number(codeSize), lineHeight: Number(codeSize) + 8,
+      fontFamily:mono+", monospace",fontSize: Number(codeSize), lineHeight: Number(codeSize) + 8,
       wordWrap: wrap ? "on" : "off", minimap: { enabled: minimap },
     })
-  }, [codeSize, wrap, minimap])
+  }, [codeSize, wrap, minimap, mono])
 
   // Discard obsolete models so a new file can reuse a deleted or renamed path.
   useLayoutEffect(() => {

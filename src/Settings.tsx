@@ -1,5 +1,6 @@
 import { useState, type RefObject } from "react"
-import { CodeXml, MessageSquare, Palette, RotateCcw, Settings2, X } from "lucide-react"
+import Shortcuts,{type KeysProps} from "./Shortcuts"
+import { Keyboard, CodeXml, MessageSquare, Palette, RotateCcw, Settings2, X } from "lucide-react"
 import { defaults, sizes, tools, type usePreferences } from "./preferences"
 import "./settings.css"
 
@@ -10,6 +11,9 @@ const sections = [
     ["tool", "Default tool", "Choose which tool opens at startup.", tools],
   ] },
   { name: "Appearance", Icon: Palette, rows: [
+    ["theme","Theme","Follow your system or choose a color scheme.",["System","Light","Dark"]],
+    ["font","Interface font","Menus, conversations and prompt.",["Inter","system-ui","Arial","Georgia"]],
+    ["rail","Icon sidebar","Keep only the main navigation icons visible."],
     ["compact", "Compact sidebar", "Reduce spacing between sidebar items."],
     ["smoke", "Animated background", "Show the pixel effect when both side panels are closed."],
   ] },
@@ -18,16 +22,21 @@ const sections = [
     ["turnMap", "Conversation map", "Show navigation marks after two or more messages."],
   ] },
   { name: "Editor", Icon: CodeXml, rows: [
+    ["mono","Monospace font","Code and terminal.",["JetBrains Mono","Consolas","Courier New","monospace"]],
     ["codeSize", "Font size", "Set the text size in the code editor.", sizes],
     ["wrap", "Word wrap", "Wrap long lines to fit the editor."],
     ["minimap", "Minimap", "Show an overview of the file on the right."],
   ] },
+  {name:"Keyboard Shortcuts",Icon:Keyboard,rows:[]},
 ] as const
 
-export default function Settings({ dialog, settings, change, unsaved }: ReturnType<typeof usePreferences> & {
+export default function Settings({ profile,save,dialog, settings, change, unsaved }: ReturnType<typeof usePreferences> & KeysProps & {
   dialog: RefObject<HTMLDialogElement | null>
 }) {
   const [section, select] = useState<typeof sections[number]>(sections[0])
+  const [term,search]=useState("")
+  const keys=section.name==="Keyboard Shortcuts"
+  const rows=sections.flatMap(group=>group.rows.map(row=>({row,group}))).filter(({row,group})=>term ? row.slice(1,3).join(" ").toLowerCase().includes(term.toLowerCase()):group===section)
   return (
     <dialog ref={dialog} className="settings-dialog" aria-label="Settings"
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
@@ -36,7 +45,7 @@ export default function Settings({ dialog, settings, change, unsaved }: ReturnTy
           <h2>Settings</h2>
           {sections.map(item => (
             <button key={item.name} aria-current={item === section ? "page" : undefined}
-              onClick={() => select(item)} title={item.name} aria-label={item.name}>
+              data-category={item.name} onClick={() => {select(item);search("")}} title={item.name} aria-label={item.name}>
               <item.Icon size={16} /><span>{item.name}</span>
             </button>
           ))}
@@ -46,8 +55,11 @@ export default function Settings({ dialog, settings, change, unsaved }: ReturnTy
             <h3>{section.name}</h3>
             <button aria-label="Close settings" onClick={() => dialog.current?.close()}><X size={17} /></button>
           </header>
+          {keys?<Shortcuts profile={profile} save={save}/>:<>
+          <input className="filter-box" type="search" placeholder="Search settings" aria-label="Search settings" value={term} onChange={e=>search(e.target.value)}/>
           <div className="settings-rows" key={section.name}>
-            {section.rows.map(([name, title, description, options]) => (
+            {!rows.length&&<p>No matching settings</p>}
+            {rows.map(({row:[name, title, description, options]}) => (
               <label key={name}>
                 <span><strong>{title}</strong><small>{description}</small></span>
                 {options ? (
@@ -62,6 +74,7 @@ export default function Settings({ dialog, settings, change, unsaved }: ReturnTy
               </label>
             ))}
           </div>
+          </>}
           <footer>
             {unsaved ? <small role="alert">Changes kept in memory only</small> : <small>Saved automatically</small>}
             <button onClick={() => change(defaults)} title="Reset all settings"

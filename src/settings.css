@@ -116,3 +116,16 @@
   .settings-rows label { flex-wrap: wrap; gap: 8px; }
   .settings-rows label span { flex: 1 1 120px; }
 }
+.settings-dialog {width:min(770px,100vw - 24px);height:min(540px,100dvh - 24px);background:var(--sidebar-bg)}
+.settings-layout section {min-width:0}
+.settings-layout .filter-box {margin-bottom:10px}
+.key-settings{min-height:0;flex:1;display:flex;flex-direction:column}
+.settings-layout .key-settings .actions {margin:3px 0}
+.key-settings .actions .filter-box {margin:0;flex:1;min-width:120px}
+.key-list{overflow:auto;min-height:0;scrollbar-width:thin;margin-top:8px;flex:1}
+.key-list>div {display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);padding:7px 0;flex-wrap:wrap}
+.key-list span{flex:1;min-width:95px}
+.key-list small{font-size:11px}
+.key-list button{padding:4px}
+.key-settings [role=alert]{color:#c24c37}
+@media(max-width:480px){.settings-layout section{padding:0 10px}.key-list>div{gap:0}.key-list span{font-size:12px}}

@@ -6,7 +6,7 @@ import type { DraftController } from "./drafts"
 import type { CanvasTabs } from "./useCanvasTabs"
 import { useStored } from "./storage"
 import {
-  activity, advance, busy, defaultOptions, inspect, pending, startTurn, suggest,
+  activity, advance, busy, defaultOptions, inspect, models, pending, startTurn, suggest,
   type ContextState, type Memory, type Source, type Tool, type Work,
 } from "./work"
 
@@ -45,11 +45,12 @@ export function useStudio(chats: ReturnType<typeof useChatSessions>, project: st
       }))
     },Math.max(0,due-Date.now()))
     return ()=>clearTimeout(handle)
-  },[sessions,id])
+  },[sessions,id,chats,jobs])
 
   function open(name: Tool, target?: number) {
     showTools()
     if (target !== undefined) select(target)
+    else if(name==="Artifacts"||name==="Compare")select(Math.max(0,turns.findLastIndex(t=>!busy(t)&&!pending(t))))
     else if (name==="Changes" || name==="Reviews") {
       const last = turns.findLastIndex(t=>t.work?.patches?.length)
       if(last>=0) select(last)
@@ -74,6 +75,10 @@ export function useStudio(chats: ReturnType<typeof useChatSessions>, project: st
     requestAnimationFrame(()=>composer.current?.focus())
   }
   function send(prompt: Prompt, parallel=false) {
+    if(!parallel){
+      prompt={...prompt,sources:sources.filter((_,i)=>!state.excluded.includes("draft"+i))}
+      setContext({...state,excluded:state.excluded.filter(x=>!x.startsWith("draft"))})
+    }
     const opts = prompt.options ?? options
     const agent = opts.agent !== "Aster" ? opts.agent : opts.mode==="Edit" ? "Coding Agent" : opts.mode==="Plan" ? "Planning Agent" : "Aster"
     const job = startTurn({...prompt,project:project==="No Project"?undefined:project,options:{...opts,agent}},sample(),workspace,!parallel && turns.some(busy))
@@ -103,7 +108,7 @@ export function useStudio(chats: ReturnType<typeof useChatSessions>, project: st
       patch(i,{phase:"done",answer:"Read only · plan retained without editing."})
       return
     }
-    change(i,suggest(turn,workspace))
+    change(i,suggest(turn,turn.work?.snapshot??workspace))
     open("Changes",i)
   }
   function restoreCheckpoint(choice:string) {
@@ -129,8 +134,9 @@ export function useStudio(chats: ReturnType<typeof useChatSessions>, project: st
   }
   function compare(i:number, model="Anthropic · Claude", agent="Review Agent") {
     const t = turns[i]
-    if (!t || busy(t)) return
-    const first = t.work?.alternatives?.[0] ?? {model:t.prompt.options?.model ?? defaultOptions.model,agent:t.prompt.options?.agent ?? "Aster",reply:t.reply}
+    if (!t || busy(t) || pending(t) || t.work?.patches) return
+    const first = t.work?.alternatives?.[0] ?? {model:t.prompt.options?.model ?? defaultOptions.model,agent:t.prompt.options?.agent ?? "Aster",reply:t.reply,answer:t.work?.answer}
+    if(first.model===model && first.agent===agent)model=models.find(m=>m!==model)!
     const work = t.work ?? startTurn(t.prompt,t.reply,workspace).work!
     change(i,{...t,work:{...work,phase:t.work?.phase ?? "done",alternatives:[first,{agent,model,reply:sample()}],selection:undefined}})
     open("Compare",i)

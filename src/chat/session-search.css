@@ -46,3 +46,9 @@
 @media (max-width: 400px) {
   .session-search { width: calc(100% - 164px); gap: 3px; padding: 0 4px; }
 }
+.session-search .session-results {width:min(540px,94vw);max-height:min(460px,70vh);padding:6px}
+.search-scopes {display:flex;gap:3px;flex-wrap:wrap;padding:4px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:5px}
+.search-scopes button {padding:5px;border-radius:5px;font-size:11px;white-space:nowrap;color:var(--text-dim)}
+.search-scopes button:hover,.search-scopes [aria-pressed=true]{background:var(--tint);color:var(--link)}
+kbd {font:11px var(--font-sans);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;color:var(--text-dim);background:var(--soft);border:1px solid var(--line);padding:2px 5px;border-radius:5px}
+@media(max-width:500px){.session-search>button kbd{display:none}}

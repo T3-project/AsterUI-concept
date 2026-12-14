@@ -168,11 +168,11 @@ export default function PromptComposer({ projects, studio:s, onSend }: {
   useLayoutEffect(()=>{
     if(initial.caret) editor.commands.setTextSelection(initial.caret)
     if(isNewSession && !document.querySelector("dialog[open]")) editor.commands.focus(initial.caret ?? "end")
-  },[editor])
+  },[editor,initial.caret,isNewSession])
   useLayoutEffect(()=>{
     const data = {text:editor.getMarkdown(),attachment,caret:editor.state.selection.from,project:s.project}
     write(key,hasText || attachment || sources.length ? data : undefined)
-  },[dirty,attachment,sources,s.project])
+  },[dirty,attachment,sources,s.project,key,editor,editor.state.selection.from,hasText])
   useLayoutEffect(()=>{pos.current=turns.length;scratch.current=null},[turns.length])
   const ready = hasText || Boolean(attachment)
   const focus = ()=>editor.commands.focus()

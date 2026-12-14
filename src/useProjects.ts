@@ -12,7 +12,14 @@ export function useProjects() {
     return []
   })
   const [memoryOnly, setMemoryOnly] = useState(false)
-  const [selected, select] = useState("No Project")
+  const [selected, select] = useState(()=>{
+    try {
+      const id=localStorage.getItem("aster.chat.v1.active")
+      const name=JSON.parse(localStorage.getItem("aster.draft."+id)??"null")?.project
+      if(names.includes(name))return name as string
+    }catch { /* empty draft */ }
+    return "No Project"
+  })
   function save(next: string[]) {
     setNames(next)
     try {

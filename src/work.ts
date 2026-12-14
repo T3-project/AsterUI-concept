@@ -22,8 +22,8 @@ export type Work = {
   id: string; phase: "running" | "queued" | "paused" | "plan" | "permission" | "review" | "stopped" | "done"
   due: number; steps: { name: string; done: boolean }[]
   snapshot?: Workspace; patches?: Patch[]; automation?: string; dismissed?: boolean
-  answer?: string; artifact?: string; steering?: string[]; selection?: number
-  alternatives?: { model: string; agent: string; reply: Reply }[]
+  author?:string; answer?: string; artifact?: string; steering?: string[]; selection?: number
+  alternatives?: { model: string; agent: string; reply: Reply; answer?:string }[]
 }
 export const busy = (t: Turn) => ["running","paused","queued"].includes(t.work?.phase ?? "")
 export const pending = (t: Turn) => ["plan","permission","review"].includes(t.work?.phase ?? "")
@@ -34,7 +34,7 @@ export function startTurn(prompt: Prompt, reply: Reply, workspace: Workspace, qu
   const { mode, effort } = prompt.options ?? defaultOptions
   const edit = mode === "Edit" || mode === "Plan"
   const work: Work = {
-    id: crypto.randomUUID(), phase: queue ? "queued" : "running",
+    id: crypto.randomUUID(), author:prompt.options?.agent, phase: queue ? "queued" : "running",
     due: Date.now() + (effort === "High" ? 6500 : effort === "Low" ? 2000 : 4000),
     steps: [`Inspect ${workspace.active || "project context"}`, edit ? "Prepare a draft" : "Summarize findings", edit ? "Review the changes" : "Return response"].map(name => ({ name, done: false })),
     snapshot: edit ? workspace : undefined, automation,
@@ -47,7 +47,7 @@ export function startTurn(prompt: Prompt, reply: Reply, workspace: Workspace, qu
 export function suggest(turn: Turn, workspace: Workspace): Turn {
   const work = turn.work!
   const reason = [turn.prompt.text || turn.prompt.attachment, ...(work.steering ?? [])].join(" · ").replace(/\s+/g, " ").slice(0, 220)
-  const targets = turn.prompt.sources?.filter(s => s.kind === "File").map(s => s.name) ?? []
+  const targets = turn.prompt.sources?.flatMap(s => s.kind === "File"?[s.name]:s.kind==="Folder"?workspace.files.filter(f=>f.name.startsWith(s.name+"/")).map(f=>f.name):[]) ?? []
   const files = workspace.files.filter(f => targets.length ? targets.includes(f.name) : f.name === workspace.active)
   const patches: Patch[] = (files.length ? files : [{name: "notes.md", text: undefined}]).map(({name, text}) => {
     const prefix = /\.(py|sh)$/.test(name) ? "#" : /\.md$/.test(name) ? "-" : "//"
@@ -93,7 +93,7 @@ export function applyPatch(workspace: Workspace, patch: Patch): Workspace | null
 
 export function activity(sessions: Session[]) {
   return sessions.flatMap(session => session.turns.flatMap((turn,index) =>
-    turn.work ? [{ session, turn, index, work: turn.work, agent: turn.prompt.options?.agent ?? "Aster" }] : []))
+    turn.work ? [{ session, turn, index, work: turn.work, agent: turn.work.author ?? turn.prompt.options?.agent ?? "Aster" }] : []))
 }
 export type Activity = ReturnType<typeof activity>[number]
 export type Memory = { instructions: string; conventions: string }
@@ -104,7 +104,7 @@ export function inspect(turns: Turn[], memory: Memory, state: ContextState, sour
     {id:"memory", name:"Project instructions", text:[memory.instructions, memory.conventions].join("\n").trim()},
     {id:"summary", name:"Summary", text:state.summary ?? ""},
     ...turns.flatMap((t,i) => i < (state.through ?? 0) ? [] : [
-      {id:"turn"+i, name:"Message "+(i+1), text:t.prompt.text+" "+(t.work?.answer ?? replyText(t.reply))},
+      {id:"turn"+i, name:"Message "+(i+1), text:t.prompt.text+" "+t.prompt.attachment+" "+(busy(t)?"":t.work?.answer ?? replyText(t.reply))},
       ...(t.prompt.sources ?? []).map((s,j) => ({id:i+"."+j,name:s.kind+" · "+s.name,text:s.text})),
       ...(t.work?.patches ?? []).map(p => ({id:i+"."+p.path,name:"Result · "+p.path,text:p.after})),
     ]),

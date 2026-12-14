@@ -23,6 +23,9 @@ export function useStored<T>(key: string, initial: T) {
     setId(key)
     set(read(key, initial))
   }
-  useLayoutEffect(() => { warn(!write(key, value)) }, [key, value])
+  useLayoutEffect(() => {
+    const failed=!write(key,value)
+    if(failed!==unsaved)queueMicrotask(()=>warn(failed))
+  }, [key, value,unsaved])
   return [value, set, unsaved] as const
 }

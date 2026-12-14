@@ -5,7 +5,6 @@
 
 export function createPixelSmoke(canvas, options = {}) {
   const ctx = canvas.getContext('2d', { alpha: false })
-  const TAU = Math.PI * 2
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
   const mix = (a, b, t) => a + (b - a) * t
   const smooth = (a, b, v) => {

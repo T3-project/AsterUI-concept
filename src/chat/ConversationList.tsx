@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { ChevronRight, Ellipsis, Pencil, Trash2 } from "lucide-react"
+import { ChevronRight, Ellipsis, Pencil, Trash2, Pin, Archive, NotebookPen } from "lucide-react"
 import { useSmoothScroll } from "../useSmoothScroll"
+import {busy,pending} from "../work"
 import type { Session } from "./sessions"
 import "./conversation-list.css"
 
@@ -10,10 +11,12 @@ type Props = {
   activeId: string
   onOpen: (id: string) => void
   onRename: (id: string, title: string) => void
+  patch:(id:string, data:Partial<Session>)=>void
   onDelete: (id: string) => void
 }
 
-export function SidebarItemMenu({ title, rename, remove, projectNames }: {
+export function SidebarItemMenu({ title, rename, remove, projectNames,session,patch,memory }: {
+  session?:Session;patch?:Props["patch"];memory?:()=>void
   projectNames?: string[]
   title: string
   rename: (name: string) => void
@@ -51,6 +54,11 @@ export function SidebarItemMenu({ title, rename, remove, projectNames }: {
         }
       }}>
       {mode === "menu" ? <>
+        {session&&patch&&<>
+          <button className="sidebar-menu-item" onClick={()=>{panel.current?.hidePopover();patch(session.id,{pinned:!session.pinned})}}><Pin/>{session.pinned?"Unpin":"Pin"}</button>
+          <button className="sidebar-menu-item" onClick={()=>{panel.current?.hidePopover();patch(session.id,{archived:!session.archived})}}><Archive/>{session.archived?"Restore":"Archive"}</button>
+        </>}
+        {memory&&<button className="sidebar-menu-item" onClick={()=>{panel.current?.hidePopover();memory()}}><NotebookPen/>Project memory</button>}
         <button className="sidebar-menu-item" onClick={() => setMode("rename")}><Pencil />Rename</button>
         <button className="sidebar-menu-item danger" onClick={() => setMode("delete")}><Trash2 />Delete</button>
       </> : (
@@ -73,7 +81,7 @@ export function SidebarItemMenu({ title, rename, remove, projectNames }: {
             }}
             pattern=".*\S.*" defaultValue={title} /> : <>
               <strong>Delete “{title}”?</strong>
-              {projectNames && <p>Chats and forks will move to Conversations.</p>}
+              {projectNames && <p>Chats move to Conversations. Local project files and instructions will be removed.</p>}
             </>}
           <div>
             <button type="button" onClick={() => panel.current?.hidePopover()}>Cancel</button>
@@ -105,7 +113,7 @@ function groupSessions(sessions: readonly Session[]) {
   return children
 }
 
-export default function ConversationList({ label = "Conversations", sessions, activeId, onOpen, onRename, onDelete }: Props) {
+export default function ConversationList({ label = "Conversations", sessions, activeId, onOpen, onRename, onDelete, patch }: Props) {
   const list = useSmoothScroll()
   const current = useRef<HTMLButtonElement>(null)
   const [collapsed, setCollapsed] = useState<string[]>([])
@@ -116,7 +124,9 @@ export default function ConversationList({ label = "Conversations", sessions, ac
     current.current?.scrollIntoView({ block: "nearest", inline: "nearest" })
   }, [activeId, firstId])
 
-  function row({ id, title, branch }: Session, depth: number) {
+  function row(session: Session, depth: number) {
+    const {id,title,branch}=session
+    const state=session.turns.some(busy)?"Working":session.turns.some(pending)?"Needs review":""
     const children = groups.get(id)
     // A new fork becomes the first child and reveals its branch automatically.
     const toggleKey = children?.[0].id ?? ""
@@ -135,9 +145,11 @@ export default function ConversationList({ label = "Conversations", sessions, ac
             aria-current={id === activeId ? "true" : undefined}
             title={branch ? `${title} (message ${branch.at})` : title}
             onClick={() => onOpen(id)}>
+            {session.pinned&&<Pin size={11}/>}
             <span dir="auto">{title}</span>
+            {state&&<i className="session-state" data-state={state} title={state}/>}
           </button>
-          <SidebarItemMenu title={title} rename={name => onRename(id, name)} remove={() => onDelete(id)} />
+          <SidebarItemMenu session={session} patch={patch} title={title} rename={name => onRename(id, name)} remove={() => onDelete(id)} />
         </div>
         {children && open && (
           <div role="group" aria-label={`Forks of ${title}`} className="conversation-children"

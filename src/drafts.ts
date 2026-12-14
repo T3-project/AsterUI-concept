@@ -75,7 +75,7 @@ export function useDrafts(project: string, session: string) {
     setWorkspace(old => ({
       ...old, files: old.files.map(f => f.name === name ? { name, text } : f),
     }))
-  }, [])
+  }, [setWorkspace])
 
   function reveal(path: string) {
     select(path)

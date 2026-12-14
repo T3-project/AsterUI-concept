@@ -1,52 +1,71 @@
-import { useId } from "react"
+import { useId, useState } from "react"
 import { Bot, CodeXml, GitPullRequest, ListChecks, Telescope, X } from "lucide-react"
 import { agents } from "./agents"
-import type { useNotifications } from "./useNotifications"
+import type { Studio } from "./useStudio"
+import { busy, pending, type Activity } from "./work"
 import "./sidebar-panel.css"
 
 const icons = { coding: CodeXml, review: GitPullRequest, plan: ListChecks, research: Telescope }
 
-export default function AgentPanel({ notifications }: { notifications: ReturnType<typeof useNotifications> }) {
+export default function AgentPanel({studio:s,showJob}:{studio:Studio;showJob:(i:number)=>void}) {
   const id = useId()
-  const { items, unread } = notifications
+  const [view,setView]=useState("Agents")
+  const [agent,choose]=useState(agents[0])
+  const [task,setTask]=useState("")
+  function entry(j:Activity) {
+    const {turn,agent,session,index,work}=j
+    const active=work.phase==="running"
+    const paused=work.phase==="paused"
+    return <section className="job-item" key={session.id+index}>
+      <strong>{agent} · {work.phase}</strong>
+      <small>{session.title} · #{index+1}</small>
+      {turn.prompt.text}
+      <div className="actions">
+        {pending(turn)?<button type="button" className="primary" onClick={()=>showJob(s.inbox.indexOf(j))}>Review</button>:
+          <button type="button" popoverTarget={id} popoverTargetAction="hide" onClick={()=>{s.chats.open(session.id);s.reveal(index)}}>Open</button>}
+        {(active||paused)&&<button type="button" onClick={()=>s.patch(index,{phase:active?"paused":"running",due:Date.now()+4000},session.id)}>{active?"Pause":"Resume"}</button>}
+        {busy(turn)&&<button type="button" onClick={()=>s.patch(index,{phase:"stopped"},session.id)}>Stop</button>}
+        {work.automation&&work.phase==="done"&&!work.dismissed&&<button onClick={()=>s.patch(index,{dismissed:true},session.id)}>Dismiss</button>}
+      </div>
+    </section>
+  }
   return <>
-    <button type="button" className="sidebar-item sidebar-panel-trigger agents-trigger" popoverTarget={id} aria-haspopup="dialog">
-      <Bot />
-      <span>Agents</span>
-      {unread > 0 && (
-        <span className="sidebar-badge" aria-label={`${unread} thông báo mới`}>
-          {unread > 9 ? "9+" : unread}
-        </span>
-      )}
+    <button className="sidebar-item sidebar-panel-trigger agents-trigger" title="Agents" aria-label="Agents" popoverTarget={id} aria-haspopup="dialog">
+      <Bot/><span>Agents</span>{!!s.inbox.length&&<span className="sidebar-badge">{s.inbox.length}</span>}
     </button>
     <section id={id} className="sidebar-panel agents-panel" popover="auto" role="dialog" aria-label="Agents">
-      <header>
-        <strong>Agents</strong>
-        <span>{agents.length}</span>
-        <button type="button" aria-label="Close agents" popoverTarget={id} popoverTargetAction="hide">
-          <X size={15} />
-        </button>
+      <header><strong>Agents</strong><span>{s.jobs.filter(j=>busy(j.turn)).length} active</span>
+        <button aria-label="Close agents" popoverTarget={id} popoverTargetAction="hide"><X size={15}/></button>
       </header>
-      <ul>
-        {agents.map(agent => {
-          const Icon = icons[agent.id]
-          const notice = items.find(item => item.id === agent.id && !item.read)
-          return (
-            <li key={agent.id}>
-              <span className="panel-icon">
-                <Icon size={17} />
-                {notice && <span className="agent-unread" role="img" aria-label={`Unread: ${notice.title}`}
-                  title={notice.detail} />}
-              </span>
-              <div>
-                <strong>{agent.name}</strong>
-                <small>{agent.activity}</small>
-              </div>
-              <span className="agent-status" data-status={agent.status}>{agent.status}</span>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="actions">
+        {["Agents","Activity","Inbox"].map(name=><button key={name} data-inbox={name==="Inbox"?"":undefined} aria-pressed={view===name}
+          onClick={()=>setView(name)}>{name}{name==="Inbox"?" · "+s.inbox.length:""}</button>)}
+      </div>
+      {view==="Agents"?<ul>{agents.map(a=>{
+        const Icon=icons[a.id]
+        const jobs=s.jobs.filter(j=>j.agent===a.name)
+        const job=jobs.find(j=>busy(j.turn))??jobs.find(j=>pending(j.turn))??jobs.at(-1)
+        const status=job?busy(job.turn)?job.work.phase:pending(job.turn)?"waiting":job.work.phase:"idle"
+        return <li key={a.id}>
+          <button className="summary-row" onClick={()=>{choose(a);setView("Assign")}}>
+            <span className="panel-icon"><Icon size={16}/></span><span>{a.name}</span>
+            <span className="agent-status" data-status={status}>{status}</span>
+          </button>
+        </li>
+      })}</ul>:view==="Assign"?
+        <form className="job-item" onSubmit={e=>{
+          e.preventDefault()
+          if(!task.trim())return
+          s.send({text:task,attachment:"",options:{...s.options,agent:agent.name,mode:agent.id==="coding"?"Edit":agent.id==="plan"?"Plan":"Ask"}},true)
+          setTask("");setView("Activity")
+        }}>
+          <strong>{agent.name}</strong><small>Runs in this session · {s.options.model}</small>
+          <textarea className="job-input" rows={3} autoFocus aria-label="Agent task" placeholder="Describe a task…" value={task} onChange={e=>setTask(e.target.value)}/>
+          <div className="actions"><button className="primary" disabled={!task.trim()}>Run task</button></div>
+          {s.jobs.filter(j=>j.agent===agent.name).map(entry)}
+        </form>:
+        (view==="Inbox"?s.inbox:s.jobs).length?(view==="Inbox"?s.inbox:s.jobs).map(entry):
+          <p className="studio-empty">{view==="Inbox"?"All caught up":"Assign an agent to start a task."}</p>}
     </section>
   </>
 }

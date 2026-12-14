@@ -81,12 +81,16 @@ export function useTurnNavigation(count: number, id: string) {
     sync()
     const observer = new ResizeObserver(resize)
     observer.observe(view)
+    if(view.lastElementChild)observer.observe(view.lastElementChild)
+    const save=()=>write("aster.scroll."+id,{count,y:view.scrollTop})
+    window.addEventListener("pagehide",save)
     view.addEventListener("scroll", sync)
     view.addEventListener("wheel", interrupt)
     view.addEventListener("pointerdown", interrupt)
     view.addEventListener("keydown", interrupt)
     return () => {
-      write("aster.scroll."+id,{count,y:view.scrollTop})
+      window.removeEventListener("pagehide",save)
+      save()
       cancelJump()
       observer.disconnect()
       view.removeEventListener("scroll", sync)
@@ -94,7 +98,7 @@ export function useTurnNavigation(count: number, id: string) {
       view.removeEventListener("pointerdown", interrupt)
       view.removeEventListener("keydown", interrupt)
     }
-  }, [count])
+  }, [count,id])
 
   return { history, current, showLatest, jump }
 }

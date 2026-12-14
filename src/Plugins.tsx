@@ -1,3 +1,5 @@
+import type {Studio} from "./useStudio"
+import {useStored} from "./storage"
 import { useId, useState } from "react"
 import { BookOpen, GitPullRequest, LayoutGridPlus, MessagesSquare, PenTool, X } from "lucide-react"
 import "./sidebar-panel.css"
@@ -23,7 +25,8 @@ function loadInstalled(): Installed {
   return { github: true, notion: false }
 }
 
-export default function Plugins() {
+export default function Plugins({studio:s}:{studio:Studio}) {
+  const [config,setConfig]=useStored<Record<string,{access:string;workspace:string}>>("aster.pluginConfig",{})
   const panelId = useId()
   const [installed, setInstalled] = useState(loadInstalled)
   const [unsaved, setUnsaved] = useState(false)
@@ -39,7 +42,7 @@ export default function Plugins() {
   }
 
   return <>
-    <button type="button" className="sidebar-item sidebar-panel-trigger plugins-trigger"
+    <button type="button" className="sidebar-item sidebar-panel-trigger plugins-trigger" aria-label="Plugins" title="Plugins"
       popoverTarget={panelId} aria-haspopup="dialog">
       <LayoutGridPlus />
       <span>Plugins</span>
@@ -54,6 +57,7 @@ export default function Plugins() {
       </header>
       <ul>
         {catalog.map(({ id, name, description, Icon }) => {
+          const data=config[id]??{access:"Ask every time",workspace:""}
           const enabled = installed[id]
           const available = enabled === undefined
           return (
@@ -62,6 +66,15 @@ export default function Plugins() {
               <div>
                 <strong>{name}</strong>
                 <small>{description}</small>
+                {!available&&<details>
+                  <summary>Configure</summary>
+                  <label>Workspace<input className="job-input" value={data.workspace} placeholder="Demo workspace" onChange={e=>setConfig({...config,[id]:{...data,workspace:e.target.value}})}/></label>
+                  <label>Permissions<select className="job-input" value={data.access} onChange={e=>setConfig({...config,[id]:{...data,access:e.target.value}})}>
+                    <option>Ask every time</option><option>Read only</option><option>Read and write</option>
+                  </select></label>
+                  <button className="mini" disabled={!enabled} popoverTarget={panelId} popoverTargetAction="hide"
+                    onClick={()=>s.attach({kind:"Plugin",name,text:description+" · "+(data.workspace||"Demo workspace")+" · "+data.access})}>Add to prompt</button>
+                </details>}
               </div>
               <button type="button" className={available ? "plugin-install" : "panel-switch"}
                 role={available ? undefined : "switch"} aria-checked={enabled}

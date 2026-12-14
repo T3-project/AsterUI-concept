@@ -1,5 +1,5 @@
 import {
-  Check, ChevronDown, ChevronRight, EllipsisVertical, Files,
+  Archive, Check, ChevronDown, ChevronRight, EllipsisVertical, Files,
   Folder, FolderPlus, GitBranch, Maximize, MessageSquareCheck, Minimize, PanelRight, Plus,
   Search, SlidersHorizontal, SquareTerminal,
 } from "lucide-react"
@@ -28,9 +28,11 @@ import { useDrafts } from "./drafts"
 import "./App.css"
 import "./editor.css"
 import { useStored, read, write } from "./storage"
+import { useCommands } from "./useCommands"
 import { useStudio } from "./useStudio"
 import type { Tool } from "./work"
-import { Checkpoint, ToolTabs, ToolMenu, Workbench, icons } from "./Workbench"
+import { Checkpoint, ToolTabs, ToolMenu, Workbench } from "./Workbench"
+import { icons } from "./toolIcons"
 import "./studio.css"
 
 const CodeEditor = lazy(() => import("./CodeEditor"))
@@ -79,7 +81,8 @@ export default function App() {
   const rightOpen = compact ? mobilePanel === "tools" : rightView !== "closed"
   const expanded = compact ? rightOpen : rightView === "expanded"
   const sidebarMax = Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, bodyWidth - MAIN_CANVAS_MIN - RIGHT_PANEL_MIN - 32))
-  const sidebarWidth = compact ? Math.min(268, bodyWidth - 40) : Math.min(preferredSidebar, sidebarMax)
+  const rail=settings.rail&&!compact
+  const sidebarWidth = rail?46:compact ? Math.min(268, bodyWidth - 40) : Math.min(preferredSidebar, sidebarMax)
 
   function showChat() {
     if (compact) setMobilePanel("chat")
@@ -105,7 +108,7 @@ export default function App() {
     }
     window.addEventListener("keydown", restore)
     return () => window.removeEventListener("keydown", restore)
-  }, [expanded, compact, isSidebarOpen])
+  }, [expanded, compact, isSidebarOpen,setRightView])
   const [preferredWidth, setPreferredWidth] = useStored<number | null>(prefix+"width",null)
   const bodyRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -123,13 +126,26 @@ export default function App() {
   const rightWidth = Math.min(rightMax, Math.max(rightMin, preferredWidth ?? available / 2))
   const rightLabel = rightOpen ? "Ẩn canvas bên phải" : "Hiện canvas bên phải"
 
-  const notifications = useNotifications()
   const [isConversationsOpen, setIsConversationsOpen] = useState(true)
   const projects = useProjects()
+  const [archive,toggleArchive]=useState(false)
+  const archived=chats.sessions.filter(x=>x.archived)
+  const unsent=useMemo(()=>{
+    const rows:{id:string;title:string;project?:string}[]=[]
+    try{
+      for(const key of Object.keys(localStorage)){
+        if(!key.startsWith("aster.draft."))continue
+        const id=key.slice("aster.draft.".length)
+        const data=read(key,{text:"",project:"No Project",attachment:""})
+        if(id!==chats.activeId&&!chats.sessions.some(s=>s.id===id))rows.push({id,title:data.text||data.attachment||"Context",project:data.project})
+      }
+    }catch { /* private browsing */ }
+    return rows
+  },[chats.sessions,chats.activeId])
   const projectList = useRef<HTMLDivElement>(null)
   const currentProject = chats.turns.length ? chats.turns[0].prompt.project ?? "No Project" : projects.selected
   const { groups, conversations } = useMemo(
-    () => sessionsByProject(chats.sessions, projects.names), [chats.sessions, projects.names])
+    () => sessionsByProject(chats.sessions.filter(x=>!x.archived).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)), projects.names), [chats.sessions, projects.names])
   const [collapsedProjects, setCollapsedProjects] = useState<string[]>([])
   function changeProject(name: string, next?: string) {
     if (name === next) return
@@ -148,7 +164,7 @@ export default function App() {
       setCollapsedProjects(old => old.filter(item => item !== name))
     } else setIsConversationsOpen(true)
   }
-  const listProps = { activeId: chats.activeId, onOpen: (id: string) => { showChat(); chats.open(id) }, onRename: chats.rename, onDelete: chats.remove }
+  const listProps = {patch:chats.patch, activeId: chats.activeId, onOpen: (id: string) => { showChat(); chats.open(id) }, onRename: chats.rename, onDelete: chats.remove }
   const chatJump = useRef<(index?: number) => void>(null)
   function newSession() {
     showChat()
@@ -241,6 +257,7 @@ export default function App() {
   const browser = useCanvasTabs("browser."+chats.activeId)
   const terminal = useCanvasTabs("terminal."+chats.activeId)
   const studio = useStudio(chats,currentProject,drafts,browser,terminal,settings.tool,showChat,showTools,chatJump)
+  const notifications=useNotifications(studio.jobs)
   const canvasMode = studio.tool
   const ToolIcon = icons[canvasMode]
   const standard = canvasMode==="Files" || canvasMode==="Browser" || canvasMode==="Terminal"
@@ -312,6 +329,36 @@ export default function App() {
     }
   }
 
+  function showExplorer() {studio.open("Files");setIslandOpen(true);setFileTool("files")}
+  function openProject(name:string){
+    if(chats.turns.length)chats.start()
+    showChat()
+    projects.select(name)
+    revealGroup(name)
+  }
+  const [focusLayout,setFocusLayout]=useState<{side:boolean;view:typeof rightView}>()
+  const keys=useCommands(studio,browser,terminal,{
+    revealSidebar:()=>flushSync(()=>{if(compact)setMobilePanel("sidebar");else{setDesktopSidebar(true);if(expanded)setRightView("split")}}),
+    new:newSession, newProject:()=>projects.dialog.current?.showModal(),
+    expand:()=>{if(compact)setMobilePanel(rightOpen?"chat":"tools");else setRightView(expanded?"split":"expanded")},
+    prompt:()=>{showChat();requestAnimationFrame(()=>studio.composer.current?.focus())},
+    explorer:()=>{if(canvasMode==="Files"&&rightOpen)setIslandOpen(!islandOpen);else showExplorer()},
+    showExplorer, projectSearch:()=>{showExplorer();setFileTool("search")},
+    rail:()=>preferences.change({rail:!settings.rail}),
+    close:()=>{if(rightOpen)closeTool(canvasMode)},
+    terminal:()=>{if(canvasMode==="Terminal"&&rightOpen){showChat();setRightView("closed")}else studio.open("Terminal")},
+    focus:()=>{
+      if(focusLayout){setDesktopSidebar(focusLayout.side);setRightView(focusLayout.view);setFocusLayout(undefined)}
+      else {setFocusLayout({side:desktopSidebar,view:rightView});showChat();setDesktopSidebar(false);setRightView("closed")}
+    },
+    reset:()=>{
+      setSidebarWidth(SIDEBAR_DEFAULT);setPreferredWidth(null);setIslandSize(EXPLORER_DEFAULT)
+      wideIsland[1](true);narrowIsland[1](false);setDesktopSidebar(true);setRightView("split")
+      setFocusLayout(undefined);preferences.change({rail:false});setMobilePanel("chat")
+    },
+    model:()=>{showChat();requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(".picker-star")?.click())},
+    permission:()=>{showChat();requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(".picker-shield")?.click())},
+  })
   const nudgeWidth = (delta: number) =>
     setSidebarWidth(clampWidth(sidebarWidth + delta))
 
@@ -326,7 +373,7 @@ export default function App() {
               sidebarVisible ? "Ẩn thanh bên" : "Hiện thanh bên"
             }
             aria-pressed={sidebarVisible}
-            title={sidebarVisible ? "Ẩn thanh bên" : "Hiện thanh bên"}
+            title={(sidebarVisible ? "Ẩn thanh bên" : "Hiện thanh bên")+" · "+keys.hint("sidebar")}
             onClick={() => {
               if (compact) setMobilePanel(sidebarVisible ? "chat" : "sidebar")
               else {
@@ -343,7 +390,9 @@ export default function App() {
               height="20"
             />
           </button>
-          <SessionSearch sessions={chats.sessions} onSelect={(id, index) => {
+          <SessionSearch s={studio} ref={keys.palette} profile={keys.profile} run={keys.run} showJob={keys.showJob}
+            alerts={notifications} names={projects.names} project={openProject}
+            showFolder={path=>{showExplorer();drafts.reveal(path);drafts.expand(old=>new Set([...old,path]))}} onSelect={(id, index) => {
             flushSync(() => {
               showChat()
               revealGroup(chats.sessions.find(s => s.id === id)?.turns[0].prompt.project)
@@ -368,7 +417,7 @@ export default function App() {
               type="button"
               className="canvas-expand"
               aria-label={expandLabel}
-              title={expandLabel}
+              title={expandLabel+" · "+keys.hint("expand")}
               onClick={() => setRightView(expanded ? "split" : "expanded")}
             >
               {expanded ? (
@@ -382,7 +431,7 @@ export default function App() {
             type="button"
             className="logo-button right-toggle"
             aria-label={rightLabel}
-            title={rightLabel}
+            title={rightLabel+" · "+keys.hint("right")}
             aria-expanded={rightOpen}
             aria-controls="right-canvas"
             onClick={() => {
@@ -407,18 +456,18 @@ export default function App() {
             className={`sidebar-slot${isSidebarOpen ? "" : " is-collapsed"}`}
           >
             <aside
-              className="sidebar" data-compact={settings.compact}
+              className="sidebar" data-rail={rail} data-compact={settings.compact}
               aria-label="Thanh bên"
               aria-hidden={!isSidebarOpen}
               inert={!isSidebarOpen}
             >
-              <button type="button" className="sidebar-item" onClick={newSession}>
+              <button type="button" className="sidebar-item" title={"New Session · "+keys.hint("new")} aria-label="New Session" onClick={newSession}>
                 <Plus />
                 <span>New Session</span>
               </button>
-              <AgentPanel notifications={notifications} />
-              <Automations />
-              <Plugins />
+              <AgentPanel studio={studio} showJob={keys.showJob} />
+              <Automations studio={studio} />
+              <Plugins studio={studio}/>
               <div className="sidebar-section">
                 <button
                   type="button"
@@ -439,6 +488,12 @@ export default function App() {
                   <Plus />
                 </button>
               </div>
+              {isConversationsOpen&&unsent.length>0&&<div className="conversation-list">
+                {unsent.map(x=><button key={x.id} className="sidebar-item" onClick={()=>{
+                  projects.select(x.project&&projects.names.includes(x.project)?x.project:"No Project")
+                  showChat();chats.open(x.id)
+                }}><span>Draft · {x.title}</span></button>)}
+              </div>}
               {isConversationsOpen && (
                 <ConversationList sessions={conversations} {...listProps} />
               )}
@@ -541,6 +596,7 @@ export default function App() {
                             <Folder /><span>{name}</span>
                           </button>
                           <SidebarItemMenu title={name} projectNames={projects.names}
+                            memory={()=>{flushSync(()=>openProject(name));studio.open("Memory")}}
                             rename={next => changeProject(name, next)} remove={() => changeProject(name)} />
                         </div>
                         {open && sessions.length > 0 && (
@@ -551,9 +607,13 @@ export default function App() {
                   })}
                 </div>
               )}
+              {archived.length>0&&<>
+                <button className="sidebar-item archived-button" aria-expanded={archive} onClick={()=>toggleArchive(!archive)}><Archive/><span>Archived · {archived.length}</span></button>
+                {archive&&<ConversationList sessions={archived} {...listProps} label="Archived"/>}
+              </>}
               <button
                 type="button"
-                className="sidebar-item sidebar-item-bottom" onClick={() => settingsDialog.current?.showModal()}
+                className="sidebar-item sidebar-item-bottom" title={"Settings · "+keys.hint("settings")} aria-label="Settings" onClick={() => settingsDialog.current?.showModal()}
               >
                 <SlidersHorizontal />
                 <span>Settings</span>
@@ -595,7 +655,7 @@ export default function App() {
           <div className="window-content chat-canvas" inert={expanded || (compact && isSidebarOpen)}
             style={{ "--chat-font": settings.chatSize + "px" } as CSSProperties}
             onFocusCapture={() => setInTools(false)} onPointerDownCapture={() => setInTools(false)}>
-            <ChatCanvas studio={studio} projects={projects} ref={chatJump} key={chats.activeId} smoke={settings.smoke && !isSidebarOpen && !rightOpen} showMap={settings.turnMap}
+            <ChatCanvas onFirst={revealGroup} studio={studio} projects={projects} ref={chatJump} key={chats.activeId} smoke={settings.smoke && !isSidebarOpen && !rightOpen} showMap={settings.turnMap}
               turns={chats.turns} onUpdate={turns => {
                 if (!chats.turns.length) revealGroup(turns[0].prompt.project)
                 chats.update(turns)
@@ -670,7 +730,7 @@ export default function App() {
                   </Suspense>
                 </div>
                 <div className="mode-page" hidden={canvasMode !== "Browser"}>
-                  <BrowserPages group={browser} />
+                  <BrowserPages key={chats.activeId+":"+browser.active.id+":"+browser.active.revision} group={browser} studio={studio} />
                 </div>
                 <ScratchTerminal group={terminal} key={chats.activeId+":"+terminal.active.id} files={drafts.files}
                   active={canvasMode === "Terminal" && rightOpen} />
@@ -742,7 +802,7 @@ export default function App() {
       </section>
 
       {studio.restore!==undefined&&<Checkpoint s={studio}/>}
-      <Settings dialog={settingsDialog} {...preferences} />
+      <Settings profile={keys.profile} save={keys.save} dialog={settingsDialog} {...preferences} />
       <ProjectDialog projects={projects} onCreated={() => {
         setIsProjectsOpen(true)
         if (projectList.current) projectList.current.scrollTop = 0

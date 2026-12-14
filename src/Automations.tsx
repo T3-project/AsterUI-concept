@@ -1,4 +1,5 @@
-import { useId, useState } from "react"
+import type { Studio } from "./useStudio"
+import { useId, useState, useEffect } from "react"
 import { CalendarClock, Clock, Plus, X } from "lucide-react"
 import "./sidebar-panel.css"
 import "./automations.css"
@@ -9,6 +10,7 @@ type Automation = {
   schedule: string
   time: string
   enabled: boolean
+  prompt?:string;target?:string;last?:string;history?:string[]
 }
 
 const storageKey = "aster.automations.v1"
@@ -27,7 +29,7 @@ function loadAutomations(): Automation[] {
   return examples
 }
 
-export default function Automations() {
+export default function Automations({studio:s}:{studio:Studio}) {
   const id = useId()
   const [items, setItems] = useState(loadAutomations)
   const [creating, setCreating] = useState(false)
@@ -41,8 +43,24 @@ export default function Automations() {
     } catch { setUnsaved(true) }
   }
 
+  function run(item:Automation){
+    const now=new Date()
+    const stamp=now.toLocaleString()
+    s.runAutomation(item.name,item.prompt||item.name,item.target)
+    save(items.map(x=>x===item?{...x,last:now.toDateString(),history:[stamp,...(x.history??[])].slice(0,20)}:x))
+  }
+  useEffect(()=>{
+    const timer=setInterval(()=>{
+      const d=new Date()
+      const day=d.toLocaleDateString("en-US",{weekday:"long"})
+      const due=items.find(x=>x.enabled&&x.last!==d.toDateString()&&d.toTimeString().slice(0,5)===x.time&&
+        (x.schedule==="Daily"||x.schedule==="Every "+day||(x.schedule==="Weekdays"&&d.getDay()>0&&d.getDay()<6)))
+      if(due)run(due)
+    },5000)
+    return ()=>clearInterval(timer)
+  })
   return <>
-    <button type="button" className="sidebar-item sidebar-panel-trigger automations-trigger" popoverTarget={id} aria-haspopup="dialog">
+    <button type="button" className="sidebar-item sidebar-panel-trigger automations-trigger" aria-label="Automations" title="Automations" popoverTarget={id} aria-haspopup="dialog">
       <Clock />
       <span>Automations</span>
     </button>
@@ -64,12 +82,16 @@ export default function Automations() {
           const name = String(data.get("name")).trim()
           if (!name) return
           save([{ id: crypto.randomUUID(), name, schedule: String(data.get("schedule")),
-            time: String(data.get("time")), enabled: true }, ...items])
+            time: String(data.get("time")), prompt:String(data.get("prompt")),target:String(data.get("target")),enabled: true }, ...items])
           setCreating(false)
         }}>
           <label>Name
             <input autoFocus required pattern=".*\S.*" maxLength={80} name="name" placeholder="Summarize recent changes" />
           </label>
+          <label className="wide">Prompt<input name="prompt" placeholder="Defaults to the name"/></label>
+          <label className="wide">Destination<select name="target"><option value="">New session</option>
+            {s.chats.sessions.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}
+          </select></label>
           <label>Repeat
             <select name="schedule">
               <option>Daily</option>
@@ -90,6 +112,7 @@ export default function Automations() {
         <button type="button" className="new-automation" onClick={() => setCreating(true)}>
           <Plus size={15} /> New automation
         </button>
+        <small className="schedule-tip">Local time · schedules run while this tab is open.</small>
         <ul>
           {items.map(item => (
             <li key={item.id}>
@@ -97,6 +120,11 @@ export default function Automations() {
               <div>
                 <strong>{item.name}</strong>
                 <small>{item.schedule} · {item.time}</small>
+                <details><summary>History · {item.history?.length??0}</summary>
+                  <small>{item.prompt||item.name} → {s.chats.sessions.find(x=>x.id===item.target)?.title??"New session"}</small>
+                  {item.history?.map((stamp,i)=><small key={i}>{stamp}</small>)}
+                </details>
+                <button className="mini" onClick={()=>run(item)}>Run now</button>
               </div>
               <button type="button" className="panel-switch" role="switch" aria-label={item.name}
                 aria-checked={item.enabled} title={item.enabled ? "Turn off" : "Turn on"}
