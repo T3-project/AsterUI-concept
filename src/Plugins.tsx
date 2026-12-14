@@ -1,3 +1,4 @@
+import { tr } from "./i18n"
 import type {Studio} from "./useStudio"
 import {useStored} from "./storage"
 import { useId, useState } from "react"
@@ -42,16 +43,16 @@ export default function Plugins({studio:s}:{studio:Studio}) {
   }
 
   return <>
-    <button type="button" className="sidebar-item sidebar-panel-trigger plugins-trigger" aria-label="Plugins" title="Plugins"
+    <button type="button" className="sidebar-item sidebar-panel-trigger plugins-trigger" aria-label={tr("Plugins")} title={tr("Plugins")}
       popoverTarget={panelId} aria-haspopup="dialog">
       <LayoutGridPlus />
-      <span>Plugins</span>
+      <span>{tr("Plugins")}</span>
     </button>
-    <section id={panelId} className="sidebar-panel plugins-panel" popover="auto" role="dialog" aria-label="Plugins">
+    <section id={panelId} className="sidebar-panel plugins-panel" popover="auto" role="dialog" aria-label={tr("Plugins")}>
       <header>
-        <strong>Plugins</strong>
-        <span>{Object.keys(installed).length} installed</span>
-        <button type="button" aria-label="Close plugins" popoverTarget={panelId} popoverTargetAction="hide">
+        <strong>{tr("Plugins")}</strong>
+        <span>{Object.keys(installed).length} {tr("installed")}</span>
+        <button type="button" aria-label={tr("Close plugins")} popoverTarget={panelId} popoverTargetAction="hide">
           <X size={15} />
         </button>
       </header>
@@ -65,29 +66,29 @@ export default function Plugins({studio:s}:{studio:Studio}) {
               <span className="panel-icon"><Icon size={17} /></span>
               <div>
                 <strong>{name}</strong>
-                <small>{description}</small>
+                <small>{tr(description)}</small>
                 {!available&&<details>
-                  <summary>Configure</summary>
-                  <label>Workspace<input className="job-input" value={data.workspace} placeholder="Demo workspace" onChange={e=>setConfig({...config,[id]:{...data,workspace:e.target.value}})}/></label>
-                  <label>Permissions<select className="job-input" value={data.access} onChange={e=>setConfig({...config,[id]:{...data,access:e.target.value}})}>
-                    <option>Ask every time</option><option>Read only</option><option>Read and write</option>
+                  <summary>{tr("Configure")}</summary>
+                  <label>{tr("Workspace")}<input className="job-input" value={data.workspace} placeholder={tr("Demo workspace")} onChange={e=>setConfig({...config,[id]:{...data,workspace:e.target.value}})}/></label>
+                  <label>{tr("Permissions")}<select className="job-input" value={data.access} onChange={e=>setConfig({...config,[id]:{...data,access:e.target.value}})}>
+                    <option value="Ask every time">{tr("Ask every time")}</option><option value="Read only">{tr("Read only")}</option><option value="Read and write">{tr("Read and write")}</option>
                   </select></label>
                   <button className="mini" disabled={!enabled} popoverTarget={panelId} popoverTargetAction="hide"
-                    onClick={()=>s.attach({kind:"Plugin",name,text:description+" · "+(data.workspace||"Demo workspace")+" · "+data.access})}>Add to prompt</button>
+                    onClick={()=>s.attach({kind:"Plugin",name,text:description+" · "+(data.workspace||"Demo workspace")+" · "+data.access})}>{tr("Add to prompt")}</button>
                 </details>}
               </div>
               <button type="button" className={available ? "plugin-install" : "panel-switch"}
                 role={available ? undefined : "switch"} aria-checked={enabled}
-                aria-label={available ? `Install ${name}` : name}
-                title={available ? `Install ${name}` : enabled ? "Turn off" : "Turn on"}
+                aria-label={tr(available ? `Install ${name}` : name)}
+                title={tr(available ? `Install ${name}` : enabled ? "Turn off" : "Turn on")}
                 onClick={() => toggle(id)}>
-                {available && "Install"}
+                {available && tr("Install")}
               </button>
             </li>
           )
         })}
       </ul>
-      {unsaved && <small role="alert">Changes could not be saved on this device.</small>}
+      {unsaved && <small role="alert">{tr("Changes could not be saved on this device.")}</small>}
     </section>
   </>
 }

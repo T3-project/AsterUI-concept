@@ -1,3 +1,4 @@
+import { tr, locale } from "./i18n"
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import type { editor } from "monaco-editor/editor"
@@ -35,16 +36,16 @@ function InlineDraft({ instance, s, p, index }: { instance: EditorRef; s: Studio
       onMouseEnter={() => s.setHighlight(index)}
       onMouseLeave={() => s.setHighlight(undefined)}
     >
-      <pre title={addition}>{stale ? "File changed · request a fresh edit" : "+ " + addition}</pre>
+      <pre title={addition}>{stale ? tr("File changed · request a fresh edit") : "+ " + addition}</pre>
       <div>
-        <button title="Reveal in chat" onClick={() => s.reveal(index)}>
+        <button title={tr("Reveal in chat")} onClick={() => s.reveal(index)}>
           ↖ #{index + 1}
         </button>
         <button disabled={stale} onClick={() => s.updatePatch(index, p, { state: "accepted" })}>
-          Accept
+          {tr("Accept")}
         </button>
-        <button onClick={() => s.updatePatch(index, p, { state: "rejected" })}>Reject</button>
-        <button onClick={() => s.open("Changes", index)}>Diff</button>
+        <button onClick={() => s.updatePatch(index, p, { state: "rejected" })}>{tr("Reject")}</button>
+        <button onClick={() => s.open("Changes", index)}>{tr("Diff")}</button>
       </div>
     </div>,
     node,
@@ -56,6 +57,7 @@ export function EditorBridge({ s, instance }: { s: Studio; instance: EditorRef }
   const [dismissed, dismiss] = useState<typeof s.selection>()
   const file = s.drafts.file!
   const src = s.selection
+  const language=locale()
   const latest = useRef(s)
   useLayoutEffect(() => {
     latest.current = s
@@ -103,7 +105,7 @@ export function EditorBridge({ s, instance }: { s: Studio; instance: EditorRef }
           range: { startLineNumber: line, startColumn: 1, endLineNumber: line, endColumn: 1 },
           options: {
             linesDecorationsClassName: "aster-message-mark",
-            linesDecorationsTooltip: "Reveal message #" + (i + 1),
+            linesDecorationsTooltip: tr("Reveal message #") + (i + 1),
             isWholeLine: true,
           },
         })),
@@ -127,7 +129,7 @@ export function EditorBridge({ s, instance }: { s: Studio; instance: EditorRef }
       click.dispose()
       if (!model.isDisposed()) markers.clear()
     }
-  }, [instance, s.turns, file.name])
+  }, [instance, s.turns, file.name,language])
   const proposals = s.turns.flatMap((t, index) =>
     (t.work?.patches ?? [])
       .filter((p) => p.path === file.name && p.state === "pending")

@@ -1,3 +1,4 @@
+import { tr, tabLabel } from "./i18n"
 import type { Studio } from "./useStudio"
 import { SelectableText } from "./SelectionActions"
 import type { CanvasTabs } from "./useCanvasTabs"
@@ -32,7 +33,7 @@ export default function ScratchTerminal({
   active: boolean
   group: CanvasTabs
 }) {
-  const { log = "Local demo · " + location + "\n" + help, commands } = group.active
+  const { log = tr("Local demo ·")+" " + location + "\n" + help, commands } = group.active
   const cursor = useRef(commands.length)
   const input = useRef<HTMLInputElement>(null)
   const output = useSmoothScroll()
@@ -48,7 +49,7 @@ export default function ScratchTerminal({
       log:
         line === "clear"
           ? ""
-          : [log, "$ " + line, typeof result === "string" ? result : result.error]
+          : [log, "$ " + line, typeof result === "string" ? result : tr(result.error)]
               .filter(Boolean)
               .join("\n")
               .slice(-100000),
@@ -77,7 +78,7 @@ export default function ScratchTerminal({
   return (
     <section
       className="scratch-terminal"
-      aria-label="Scratch terminal"
+      aria-label={tr("Scratch terminal")}
       hidden={!active}
       onClick={(e) => {
         if (!(e.target as Element).closest("button, input, dialog") && !window.getSelection()?.toString())
@@ -90,12 +91,12 @@ export default function ScratchTerminal({
         </SelectableText>
         {!!group.active.exitCode && (
           <div className="actions terminal-error">
-            <small>Exit {group.active.exitCode}</small>
-            <button onClick={() => s.attach(s.terminalSource, "Explain this terminal error: ", "Ask")}>
-              Explain error
+            <small>{tr("Exit")} {group.active.exitCode}</small>
+            <button onClick={() => s.attach(s.terminalSource, tr("Explain this terminal error:")+" ",  "Ask")}>
+              {tr("Explain error")}
             </button>
-            <button onClick={() => s.attach(s.terminalSource, "Help me fix this command: ", "Ask")}>
-              Fix with AI
+            <button onClick={() => s.attach(s.terminalSource, tr("Help me fix this command:")+" ", "Ask")}>
+              {tr("Fix with AI")}
             </button>
           </div>
         )}
@@ -110,7 +111,7 @@ export default function ScratchTerminal({
         >
           <span>$</span>
           <input
-            aria-label="Terminal command"
+            aria-label={tr("Terminal command")}
             ref={input}
             autoComplete="off"
             spellCheck={false}
@@ -130,15 +131,15 @@ export default function ScratchTerminal({
         <dialog
           className="checkpoint"
           ref={dialog}
-          aria-label="Preview command"
+          aria-label={tr("Preview command")}
           onClose={() => setTerminalRequest(undefined)}
         >
-          <h3>Run in {group.active.name}?</h3>
+          <h3>{tr("Run in")} {tabLabel(group.active.name)}?</h3>
           <pre>{request.command}</pre>
-          <p>Local simulation only. No system shell is used.</p>
+          <p>{tr("Local simulation only. No system shell is used.")}</p>
           <div className="actions">
             <button autoFocus onClick={() => dialog.current?.close()}>
-              Cancel
+              {tr("Cancel")}
             </button>
             <button
               className="primary"
@@ -147,7 +148,7 @@ export default function ScratchTerminal({
                 dialog.current?.close()
               }}
             >
-              Run command
+              {tr("Run command")}
             </button>
           </div>
         </dialog>

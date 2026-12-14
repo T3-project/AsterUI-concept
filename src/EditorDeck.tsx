@@ -1,3 +1,4 @@
+import { tr } from "./i18n"
 import { lazy, Suspense, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from "react"
 import { Columns2, FileInput, LockKeyhole, X } from "lucide-react"
 import type { DraftController } from "./drafts"
@@ -19,7 +20,7 @@ function Article({ drafts, size }: { drafts: DraftController; size: string }) {
     <article
       className="editor-article"
       tabIndex={0}
-      aria-label={"Read " + file.name}
+      aria-label={tr("Read " + file.name)}
       style={{ fontSize: size + "px" }}
       onClick={(event) => {
         const link = (event.target as Element).closest("a")
@@ -105,7 +106,7 @@ export function EditorDeck({
         <div className="editor-main" data-article={article}>
           {file && <FileBreadcrumbs key={file.name} drafts={drafts} line={line} />}
           {article && <SelectableText key={file?.name} s={studio} source={{kind:"Selection",path:file!.name,name:file!.name,text:""}}><Article drafts={drafts} size={settings.codeSize} /></SelectableText>}
-          <Suspense fallback={<span className="editor-loading">Loading editor…</span>}>
+          <Suspense fallback={<span className="editor-loading">{tr("Loading editor…")}</span>}>
             {file ? (
               <CodeEditor
                 studio={studio}
@@ -129,7 +130,7 @@ export function EditorDeck({
               role="separator"
               className="editor-divider"
               tabIndex={0}
-              aria-label="Resize side view"
+              aria-label={tr("Resize side view")}
               aria-valuemin={25}
               aria-valuemax={75}
               aria-valuenow={Math.round(ratio)}
@@ -158,10 +159,10 @@ export function EditorDeck({
             />
             <div className="reference-pane">
               <div className="file-address">
-                <LockKeyhole size={12} aria-label="Read only" />
+                <LockKeyhole size={12} aria-label={tr("Read only")} />
                 <button
                   className="reference-title"
-                  title={"Edit " + reference.name}
+                  title={tr("Edit " + reference.name)}
                   onClick={() => {
                     drafts.open(reference.name)
                     drafts.pin(file?.name !== reference.name ? file?.name : undefined)
@@ -171,11 +172,11 @@ export function EditorDeck({
                   <span>{leaf(reference.name)}</span>
                 </button>
                 <CopyPath key={reference.name} path={reference.name} />
-                <button title="Close side view" aria-label="Close side view" onClick={() => drafts.pin()}>
+                <button title={tr("Close side view")} aria-label={tr("Close side view")} onClick={() => drafts.pin()}>
                   <X size={14} />
                 </button>
               </div>
-              <Suspense fallback={<span className="editor-loading">Loading…</span>}>
+              <Suspense fallback={<span className="editor-loading">{tr("Loading…")}</span>}>
                 <CodeEditor
                   reference
                   reading
@@ -197,19 +198,19 @@ export function EditorDeck({
         >
           <div>
             <FileInput size={18} />
-            Open here
+            {tr("Open here")}
           </div>
           {file && (
             <div>
               <Columns2 size={18} />
-              Open to the side
+              {tr("Open to the side")}
             </div>
           )}
         </div>
       )}
       {notice && (
         <span className="file-note" role="status">
-          {notice}
+          {tr(notice)}
         </span>
       )}
     </div>

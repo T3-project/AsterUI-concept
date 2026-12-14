@@ -1,3 +1,4 @@
+import { tr, locale } from "./i18n"
 import type { Studio } from "./useStudio"
 import { useId, useState, useEffect, useEffectEvent } from "react"
 import { CalendarClock, Clock, Plus, X } from "lucide-react"
@@ -43,10 +44,11 @@ export default function Automations({studio:s}:{studio:Studio}) {
     } catch { setUnsaved(true) }
   }
 
+  const displayName=(item:Automation)=>examples.some(x=>x.id===item.id)?tr(item.name):item.name
   function run(item:Automation){
     const now=new Date()
-    const stamp=now.toLocaleString()
-    s.runAutomation(item.name,item.prompt||item.name,item.target)
+    const stamp=now.toLocaleString(locale())
+    s.runAutomation(displayName(item),item.prompt||displayName(item),item.target)
     save(items.map(x=>x===item?{...x,last:now.toDateString(),history:[stamp,...(x.history??[])].slice(0,20)}:x))
   }
   const tick=useEffectEvent(()=>{
@@ -61,18 +63,18 @@ export default function Automations({studio:s}:{studio:Studio}) {
     return ()=>clearInterval(timer)
   },[])
   return <>
-    <button type="button" className="sidebar-item sidebar-panel-trigger automations-trigger" aria-label="Automations" title="Automations" popoverTarget={id} aria-haspopup="dialog">
+    <button type="button" className="sidebar-item sidebar-panel-trigger automations-trigger" aria-label={tr("Automations")} title={tr("Automations")} popoverTarget={id} aria-haspopup="dialog">
       <Clock />
-      <span>Automations</span>
+      <span>{tr("Automations")}</span>
     </button>
     <section id={id} className="sidebar-panel automations-panel" popover="auto" role="dialog"
-      aria-label="Automations" onToggle={event => {
+      aria-label={tr("Automations")} onToggle={event => {
         if (event.newState === "closed") setCreating(false)
       }}>
       <header>
-        <strong>{creating ? "New automation" : "Automations"}</strong>
+        <strong>{tr(creating ? "New automation" : "Automations")}</strong>
         {!creating && <span>{items.length}</span>}
-        <button type="button" aria-label="Close automations" popoverTarget={id} popoverTargetAction="hide">
+        <button type="button" aria-label={tr("Close automations")} popoverTarget={id} popoverTargetAction="hide">
           <X size={15} />
         </button>
       </header>
@@ -86,56 +88,56 @@ export default function Automations({studio:s}:{studio:Studio}) {
             time: String(data.get("time")), prompt:String(data.get("prompt")),target:String(data.get("target")),enabled: true }, ...items])
           setCreating(false)
         }}>
-          <label>Name
-            <input autoFocus required pattern=".*\S.*" maxLength={80} name="name" placeholder="Summarize recent changes" />
+          <label>{tr("Name")}
+            <input autoFocus required pattern=".*\S.*" maxLength={80} name="name" placeholder={tr("Summarize recent changes")} />
           </label>
-          <label className="wide">Prompt<input name="prompt" placeholder="Defaults to the name"/></label>
-          <label className="wide">Destination<select name="target"><option value="">New session</option>
+          <label className="wide">{tr("Prompt")}<input name="prompt" placeholder={tr("Defaults to the name")}/></label>
+          <label className="wide">{tr("Destination")}<select name="target"><option value="">{tr("New session")}</option>
             {s.chats.sessions.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}
           </select></label>
-          <label>Repeat
+          <label>{tr("Repeat")}
             <select name="schedule">
-              <option>Daily</option>
-              <option>Weekdays</option>
+              <option value="Daily">{tr("Daily")}</option>
+              <option value="Weekdays">{tr("Weekdays")}</option>
               {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(day =>
-                <option key={day}>Every {day}</option>)}
+                <option key={day} value={"Every "+day}>{tr("Every")} {tr(day)}</option>)}
             </select>
           </label>
-          <label>Time
+          <label>{tr("Time")}
             <input type="time" name="time" required defaultValue="09:00" />
           </label>
           <footer>
-            <button type="button" onClick={() => setCreating(false)}>Cancel</button>
-            <button type="submit">Create</button>
+            <button type="button" onClick={() => setCreating(false)}>{tr("Cancel")}</button>
+            <button type="submit">{tr("Create")}</button>
           </footer>
         </form>
       ) : <>
         <button type="button" className="new-automation" onClick={() => setCreating(true)}>
-          <Plus size={15} /> New automation
+          <Plus size={15} /> {tr("New automation")}
         </button>
-        <small className="schedule-tip">Local time · schedules run while this tab is open.</small>
+        <small className="schedule-tip">{tr("Local time · schedules run while this tab is open.")}</small>
         <ul>
           {items.map(item => (
             <li key={item.id}>
               <span className="panel-icon"><CalendarClock size={17} /></span>
               <div>
-                <strong>{item.name}</strong>
-                <small>{item.schedule} · {item.time}</small>
-                <details><summary>History · {item.history?.length??0}</summary>
-                  <small>{item.prompt||item.name} → {s.chats.sessions.find(x=>x.id===item.target)?.title??"New session"}</small>
+                <strong>{displayName(item)}</strong>
+                <small>{tr(item.schedule)} · {item.time}</small>
+                <details><summary>{tr("History ·")} {item.history?.length??0}</summary>
+                  <small>{item.prompt||displayName(item)} → {s.chats.sessions.find(x=>x.id===item.target)?.title??tr("New session")}</small>
                   {item.history?.map((stamp,i)=><small key={i}>{stamp}</small>)}
                 </details>
-                <button className="mini" onClick={()=>run(item)}>Run now</button>
+                <button className="mini" onClick={()=>run(item)}>{tr("Run now")}</button>
               </div>
-              <button type="button" className="panel-switch" role="switch" aria-label={item.name}
-                aria-checked={item.enabled} title={item.enabled ? "Turn off" : "Turn on"}
+              <button type="button" className="panel-switch" role="switch" aria-label={displayName(item)}
+                aria-checked={item.enabled} title={tr(item.enabled ? "Turn off" : "Turn on")}
                 onClick={() => save(items.map(entry => entry.id === item.id
                   ? { ...entry, enabled: !entry.enabled } : entry))} />
             </li>
           ))}
         </ul>
       </>}
-      {unsaved && <small role="alert">Changes could not be saved on this device.</small>}
+      {unsaved && <small role="alert">{tr("Changes could not be saved on this device.")}</small>}
     </section>
   </>
 }

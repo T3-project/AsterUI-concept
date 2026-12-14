@@ -108,7 +108,7 @@ export function useCommands(
         s.composer.current?.history(id === "historyDown" ? 1 : -1)
         break
       case "copy":
-        click('.chat-turn:last-child [aria-label="Copy response"]')
+        click('.chat-turn:last-child [data-copy-response]')
         break
       case "fork":
         if (t) s.requestFork(index)
@@ -143,7 +143,7 @@ export function useCommands(
         after(() =>
           id === "rename"
             ? signal("rename")
-            : click('.island-header [aria-label="New ' + (id === "file" ? "File" : "Folder") + '"]'),
+            : click('.island-header [data-action="New ' + (id === "file" ? "File" : "Folder") + '"]'),
         )
         break
       case "code": {

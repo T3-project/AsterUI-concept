@@ -1,3 +1,4 @@
+import { tr,matchesLabel } from "./i18n"
 import { useRef, useState } from "react"
 import { Keyboard, RotateCcw, X } from "lucide-react"
 import { binding, builtins, combination, commands, conflict, parseProfile, type Profile } from "./commands"
@@ -30,7 +31,7 @@ export default function Shortcuts({ profile: p, save }: KeysProps) {
     }
     apply({ overrides })
   }
-  const matches = (...text: string[]) => text.join(" ").toLowerCase().includes(query.trim().toLowerCase())
+  const matches = (...text: string[]) => matchesLabel(query,...text)
   return (
     <div
       className="key-settings"
@@ -53,23 +54,23 @@ export default function Shortcuts({ profile: p, save }: KeysProps) {
     >
       <div className="actions">
         <select
-          aria-label="Preset"
+          aria-label={tr("Preset")}
           value={Object.keys(p.overrides).length ? "Custom" : p.preset}
           onChange={(e) => apply({ preset: e.target.value as Profile["preset"], overrides: {} })}
         >
-          <option>Aster</option>
-          <option>VS Code</option>
-          <option disabled>Custom</option>
+          <option value="Aster">Aster</option>
+          <option value="VS Code">VS Code</option>
+          <option value="Custom" disabled>{tr("Custom")}</option>
         </select>
         <select
-          aria-label="Platform"
+          aria-label={tr("Platform")}
           value={p.desktop ? "Desktop" : "Web"}
           onChange={(e) => apply({ desktop: e.target.value === "Desktop" })}
         >
-          <option>Web</option>
-          <option>Desktop</option>
+          <option value="Web">Web</option>
+          <option value="Desktop">{tr("Desktop")}</option>
         </select>
-        <button onClick={() => input.current?.click()}>Import</button>
+        <button onClick={() => input.current?.click()}>{tr("Import")}</button>
         <input
           type="file"
           hidden
@@ -87,29 +88,29 @@ export default function Shortcuts({ profile: p, save }: KeysProps) {
           }}
         />
         <button onClick={() => downloadFile({ name: "aster-keys.json", text: JSON.stringify(p, null, 2) })}>
-          Export
+          {tr("Export")}
         </button>
       </div>
       <div className="actions">
         <input
           className="filter-box"
-          placeholder="Search commands or keys"
-          aria-label="Search commands or keys"
+          placeholder={tr("Search commands or keys")}
+          aria-label={tr("Search commands or keys")}
           value={query}
           onChange={(e) => search(e.target.value)}
         />
         <button
-          title="Record shortcut to search"
-          aria-label="Record shortcut to search"
+          title={tr("Record shortcut to search")}
+          aria-label={tr("Record shortcut to search")}
           onClick={() => setRecord("filter")}
         >
           <Keyboard size={16} />
         </button>
-        <button onClick={() => apply({ overrides: {} })}>Reset keys</button>
+        <button onClick={() => apply({ overrides: {} })}>{tr("Reset keys")}</button>
       </div>
-      {record && <small role="status">Press keys · Esc to cancel</small>}
-      {error && <small role="alert">{error}</small>}
-      {p.desktop && <small>Desktop preview · your OS or browser may intercept shortcuts.</small>}
+      {record && <small role="status">{tr("Press keys · Esc to cancel")}</small>}
+      {error && <small role="alert">{tr(error)}</small>}
+      {p.desktop && <small>{tr("Desktop preview · your OS or browser may intercept shortcuts.")}</small>}
       <div className="key-list">
         {commands.map((c, i) => {
           const key = binding(c, p)
@@ -117,27 +118,27 @@ export default function Shortcuts({ profile: p, save }: KeysProps) {
           return (
             <div key={c.id}>
               <span>
-                {c.title}
+                {tr(c.title)}
                 <small>
-                  {c.scope}
-                  {i < 12 ? " · Essential" : ""}
+                  {tr(c.scope)}
+                  {i < 12 ? " "+tr("· Essential") : ""}
                 </small>
               </span>
               <button
-                aria-label={"Record " + c.title}
+                aria-label={tr("Record " + c.title)}
                 onClick={() => {
                   warn("")
                   setRecord(c.id)
                 }}
               >
-                <kbd>{record === c.id ? "Press keys…" : key || "Assign"}</kbd>
+                <kbd>{tr(record === c.id ? "Press keys…" : key || "Assign")}</kbd>
               </button>
-              <button disabled={!key} aria-label={"Clear " + c.title} onClick={() => assign(c.id, "")}>
+              <button disabled={!key} aria-label={tr("Clear " + c.title)} onClick={() => assign(c.id, "")}>
                 <X size={13} />
               </button>
               <button
                 disabled={!Object.hasOwn(p.overrides, c.id)}
-                aria-label={"Reset " + c.title}
+                aria-label={tr("Reset " + c.title)}
                 onClick={() => assign(c.id)}
               >
                 <RotateCcw size={13} />
@@ -150,8 +151,8 @@ export default function Shortcuts({ profile: p, save }: KeysProps) {
           .map(([label, key]) => (
             <div key={label}>
               <span>
-                {label}
-                <small>Built in</small>
+                {tr(label)}
+                <small>{tr("Built in")}</small>
               </span>
               <kbd>{key}</kbd>
             </div>

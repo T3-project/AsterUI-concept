@@ -1,3 +1,4 @@
+import { tr } from "../i18n"
 import { useEffect, useRef, useState } from "react"
 import { Check, ClipboardX, Copy, Quote } from "lucide-react"
 import "./text-blocks.css"
@@ -49,8 +50,8 @@ function CodeSample({ seed }: { seed: number }) {
   return (
     <div className="reply-code">
       <header>
-        {python ? "Python" : "JavaScript"}
-        <button type="button" title={label} aria-label={label} onClick={copy}>
+        {tr(python ? "Python" : "JavaScript")}
+        <button type="button" title={tr(label)} aria-label={tr(label)} onClick={copy}>
           {status === "idle" ? <Copy size={14} /> : status === "copied" ? <Check size={14} /> : <ClipboardX size={14} />}
         </button>
       </header>
@@ -89,9 +90,9 @@ function Citation({ seed }: { seed: number }) {
   return (
     <figure className="reply-citation">
       <Quote size={16} aria-hidden="true" />
-      <blockquote>{seed % 2
+      <blockquote>{tr(seed % 2
         ? "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip."
-        : "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt."}</blockquote>
+        : "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt.")}</blockquote>
       <figcaption><cite>Lorem ipsum</cite> · § {seed % 9 + 1}.{seed % 7 + 1}</figcaption>
     </figure>
   )

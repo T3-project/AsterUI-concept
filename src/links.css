@@ -406,7 +406,7 @@
   border-radius: 5px;
   font-size: 11px;
 }
-.preview-toolbar button[aria-label="Select region"] {
+.preview-toolbar button[data-region] {
   margin-left: auto;
 }
 .preview-toolbar button[data-comment] {

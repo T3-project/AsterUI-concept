@@ -1,3 +1,4 @@
+import { tr } from "../i18n"
 import { projectNameError } from "../projectModel"
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ChevronRight, Ellipsis, Pencil, Trash2, Pin, Archive, NotebookPen } from "lucide-react"
@@ -44,8 +45,8 @@ export function SidebarItemMenu({ title, rename, remove, projectNames,session,pa
   }, [mode])
 
   return <>
-    <button ref={trigger} type="button" className="conversation-more" aria-label={`Options for ${title}`}
-      popoverTarget={id} title="More options"><Ellipsis size={15} /></button>
+    <button ref={trigger} type="button" className="conversation-more" aria-label={tr(`Options for ${title}`)}
+      popoverTarget={id} title={tr("More options")}><Ellipsis size={15} /></button>
     <div id={id} ref={panel} popover="auto" className="sidebar-menu conversation-menu"
       onToggle={event => {
         if (event.newState === "closed") setMode("menu")
@@ -56,12 +57,12 @@ export function SidebarItemMenu({ title, rename, remove, projectNames,session,pa
       }}>
       {mode === "menu" ? <>
         {session&&patch&&<>
-          <button className="sidebar-menu-item" onClick={()=>{panel.current?.hidePopover();patch(session.id,{pinned:!session.pinned})}}><Pin/>{session.pinned?"Unpin":"Pin"}</button>
-          <button className="sidebar-menu-item" onClick={()=>{panel.current?.hidePopover();patch(session.id,{archived:!session.archived})}}><Archive/>{session.archived?"Restore":"Archive"}</button>
+          <button className="sidebar-menu-item" onClick={()=>{panel.current?.hidePopover();patch(session.id,{pinned:!session.pinned})}}><Pin/>{tr(session.pinned?"Unpin":"Pin")}</button>
+          <button className="sidebar-menu-item" onClick={()=>{panel.current?.hidePopover();patch(session.id,{archived:!session.archived})}}><Archive/>{tr(session.archived?"Restore":"Archive")}</button>
         </>}
-        {memory&&<button className="sidebar-menu-item" onClick={()=>{panel.current?.hidePopover();memory()}}><NotebookPen/>Project memory</button>}
-        <button className="sidebar-menu-item" onClick={() => setMode("rename")}><Pencil />Rename</button>
-        <button className="sidebar-menu-item danger" onClick={() => setMode("delete")}><Trash2 />Delete</button>
+        {memory&&<button className="sidebar-menu-item" onClick={()=>{panel.current?.hidePopover();memory()}}><NotebookPen/>{tr("Project memory")}</button>}
+        <button className="sidebar-menu-item" onClick={() => setMode("rename")}><Pencil />{tr("Rename")}</button>
+        <button className="sidebar-menu-item danger" onClick={() => setMode("delete")}><Trash2 />{tr("Delete")}</button>
       </> : (
         <form onSubmit={event => {
           event.preventDefault()
@@ -71,7 +72,7 @@ export function SidebarItemMenu({ title, rename, remove, projectNames,session,pa
           if (mode === "rename") rename(name)
           else remove()
         }}>
-          {mode === "rename" ? <input name="title" aria-label={projectNames ? "Project name" : "Conversation name"} required
+          {mode === "rename" ? <input name="title" aria-label={tr(projectNames ? "Project name" : "Conversation name")} required
             maxLength={projectNames ? 80 : undefined}
             onChange={event => {
               const input = event.currentTarget
@@ -79,13 +80,13 @@ export function SidebarItemMenu({ title, rename, remove, projectNames,session,pa
               input.setCustomValidity(projectNames ? projectNameError(name, projectNames.filter(n => n !== title)) : "")
             }}
             pattern=".*\S.*" defaultValue={title} /> : <>
-              <strong>Delete “{title}”?</strong>
-              {projectNames && <p>Chats move to Conversations. The browser copy and project instructions will be removed. Files on disk stay intact.</p>}
+              <strong>{tr("Delete “")}{title}”?</strong>
+              {projectNames && <p>{tr("Chats move to Conversations. The browser copy and project instructions will be removed. Files on disk stay intact.")}</p>}
             </>}
           <div>
-            <button type="button" onClick={() => panel.current?.hidePopover()}>Cancel</button>
+            <button type="button" onClick={() => panel.current?.hidePopover()}>{tr("Cancel")}</button>
             <button className={mode === "delete" ? "danger" : ""} type="submit">
-              {mode === "rename" ? "Save" : "Delete"}
+              {tr(mode === "rename" ? "Save" : "Delete")}
             </button>
           </div>
         </form>
@@ -135,23 +136,23 @@ export default function ConversationList({ label = "Conversations", sessions, ac
         <div className="conversation-row" style={{ paddingLeft: Math.min(depth, 4) * 12 }}>
           {children && (
             <button type="button" className="conversation-toggle" aria-expanded={open}
-              aria-label={`${open ? "Collapse" : "Expand"} forks of ${title}`}
+              aria-label={tr(open?"Collapse":"Expand")+" "+tr("forks of")+" "+title}
               onClick={() => setCollapsed(open ? [...collapsed, toggleKey] : collapsed.filter(key => key !== toggleKey))}>
               <ChevronRight size={13} />
             </button>
           )}
           <button ref={id === activeId ? current : null} type="button" className="sidebar-item"
             aria-current={id === activeId ? "true" : undefined}
-            title={branch ? `${title} (message ${branch.at})` : title}
+            title={branch ? title+" "+tr("(message")+" "+branch.at+")":title}
             onClick={() => onOpen(id)}>
             {session.pinned&&<Pin size={11}/>}
             <span dir="auto">{title}</span>
-            {state&&<i className="session-state" data-state={state} title={state}/>}
+            {state&&<i className="session-state" data-state={state} title={tr(state)}/>}
           </button>
           <SidebarItemMenu session={session} patch={patch} title={title} rename={name => onRename(id, name)} remove={() => onDelete(id)} />
         </div>
         {children && open && (
-          <div role="group" aria-label={`Forks of ${title}`} className="conversation-children"
+          <div role="group" aria-label={tr(`Forks of ${title}`)} className="conversation-children"
             style={{ "--guide": Math.min(depth, 4) * 12 + 9 + "px" } as React.CSSProperties}>
             {children.map(child => row(child, depth + 1))}
           </div>
@@ -161,7 +162,7 @@ export default function ConversationList({ label = "Conversations", sessions, ac
   }
 
   return (
-    <div ref={list} className="conversation-list" role="group" aria-label={label}>
+    <div ref={list} className="conversation-list" role="group" aria-label={tr(label)}>
       {groups.get(undefined)?.map(session => row(session, 0))}
     </div>
   )

@@ -1,3 +1,4 @@
+import { tr, projectLabel, tabLabel } from "./i18n"
 import { useEffect, useRef, useState } from "react"
 import type { Studio } from "./useStudio"
 import { sourceMime } from "./workspaceLinks"
@@ -32,10 +33,10 @@ export function TabList({ group, browser }: { group: CanvasTabs; browser: boolea
     active.current?.scrollIntoView({ block: "nearest" })
   }, [group.active.id, browser])
   return (
-    <section className="canvas-tabs" aria-label={browser ? "Browser tabs" : "Terminal tabs"}>
+    <section className="canvas-tabs" aria-label={tr(browser ? "Browser tabs" : "Terminal tabs")}>
       <header>
-        {browser ? "Tabs" : "Terminals"}
-        <button title={title} aria-label={title} onClick={group.add}>
+        {tr(browser ? "Tabs" : "Terminals")}
+        <button title={tr(title)} aria-label={tr(title)} onClick={group.add}>
           <Plus size={15} />
         </button>
       </header>
@@ -53,14 +54,14 @@ export function TabList({ group, browser }: { group: CanvasTabs; browser: boolea
                   e.dataTransfer.setData(sourceMime, (browser ? "Browser" : "Terminal") + ":" + t.id)
                 }}
                 ref={selected ? active : null}
-                title={browser && url ? url : label}
+                title={tr(browser && url ? url : label)}
                 aria-current={selected}
                 onClick={() => group.select(t.id)}
               >
                 <Icon size={14} />
-                <span>{label}</span>
+                <span>{browser && !url ? tr(label):tabLabel(label)}</span>
               </button>
-              <button title="Close tab" aria-label={"Close " + label} onClick={() => group.close(t.id)}>
+              <button title={tr("Close tab")} aria-label={tr("Close " + label)} onClick={() => group.close(t.id)}>
                 <X size={13} />
               </button>
             </div>
@@ -108,8 +109,8 @@ export function AddressBar({ group }: { group: CanvasTabs }) {
     >
       <button
         type="button"
-        aria-label="Back"
-        title="Back"
+        aria-label={tr("Back")}
+        title={tr("Back")}
         disabled={!active.index}
         onClick={() => update({ index: active.index - 1 })}
       >
@@ -117,25 +118,25 @@ export function AddressBar({ group }: { group: CanvasTabs }) {
       </button>
       <button
         type="button"
-        aria-label="Forward"
-        title="Forward"
+        aria-label={tr("Forward")}
+        title={tr("Forward")}
         disabled={active.index === active.history.length - 1}
         onClick={() => update({ index: active.index + 1 })}
       >
         <ArrowRight size={15} />
       </button>
-      <button type="button" aria-label="Reload" title="Reload" onClick={() => group.navigate(url)}>
+      <button type="button" aria-label={tr("Reload")} title={tr("Reload")} onClick={() => group.navigate(url)}>
         <RotateCw size={14} />
       </button>
       <input
         ref={input}
-        aria-label="Address"
+        aria-label={tr("Address")}
         value={address}
-        placeholder="Enter a URL"
+        placeholder={tr("Enter a URL")}
         spellCheck={false}
         autoComplete="off"
         aria-invalid={error}
-        title={error ? "Enter an HTTP or HTTPS URL outside Aster" : address}
+        title={tr(error ? "Enter an HTTP or HTTPS URL outside Aster" : address)}
         onChange={(event) => {
           setAddress(event.target.value)
           setError(false)
@@ -155,8 +156,8 @@ export function AddressBar({ group }: { group: CanvasTabs }) {
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          title="Open externally"
-          aria-label="Open externally"
+          title={tr("Open externally")}
+          aria-label={tr("Open externally")}
         >
           <ExternalLink size={14} />
         </a>
@@ -175,10 +176,10 @@ export function BrowserPages({ group, studio: s }: { group: CanvasTabs; studio: 
   const [after, showAfter] = useState(true)
   const [replacement, replace] = useState("")
   const labels: Record<string, string> = {
-    Title: s.chats.active?.title || "Your workspace",
-    Description: "Try a viewport size or select an element to leave feedback.",
-    Action: "Inspect preview",
-    Project: s.project,
+    Title: s.chats.active?.title || tr("Your workspace"),
+    Description: tr("Try a viewport size or select an element to leave feedback."),
+    Action: tr("Inspect preview"),
+    Project: projectLabel(s.project),
   }
   const original = active.preview
   function label(part: string) {
@@ -223,28 +224,28 @@ export function BrowserPages({ group, studio: s }: { group: CanvasTabs; studio: 
             className="mini"
             key={width}
             aria-pressed={active.viewport === width}
-            title={label}
-            aria-label={label}
+            title={tr(label)}
+            aria-label={tr(label)}
             onClick={() => group.update({ viewport: width })}
           >
             <Icon size={14} />
           </button>
         ))}
-        <small>{active.viewport ? active.viewport + " px" : "Fit"}</small>
+        <small>{tr(active.viewport ? active.viewport + " px" : "Fit")}</small>
         {!url && (original || replacement) && (
           <div className="preview-diff">
             <button aria-pressed={!after} onClick={() => showAfter(false)}>
-              Before
+              {tr("Before")}
             </button>
             <button aria-pressed={after} onClick={() => showAfter(true)}>
-              After
+              {tr("After")}
             </button>
           </div>
         )}
         <button
           className="mini"
-          title="Select region"
-          aria-label="Select region"
+          data-region="" title={tr("Select region")}
+          aria-label={tr("Select region")}
           aria-pressed={drawing || !!area || !!visited}
           onClick={() => {
             reset()
@@ -256,8 +257,8 @@ export function BrowserPages({ group, studio: s }: { group: CanvasTabs; studio: 
         <button
           className="mini"
           data-comment=""
-          title="Comment on element"
-          aria-label="Comment on element"
+          title={tr("Comment on element")}
+          aria-label={tr("Comment on element")}
           aria-pressed={pick}
           onClick={() => {
             reset()
@@ -271,15 +272,15 @@ export function BrowserPages({ group, studio: s }: { group: CanvasTabs; studio: 
         </button>
       </div>
       {drawing && (
-        <small className="preview-hint">Drag over the preview to select a region. Esc to cancel.</small>
+        <small className="preview-hint">{tr("Drag over the preview to select a region. Esc to cancel.")}</small>
       )}
       {visited && (
         <div className="actions preview-comment">
           <small>{s.browserMark?.name}</small>
-          <button onClick={reset}>Dismiss</button>
+          <button onClick={reset}>{tr("Dismiss")}</button>
         </div>
       )}
-      {pick && <small className="preview-hint">Select a preview element to comment.</small>}
+      {pick && <small className="preview-hint">{tr("Select a preview element to comment.")}</small>}
       {!!element && (
         <form
           className="actions preview-comment"
@@ -313,12 +314,12 @@ export function BrowserPages({ group, studio: s }: { group: CanvasTabs; studio: 
             reset()
           }}
         >
-          <small>{element === "Page" ? "External page · describe the element" : element}</small>
-          <input name="note" required autoFocus placeholder="Add a comment…" aria-label="Element comment" />
+          <small>{tr(element === "Page" ? "External page · describe the element" : element)}</small>
+          <input name="note" required autoFocus placeholder={tr("Add a comment…")} aria-label={tr("Element comment")} />
           {labels[element] && (
             <input
-              aria-label="Preview replacement"
-              placeholder="Preview new text (optional)"
+              aria-label={tr("Preview replacement")}
+              placeholder={tr("Preview new text (optional)")}
               value={replacement}
               onChange={(e) => {
                 replace(e.target.value)
@@ -326,9 +327,9 @@ export function BrowserPages({ group, studio: s }: { group: CanvasTabs; studio: 
               }}
             />
           )}
-          <button className="primary">Add to prompt</button>
+          <button className="primary">{tr("Add to prompt")}</button>
           <button type="button" onClick={reset}>
-            Cancel
+            {tr("Cancel")}
           </button>
         </form>
       )}
@@ -374,7 +375,7 @@ export function BrowserPages({ group, studio: s }: { group: CanvasTabs; studio: 
                 >
                   <header data-part="Header">
                     <img alt="" width="18" src="/aster-symbol.svg" />
-                    Aster <small>Local preview</small>
+                    Aster <small>{tr("Local preview")}</small>
                   </header>
                   <section data-part="Hero">
                     <small data-part="Project">{label("Project")}</small>
@@ -407,7 +408,7 @@ export function TerminalName({ group }: { group: CanvasTabs }) {
       <SquareTerminal size={15} />
       {editing ? (
         <input
-          aria-label="Terminal name"
+          aria-label={tr("Terminal name")}
           autoFocus
           defaultValue={name}
           maxLength={64}
@@ -426,8 +427,8 @@ export function TerminalName({ group }: { group: CanvasTabs }) {
           }}
         />
       ) : (
-        <button title="Rename terminal" onClick={() => setEditing(true)}>
-          <span>{name}</span>
+        <button title={tr("Rename terminal")} onClick={() => setEditing(true)}>
+          <span>{tabLabel(name)}</span>
           <Pencil size={12} />
         </button>
       )}

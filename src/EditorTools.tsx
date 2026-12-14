@@ -1,3 +1,4 @@
+import { tr } from "./i18n"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import {
@@ -85,7 +86,7 @@ export function ActionMenu({ menu, close }: { menu: MenuData; close: () => void 
         items[next]?.focus()
       }}
     >
-      {menu.actions.map(({ label, icon: Icon, filename, run, disabled, checked, danger }, i) => (
+      {menu.actions.map(({ label, icon: Icon, filename, literal, run, disabled, checked, danger }, i) => (
         <button
           key={i}
           type="button"
@@ -93,14 +94,14 @@ export function ActionMenu({ menu, close }: { menu: MenuData; close: () => void 
           disabled={disabled}
           className="sidebar-menu-item"
           data-danger={danger}
-          title={label}
+          title={literal ? label : tr(label)}
           onClick={() => {
             close()
             run()
           }}
         >
           {Icon ? <Icon size={14} /> : filename && <FileGlyph name={filename} />}
-          <span>{label}</span>
+          <span>{literal ? label : tr(label)}</span>
           {checked && <Check size={14} />}
         </button>
       ))}
@@ -178,7 +179,7 @@ export function FileBar({ drafts, showExplorer }: { drafts: DraftController; sho
       <div
         className="file-tabs"
         role="tablist"
-        aria-label="Open files"
+        aria-label={tr("Open files")}
         data-empty={!file}
         data-insert={gap !== undefined}
         onWheel={(e) => {
@@ -204,7 +205,7 @@ export function FileBar({ drafts, showExplorer }: { drafts: DraftController; sho
           if (isFileDrag(e.dataTransfer)) void drop(e.dataTransfer, insertion(e.currentTarget, e.clientX))
         }}
       >
-        {!file && <span>No files open</span>}
+        {!file && <span>{tr("No files open")}</span>}
         {tabs.paths.map((path, i) => (
           <div
             key={path}
@@ -259,13 +260,13 @@ export function FileBar({ drafts, showExplorer }: { drafts: DraftController; sho
               <FileGlyph name={path} />
               <span>{leaf(path)}</span>
             </button>
-            <button title={"Close " + path} aria-label={"Close " + path} onClick={() => close(path)}>
+            <button title={tr("Close " + path)} aria-label={tr("Close " + path)} onClick={() => close(path)}>
               <X size={13} />
             </button>
           </div>
         ))}
       </div>
-      {memoryOnly && <small title="Storage unavailable">In memory only</small>}
+      {memoryOnly && <small title={tr("Storage unavailable")}>{tr("In memory only")}</small>}
       {menu && <ActionMenu menu={menu} close={() => setMenu(null)} />}
       {(notice || copyStatus) && (
         <span className="file-note" role="status">
@@ -289,8 +290,8 @@ export function CopyPath({ path }: { path: string }) {
     <button
       type="button"
       className="copy-path"
-      title={copyLabel + " · " + path}
-      aria-label={copyLabel}
+      title={tr(copyLabel + " · " + path)}
+      aria-label={tr(copyLabel)}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(path)
@@ -356,6 +357,7 @@ export function FileBreadcrumbs({ drafts, line = 1 }: { drafts: DraftController;
       .sort(compareEntries)) {
       actions.push({
         label: leaf(e.path),
+        literal: true,
         icon: e.folder ? Folder : undefined,
         filename: e.folder ? undefined : e.path,
         checked: e.path === file?.name,
@@ -378,7 +380,7 @@ export function FileBreadcrumbs({ drafts, line = 1 }: { drafts: DraftController;
         line.match(
           /^\s*(?:(?:static|public|private|protected|inline|const)\s+)*(?:int|float|void|char|double|bool|long|string|auto)\s+[*&]*([\w$]+)\s*\(/,
         )?.[1]
-      if (name) actions.push({ label: name, icon: Hash, run: () => open(workspace.active, i + 1) })
+      if (name) actions.push({ label: name, literal: true, icon: Hash, run: () => open(workspace.active, i + 1) })
     })
     return actions
   }
@@ -386,7 +388,7 @@ export function FileBreadcrumbs({ drafts, line = 1 }: { drafts: DraftController;
   return (
     <>
       <div className="file-address">
-        <nav className="draft-title" aria-label="Breadcrumbs" ref={nav}>
+        <nav className="draft-title" aria-label={tr("Breadcrumbs")} ref={nav}>
           {[...ancestors(file.name), file.name].map((path) => (
             <span className="crumb" key={path}>
               <button
@@ -403,8 +405,8 @@ export function FileBreadcrumbs({ drafts, line = 1 }: { drafts: DraftController;
             </span>
           ))}
           <button
-            aria-label="Go to symbol"
-            title="Go to symbol"
+            aria-label={tr("Go to symbol")}
+            title={tr("Go to symbol")}
             onClick={(event) => setMenu(atButton(event.currentTarget, symbols()))}
           >
             {symbol ? (
@@ -418,8 +420,8 @@ export function FileBreadcrumbs({ drafts, line = 1 }: { drafts: DraftController;
           </button>
         </nav>
         {drafts.reading && (
-          <button className="exit-reader" title="Return to editing" onClick={() => drafts.setReader(false)}>
-            Read only
+          <button className="exit-reader" title={tr("Return to editing")} onClick={() => drafts.setReader(false)}>
+            {tr("Read only")}
           </button>
         )}
         <CopyPath key={file.name} path={file.name} />

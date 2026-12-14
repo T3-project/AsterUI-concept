@@ -1,3 +1,4 @@
+import { tr } from "../i18n"
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
 import type { Studio } from "../useStudio"
 import { pending, busy } from "../work"
@@ -119,7 +120,7 @@ export default function TurnMap({ studio: s, onFork, turns, current, onJump, onB
   return (
     <nav
       className="turn-map"
-      aria-label="Conversation map"
+      aria-label={tr("Conversation map")}
       onPointerLeave={(event) => {
         if (!popup && event.pointerType === "mouse") setPreview(null)
       }}
@@ -139,8 +140,8 @@ export default function TurnMap({ studio: s, onFork, turns, current, onJump, onB
     >
       <button
         className="map-filter"
-        title={"Filter · " + filter}
-        aria-label={"Filter · " + filter}
+        title={tr("Filter · " + filter)}
+        aria-label={tr("Filter · " + filter)}
         aria-pressed={filter !== "All"}
         onClick={() => {
           filterBy(filter === "All" ? "Landmarks" : filter === "Landmarks" ? "Bookmarks" : "All")
@@ -151,7 +152,7 @@ export default function TurnMap({ studio: s, onFork, turns, current, onJump, onB
       </button>
       {filter !== "All" && (
         <span className="map-count">
-          {filter} · {indices.length}
+          {tr(filter)} · {indices.length}
         </span>
       )}
       <div
@@ -183,7 +184,7 @@ export default function TurnMap({ studio: s, onFork, turns, current, onJump, onB
               tabIndex={index === (markIndex >= 0 ? current : indices[0]) ? 0 : -1}
               data-distance={preview ? Math.abs(index - preview.index) : undefined}
               data-bookmarked={turn.bookmarked || undefined}
-              aria-label={`Message ${index + 1} of ${turns.length}, ${landmark(turn, index) ? landmark(turn, index) + ", " : ""} ${label(turn)}`}
+              aria-label={`${tr("Message")} ${index + 1} ${tr("of")} ${turns.length}, ${landmark(turn, index) ? tr(landmark(turn, index)) + ", " : ""}${label(turn)}`}
               aria-current={index === current ? "true" : undefined}
               onClick={() => jump(index)}
               onPointerEnter={(event) => !popup && show(event.currentTarget)}
@@ -196,18 +197,18 @@ export default function TurnMap({ studio: s, onFork, turns, current, onJump, onB
       {preview && selected && (
         <div className="turn-map-preview" style={{ top: preview.top }}>
           <small>
-            {landmark(selected, preview.index) || "Message"} · {preview.index + 1}
+            {tr(landmark(selected, preview.index) || "Message")} · {preview.index + 1}
           </small>
           <button type="button" className="turn-preview-text" onClick={() => jump(preview.index)}>
             <strong dir="auto">{label(selected)}</strong>
-            <span dir="auto">{selected.work?.answer ?? replyText(selected.reply)}</span>
+            <span dir="auto">{tr(selected.work?.answer) ?? replyText(selected.reply)}</span>
           </button>
           <button
             type="button"
             className="turn-bookmark"
             aria-pressed={!!selected.bookmarked}
-            aria-label="Bookmark message"
-            title={selected.bookmarked ? "Remove bookmark" : "Bookmark message"}
+            aria-label={tr("Bookmark message")}
+            title={tr(selected.bookmarked ? "Remove bookmark" : "Bookmark message")}
             onClick={() => onBookmark(preview.index)}
           >
             <Bookmark size={16} fill={selected.bookmarked ? "currentColor" : "none"} />
@@ -221,16 +222,16 @@ export default function TurnMap({ studio: s, onFork, turns, current, onJump, onB
           >
             {selected.work?.patches?.map((p) => (
               <button key={p.path} onClick={() => s.open("Changes", preview.index)}>
-                {p.path} · L{p.line}
+                {p.path} {tr("· L")}{p.line}
               </button>
             ))}
             {popup && (
               <>
-                <button onClick={() => navigator.clipboard.writeText(label(selected))}>Copy</button>
-                <button onClick={() => onBookmark(preview.index)}>Bookmark</button>
-                <button onClick={() => onFork(preview.index)}>Fork</button>
-                <button onClick={() => s.composer.current?.edit(selected.prompt)}>Edit</button>
-                {selected.work?.snapshot && <button onClick={() => s.setRestore(preview.index)}>Restore</button>}
+                <button onClick={() => navigator.clipboard.writeText(label(selected))}>{tr("Copy")}</button>
+                <button onClick={() => onBookmark(preview.index)}>{tr("Bookmark")}</button>
+                <button onClick={() => onFork(preview.index)}>{tr("Fork")}</button>
+                <button onClick={() => s.composer.current?.edit(selected.prompt)}>{tr("Edit")}</button>
+                {selected.work?.snapshot && <button onClick={() => s.setRestore(preview.index)}>{tr("Restore")}</button>}
               </>
             )}
           </div>

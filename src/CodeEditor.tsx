@@ -1,3 +1,4 @@
+import { tr,locale } from "./i18n"
 import { EditorBridge } from "./EditorBridge"
 import { snippetMime } from "./workspaceLinks"
 import type { Studio } from "./useStudio"
@@ -103,6 +104,7 @@ export default function CodeEditor({
   onEdit?: (name: string, text: string) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const language=locale()
   const instance = useRef<editor.IStandaloneCodeEditor | null>(null)
   const documents = useRef(new Map<string, DocumentState>())
   useLayoutEffect(() => {
@@ -193,7 +195,7 @@ export default function CodeEditor({
       lineHeight: Number(codeSize) + (reading ? 11 : 8),
       readOnly: reading,
       readOnlyMessage: {
-        value: reference ? "Read-only reference" : "Switch to Edit in Editor view to make changes.",
+        value: tr(reference ? "Read-only reference" : "Switch to Edit in Editor view to make changes."),
       },
       lineNumbers: lineNumbers ? "on" : "off",
       renderWhitespace: whitespace ? "all" : "selection",
@@ -201,7 +203,7 @@ export default function CodeEditor({
       wordWrap: wrap ? "on" : "off",
       minimap: { enabled: minimap && !reference, maxColumn: 72, renderCharacters: false },
     })
-  }, [codeSize, wrap, minimap, mono, lineNumbers, sticky, whitespace, reading, reference])
+  }, [codeSize, wrap, minimap, mono, lineNumbers, sticky, whitespace, reading, reference, language])
 
   // Discard obsolete models so a new file can reuse a deleted or renamed path.
   useLayoutEffect(() => {

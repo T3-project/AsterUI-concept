@@ -1,3 +1,4 @@
+import { tr } from "./i18n"
 import { useState, type ReactNode } from "react"
 import { GripVertical, MessageSquarePlus, PencilLine, Search, WandSparkles, X } from "lucide-react"
 import type { Studio } from "./useStudio"
@@ -28,8 +29,8 @@ export function SelectionActions({ s, src, close }: { s: Studio; src: Source; cl
           name="note"
           autoFocus
           required
-          aria-label="Discuss selection"
-          placeholder="Discuss in chat…"
+          aria-label={tr("Discuss selection")}
+          placeholder={tr("Discuss in chat…")}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               e.stopPropagation()
@@ -37,8 +38,8 @@ export function SelectionActions({ s, src, close }: { s: Studio; src: Source; cl
             }
           }}
         />
-        <button>Send</button>
-        <button type="button" title="Cancel" onClick={close}>
+        <button>{tr("Send")}</button>
+        <button type="button" title={tr("Cancel")} onClick={close}>
           <X size={13} />
         </button>
       </form>
@@ -52,7 +53,7 @@ export function SelectionActions({ s, src, close }: { s: Studio; src: Source; cl
     >
       {src === s.selection && (
         <span
-          title="Drag selection to chat"
+          title={tr("Drag selection to chat")}
           draggable
           onDragStart={(e) => {
             e.dataTransfer.effectAllowed = "copy"
@@ -62,28 +63,28 @@ export function SelectionActions({ s, src, close }: { s: Studio; src: Source; cl
           <GripVertical size={13} />
         </span>
       )}
-      <button onClick={() => add()}>Ask</button>
-      <button title="Explain" onClick={() => add("/explain ")}>
+      <button onClick={() => add()}>{tr("Ask")}</button>
+      <button title={tr("Explain")} onClick={() => add("/explain ")}>
         <Search size={13} />
-        <span>Explain</span>
+        <span>{tr("Explain")}</span>
       </button>
       <button
-        title={code ? "Edit" : "Fix with AI"}
-        onClick={() => add(code ? "Edit this selection: " : "Fix this issue: ", "Edit")}
+        title={tr(code ? "Edit" : "Fix with AI")}
+        onClick={() => add(tr(code ? "Edit this selection:" : "Fix this issue:")+" ",  "Edit")}
       >
         <PencilLine size={13} />
-        <span>{code ? "Edit" : "Fix"}</span>
+        <span>{tr(code ? "Edit" : "Fix")}</span>
       </button>
       {code && (
-        <button title="Refactor" onClick={() => add("Refactor this selection: ", "Edit")}>
+        <button title={tr("Refactor")} onClick={() => add(tr("Refactor this selection:")+" ", "Edit")}>
           <WandSparkles size={13} />
-          <span>Refactor</span>
+          <span>{tr("Refactor")}</span>
         </button>
       )}
-      <button title="Discuss in chat" aria-label="Discuss in chat" onClick={() => setComment(true)}>
+      <button title={tr("Discuss in chat")} aria-label={tr("Discuss in chat")} onClick={() => setComment(true)}>
         <MessageSquarePlus size={13} />
       </button>
-      <button title="Dismiss" onClick={close}>
+      <button title={tr("Dismiss")} onClick={close}>
         <X size={13} />
       </button>
     </div>

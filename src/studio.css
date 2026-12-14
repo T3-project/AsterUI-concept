@@ -108,7 +108,7 @@
   .prompt-tools .picker-mode span {
     display: block;
   }
-  .prompt-tools:has([aria-label="Steer"]) .picker-mode span {
+  .prompt-tools:has([data-steer]) .picker-mode span {
     display: none;
   }
   .prompt-tools {

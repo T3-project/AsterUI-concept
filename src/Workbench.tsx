@@ -1,3 +1,4 @@
+import { tr, projectLabel,locale } from "./i18n"
 import { Compare } from "./BranchTools"
 import { conversations } from "./projectModel"
 import { useLayoutEffect, useRef, useState } from "react"
@@ -40,27 +41,27 @@ function Overview({ s }: Props) {
   }
   return (
     <>
-      <h2>{s.chats.active?.title ?? "New session"}</h2>
+      <h2>{s.chats.active?.title ?? tr("New session")}</h2>
       <small>
-        {s.project} · {s.turns.length} messages · Local demo
+        {projectLabel(s.project)} · {s.turns.length} {tr("messages · Local demo")}
       </small>
-      <h3>Outputs</h3>
+      <h3>{tr("Outputs")}</h3>
       {Object.entries(counts).map(([key, value]) => {
         const name = key as Destination
         const Icon = icons[name]
         return (
           <button key={key} className="summary-row" onClick={() => s.open(name)}>
             <Icon size={15} />
-            {name}
-            <small>{value}</small>
+            {tr(name)}
+            <small>{typeof value==="number"?value:name==="Memory"?projectLabel(value):tr(value)}</small>
             <ArrowUpRight size={14} />
           </button>
         )
       })}
-      <h3>Agents</h3>
+      <h3>{tr("Agents")}</h3>
       <button className="summary-row" onClick={() => s.panel("inbox")}>
         <Bot size={15} />
-        Activity & inbox<small>{s.inbox.length} pending</small>
+        {tr("Activity & inbox")}<small>{s.inbox.length} {tr("pending")}</small>
         <ArrowUpRight size={14} />
       </button>
       {s.jobs
@@ -69,8 +70,8 @@ function Overview({ s }: Props) {
         .slice(0, 4)
         .map((j) => (
           <button className="summary-row" key={j.index} onClick={() => s.reveal(j.index)}>
-            #{j.index + 1} · {j.agent}
-            <small>{j.work.phase}</small>
+            #{j.index + 1} · {tr(j.agent)}
+            <small>{tr(j.work.phase)}</small>
           </button>
         ))}
     </>
@@ -89,10 +90,10 @@ export function FilePanelView({ s, panel }: Props & { panel: FilePanel }) {
         : 0
   }, [panel, s.index])
   return (
-    <section className="file-panel" aria-label={panel} data-panel={panel}>
+    <section className="file-panel" aria-label={tr(panel)} data-panel={panel}>
       <header>
         <Icon size={14} />
-        {panel}
+        {tr(panel)}
       </header>
       <div className="file-panel-scroll" ref={scroll}>
         <Changes s={s} panel={panel} />
@@ -142,7 +143,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
       ["committed", "Committed"],
     ] as const
     if (!changes.some(({ p }) => p.state !== "rejected"))
-      return <p className="panel-empty">No changes in this session.</p>
+      return <p className="panel-empty">{tr("No changes in this session.")}</p>
     return (
       <>
         {accepted > 0 && (
@@ -156,11 +157,11 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
             <input
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              aria-label="Commit message"
-              placeholder="Commit message"
+              aria-label={tr("Commit message")}
+              placeholder={tr("Commit message")}
             />
             <button className="primary" disabled={!message.trim()}>
-              Commit {accepted} · demo
+              {tr("Commit")} {accepted} {tr("· demo")}
             </button>
           </form>
         )}
@@ -170,7 +171,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
           return (
             <section key={state} className="change-group">
               <h4>
-                {title}
+                {tr(title)}
                 <span>{rows.length}</span>
               </h4>
               {rows.map(({ i, p }) => (
@@ -178,7 +179,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                   key={i + ":" + p.path}
                   className="change-path"
                   data-origin={i}
-                  title={state === "pending" ? "Review " + p.path : p.path}
+                  title={state === "pending" ? tr("Review")+" "+p.path : p.path}
                   disabled={state !== "pending" && !s.drafts.files.some((f) => f.name === p.path)}
                   onClick={() => (state === "pending" ? s.open("Reviews", i) : s.drafts.open(p.path, p.line))}
                 >
@@ -187,7 +188,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                     {leaf(p.path)}
                     {p.commit && <small>{p.commit}</small>}
                   </span>
-                  <small>{p.before === undefined ? "A" : "M"}</small>
+                  <small>{tr(p.before === undefined ? "A" : "M")}</small>
                 </button>
               ))}
             </section>
@@ -198,7 +199,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
   }
   if (!records.length)
     return panel ? (
-      <p className="panel-empty">No edits to review in this session.</p>
+      <p className="panel-empty">{tr("No edits to review in this session.")}</p>
     ) : (
       <Empty text="Send an Edit request to prepare a diff. Approve the draft before it reaches your files." />
     )
@@ -206,22 +207,22 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
     <>
       <div className="actions">
         <button data-command="submit" disabled={!total} onClick={() => batch()}>
-          Submit review ({total})
+          {tr("Submit review (")}{total})
         </button>
         {!panel && (
           <>
-            <button onClick={() => s.open("Reviews", s.index)}>Reviews</button>
-            <button onClick={() => s.open("Source Control", s.index)}>Source Control</button>
+            <button onClick={() => s.open("Reviews", s.index)}>{tr("Reviews")}</button>
+            <button onClick={() => s.open("Source Control", s.index)}>{tr("Source Control")}</button>
           </>
         )}
       </div>
-      {s.problem && <p role="alert">{s.problem}</p>}
+      {s.problem && <p role="alert">{tr(s.problem)}</p>}
       {records.map(({ t, i, patches }) => {
         const update = (p:Patch,data:Partial<Patch>) => s.updatePatch(i,p,data,!!panel)
         return (
           <section key={i} data-origin={i} className="work-section">
             <button className="origin" onClick={() => s.reveal(i)}>
-              ↖ #{i + 1} · {t.work?.author ?? t.prompt.options?.agent} ·{" "}
+              ↖ #{i + 1} · {tr(t.work?.author ?? t.prompt.options?.agent)} ·{" "}
               {t.prompt.text || t.prompt.attachment}
             </button>
             {patches.map((p) => (
@@ -235,13 +236,13 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                     }}
                     disabled={!s.drafts.files.some((f) => f.name === p.path)}
                   >
-                    {p.path} · L{p.line}
+                    {p.path} {tr("· L")}{p.line}
                   </button>
                   <small>
-                    {p.state} {p.commit}
+                    {tr(p.state)} {p.commit}
                   </small>
-                  <button onClick={()=>s.attach({kind:"Diff",name:p.path+" · L"+p.line,path:p.path,line:p.line,text:addedLine(p)},"Revise this change: ","Edit")}>Revise</button>
-                  <button title="Restore checkpoint" onClick={() => s.setRestore(i)}>
+                  <button onClick={()=>s.attach({kind:"Diff",name:p.path+" · L"+p.line,path:p.path,line:p.line,text:addedLine(p)},tr("Revise this change:")+" ","Edit")}>{tr("Revise")}</button>
+                  <button title={tr("Restore checkpoint")} onClick={() => s.setRestore(i)}>
                     <History size={14} />
                   </button>
                 </div>
@@ -256,7 +257,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                         <button
                           className="diff-line"
                           data-added={l + 1 === p.line}
-                          title={"Comment on line " + (l + 1)}
+                          title={tr("Comment on line " + (l + 1))}
                           onClick={() => edit(editing === key ? "" : key)}
                         >
                           <span>{l + 1}</span>
@@ -270,9 +271,9 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                           (note, j) =>
                             note.line === l + 1 && (
                               <div key={j} className="review-note">
-                                <button onClick={()=>s.attach({kind:"Diff",path:p.path,line:l+1,name:p.path+":"+(l+1),text:line},note.text)}>Discuss</button>
+                                <button onClick={()=>s.attach({kind:"Diff",path:p.path,line:l+1,name:p.path+":"+(l+1),text:line},note.text)}>{tr("Discuss")}</button>
                                 <small>
-                                  {note.resolved ? "Resolved" : note.sent ? "Submitted" : "Draft"}
+                                  {tr(note.resolved ? "Resolved" : note.sent ? "Submitted" : "Draft")}
                                 </small>{" "}
                                 {note.text}
                                 <button
@@ -286,7 +287,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                                     })
                                   }
                                 >
-                                  {note.sent ? (note.resolved ? "Reopen" : "Resolve") : "Delete"}
+                                  {tr(note.sent ? (note.resolved ? "Reopen" : "Resolve") : "Delete")}
                                 </button>
                               </div>
                             ),
@@ -305,11 +306,11 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                             <input
                               autoFocus
                               name="note"
-                              aria-label="Inline comment"
-                              placeholder="Leave a comment…"
+                              aria-label={tr("Inline comment")}
+                              placeholder={tr("Leave a comment…")}
                             />
-                            <button>Add comment</button>
-                            <button type="button" onClick={()=>s.attach({kind:"Diff",path:p.path,line:l+1,name:p.path+":"+(l+1),text:line},"Revise this line: ","Edit")}>Ask for revision</button>
+                            <button>{tr("Add comment")}</button>
+                            <button type="button" onClick={()=>s.attach({kind:"Diff",path:p.path,line:l+1,name:p.path+":"+(l+1),text:line},tr("Revise this line:")+" ","Edit")}>{tr("Ask for revision")}</button>
                           </form>
                         )}
                       </div>
@@ -318,9 +319,9 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                 {p.state === "pending" && (
                   <div className="actions">
                     <button className="primary" onClick={() => update(p, { state: "accepted" })}>
-                      Accept
+                      {tr("Accept")}
                     </button>
-                    <button onClick={() => update(p, { state: "rejected" })}>Reject</button>
+                    <button onClick={() => update(p, { state: "rejected" })}>{tr("Reject")}</button>
                   </div>
                 )}
               </div>
@@ -335,7 +336,7 @@ function Empty({ text }: { text: string }) {
   return (
     <div className="studio-empty">
       <CircleHelp size={20} />
-      {text}
+      {tr(text)}
     </div>
   )
 }
@@ -348,7 +349,7 @@ function Tasks({ s }: Props) {
         ↖ #{index + 1} · {turn.prompt.text}
       </button>
       <small>
-        {agent} · {work.phase} · {work.steps.filter((t) => t.done).length}/{work.steps.length}
+        {tr(agent)} · {tr(work.phase)} · {work.steps.filter((t) => t.done).length}/{work.steps.length}
       </small>
       {work.steps.map((step, i) => (
         <label key={i}>
@@ -359,20 +360,20 @@ function Tasks({ s }: Props) {
               s.patch(index, { steps: work.steps.map((x) => (x === step ? { ...x, done: !x.done } : x)) })
             }
           />
-          {step.name}
+          {tr(step.name)}
         </label>
       ))}
       <div className="actions">
         {["plan", "permission"].includes(work.phase) && (
           <>
             <button className="primary" onClick={() => s.approve(index)}>
-              Approve
+              {tr("Approve")}
             </button>
-            <button onClick={() => s.patch(index, { phase: "stopped" })}>Decline</button>
+            <button onClick={() => s.patch(index, { phase: "stopped" })}>{tr("Decline")}</button>
           </>
         )}
-        {work.patches && <button onClick={() => s.open("Changes", index)}>Changes</button>}
-        {busy(turn) && <button onClick={() => s.patch(index, { phase: "stopped" })}>Stop</button>}
+        {work.patches && <button onClick={() => s.open("Changes", index)}>{tr("Changes")}</button>}
+        {busy(turn) && <button onClick={() => s.patch(index, { phase: "stopped" })}>{tr("Stop")}</button>}
       </div>
     </section>
   ))
@@ -387,21 +388,21 @@ function Artifacts({ s }: Props) {
   const block=t.reply.blocks.find(kind=>kind===s.block)
   if(block && !work.answer)return <>
     <div className="actions">
-      <button onClick={()=>s.reveal(i)}>↖ Message #{i+1}</button>
-      <button onClick={()=>s.open("Artifacts",i)}>Full response</button>
-      <button onClick={()=>s.attach({kind:"Artifact",name:block+" #"+(i+1),index:i,text:replyText({...t.reply,blocks:[block]})})}>Add to prompt</button>
+      <button onClick={()=>s.reveal(i)}>{tr("↖ Message #")}{i+1}</button>
+      <button onClick={()=>s.open("Artifacts",i)}>{tr("Full response")}</button>
+      <button onClick={()=>s.attach({kind:"Artifact",name:block+" #"+(i+1),index:i,text:replyText({...t.reply,blocks:[block]})})}>{tr("Add to prompt")}</button>
     </div>
     <div className="chat-blocks"><ReplyBlock kind={block} seed={t.reply.seed}/></div>
   </>
   const hasChart = t.reply.blocks.includes("chart") && !work.answer
   const values = work.chart ?? series[t.reply.seed % 3]
-  const value = work.artifact ?? work.answer ?? replyText(t.reply)
+  const value = work.artifact ?? tr(work.answer) ?? replyText(t.reply)
   const exported = hasChart
     ? value + "\n\n" + months.map((m, k) => m + " " + values[k] + "%").join(" · ")
     : value
   return (
     <>
-      <select aria-label="Artifact library" value={i} onChange={(e) => s.select(Number(e.target.value))}>
+      <select aria-label={tr("Artifact library")} value={i} onChange={(e) => s.select(Number(e.target.value))}>
         {items.map(({ t, i }) => (
           <option key={i} value={i}>
             #{i + 1} · {t.prompt.text}
@@ -409,27 +410,27 @@ function Artifacts({ s }: Props) {
         ))}
       </select>
       <div className="actions">
-        <button onClick={() => toggle(!preview)}>{preview ? "Edit Markdown" : "Preview"}</button>
-        <button onClick={() => s.reveal(i)}>Original</button>
+        <button onClick={() => toggle(!preview)}>{tr(preview ? "Edit Markdown" : "Preview")}</button>
+        <button onClick={() => s.reveal(i)}>{tr("Original")}</button>
         <button onClick={() => downloadFile({ name: "artifact-" + (i + 1) + ".md", text: exported })}>
-          Export
+          {tr("Export")}
         </button>
         <button onClick={() => s.attach({ kind: "Artifact", index:i, name: "Artifact #" + (i + 1), text: exported })}>
-          Add to prompt
+          {tr("Add to prompt")}
         </button>
       </div>
       {hasChart && (
         <>
           <VisualBlock kind="chart" seed={t.reply.seed} values={values} />
           <details>
-            <summary>Edit chart</summary>
+            <summary>{tr("Edit chart")}</summary>
             <div className="chart-editor">
               {months.map((m, k) => (
                 <label key={m}>
-                  {m}
+                  {tr(m)}
                   <input
                     type="number"
-                    aria-label={m + " percent"}
+                    aria-label={tr(m) + " %"}
                     min={0}
                     max={100}
                     value={values[k]}
@@ -444,7 +445,7 @@ function Artifacts({ s }: Props) {
                 </label>
               ))}
               <button onClick={() => s.change(i, { ...t, work: { ...work, chart: undefined } })}>
-                Reset chart
+                {tr("Reset chart")}
               </button>
             </div>
           </details>
@@ -452,7 +453,7 @@ function Artifacts({ s }: Props) {
       )}
       {!preview ? (
         <textarea
-          aria-label="Artifact text"
+          aria-label={tr("Artifact text")}
           rows={16}
           value={value}
           onChange={(e) => s.change(i, { ...t, work: { ...work, artifact: e.target.value } })}
@@ -483,17 +484,17 @@ function CompareResponses({ s }: Props) {
         ↖ {t.prompt.text}
       </button>
       <div className="actions">
-        <select aria-label="Second model" value={model} onChange={(e) => setModel(e.target.value)}>
+        <select aria-label={tr("Second model")} value={model} onChange={(e) => setModel(e.target.value)}>
           {models.map((m) => (
-            <option key={m}>{m}</option>
+            <option key={m} value={m}>{tr(m)}</option>
           ))}
         </select>
-        <select aria-label="Second agent" value={agent} onChange={(e) => setAgent(e.target.value)}>
+        <select aria-label={tr("Second agent")} value={agent} onChange={(e) => setAgent(e.target.value)}>
           {agents.map((a) => (
-            <option key={a.id}>{a.name}</option>
+            <option key={a.id} value={a.name}>{tr(a.name)}</option>
           ))}
         </select>
-        <button onClick={() => s.compare(s.index, model, agent)}>Compare</button>
+        <button onClick={() => s.compare(s.index, model, agent)}>{tr("Compare")}</button>
       </div>
       <div className="comparison">
         {t.work?.alternatives?.map((alt, i) => {
@@ -508,15 +509,15 @@ function CompareResponses({ s }: Props) {
           }
           return (
             <section key={i} className="work-section">
-              <strong>{alt.model}</strong>
-              <small>{alt.agent}</small>
+              <strong>{tr(alt.model)}</strong>
+              <small>{tr(alt.agent)}</small>
               <div className="actions">
                 <button className="primary" onClick={() => s.change(s.index, result)}>
-                  {t.work?.selection === i ? "Selected" : "Choose"}
+                  {tr(t.work?.selection === i ? "Selected" : "Choose")}
                 </button>
-                <button onClick={() => s.requestFork(s.index, result)}>Fork</button>
+                <button onClick={() => s.requestFork(s.index, result)}>{tr("Fork")}</button>
               </div>
-              {result.work.answer ??
+              {tr(result.work.answer) ??
                 alt.reply.blocks.map((kind) => <ReplyBlock key={kind} kind={kind} seed={alt.reply.seed} />)}
             </section>
           )
@@ -540,24 +541,24 @@ function Contents({ s }: Props) {
     case "Memory":
       return (
         <>
-          <small>{s.project} · Shared by sessions in this project. Saved locally.</small>
-          <h3>Instructions</h3>
+          <small>{projectLabel(s.project)} {tr("· Shared by sessions in this project. Saved locally.")}</small>
+          <h3>{tr("Instructions")}</h3>
           <textarea
-            aria-label="Instructions"
+            aria-label={tr("Instructions")}
             rows={6}
             value={s.memory.instructions}
-            placeholder="How should agents work in this project?"
+            placeholder={tr("How should agents work in this project?")}
             onChange={(e) => s.remember({ ...s.memory, instructions: e.target.value })}
           />
-          <h3>Conventions</h3>
+          <h3>{tr("Conventions")}</h3>
           <textarea
-            aria-label="Conventions"
+            aria-label={tr("Conventions")}
             rows={5}
             value={s.memory.conventions}
-            placeholder="Language, naming, tests…"
+            placeholder={tr("Language, naming, tests…")}
             onChange={(e) => s.remember({ ...s.memory, conventions: e.target.value })}
           />
-          <h3>History</h3>
+          <h3>{tr("History")}</h3>
           {s.chats.sessions
             .filter((x) => (x.turns[0].prompt.project ?? conversations.name) === s.project)
             .map((x) => (
@@ -578,20 +579,20 @@ function Contents({ s }: Props) {
     case "Context":
       return (
         <>
-          <small>≈ {s.context.tokens.toLocaleString()} / 128,000 tokens · local estimate</small>
+          <small>≈ {s.context.tokens.toLocaleString(locale())} / {(128000).toLocaleString(locale())} {tr("tokens · local estimate")}</small>
           <progress max={128000} value={s.context.tokens} />
           <div className="actions">
             <button onClick={s.compact} disabled={!s.turns.length}>
-              Compact history
+              {tr("Compact history")}
             </button>
-            <button onClick={() => s.setContext({ excluded: [] })}>Reset context</button>
-            <button onClick={() => s.open("Memory")}>Project memory</button>
+            <button onClick={() => s.setContext({ excluded: [] })}>{tr("Reset context")}</button>
+            <button onClick={() => s.open("Memory")}>{tr("Project memory")}</button>
           </div>
           {s.context.parts.map((p) => (
             <div key={p.id} className="context-part">
               <input
                 type="checkbox"
-                aria-label={"Include " + p.name}
+                aria-label={tr("Include " + p.name)}
                 checked={p.included}
                 disabled={p.id === "system"}
                 onChange={() =>
@@ -605,13 +606,13 @@ function Contents({ s }: Props) {
               />
               <details>
                 <summary>
-                  {p.name} · {p.tokens}
+                  {tr(p.name)} · {p.tokens}
                 </summary>
-                <pre>{p.text}</pre>
+                <pre>{p.id==="system"?tr(p.text):p.text}</pre>
               </details>
               {p.id.startsWith("draft") && (
                 <button
-                  title="Remove context"
+                  title={tr("Remove context")}
                   onClick={() => s.removeSource(Number(p.id.slice(5)))}
                 >
                   <X size={13} />
@@ -627,13 +628,13 @@ function Contents({ s }: Props) {
         sources.map(({ src, i }, j) => (
           <details key={j} className="work-section">
             <summary>
-              {src.kind} · {src.name}
+              {tr(src.kind)} · {src.name}
             </summary>
             <pre>{src.text}</pre>
             <div className="actions">
-              <button onClick={() => s.reveal(i)}>Message #{i + 1}</button>
-              {s.canVisit(src)&&<button onClick={()=>s.visit(src)}>Open source</button>}
-              <button onClick={() => s.attach(src)}>Reuse</button>
+              <button onClick={() => s.reveal(i)}>{tr("Message #")}{i + 1}</button>
+              {s.canVisit(src)&&<button onClick={()=>s.visit(src)}>{tr("Open source")}</button>}
+              <button onClick={() => s.attach(src)}>{tr("Reuse")}</button>
             </div>
           </details>
         ))
@@ -667,21 +668,20 @@ export function Checkpoint({ s }: Props) {
   }, [])
   return (
     <dialog ref={ref} className="checkpoint" onClose={() => s.setRestore(undefined)}>
-      <h3>Restore before message #{s.restore! + 1}?</h3>
+      <h3>{tr("Restore before message #")}{s.restore! + 1}?</h3>
       <p>
-        Restoring files replaces the current workspace’s local files, including later edits. Restoring chat opens a
-        separate session and keeps the original history.
+        {tr("Restoring files replaces the current workspace’s local files, including later edits. Restoring chat opens a separate session and keeps the original history.")}
       </p>
       {["files", "chat", "both"].map((x) => (
         <label key={x}>
           <input type="radio" name="scope" checked={choice === x} onChange={() => choose(x)} />
-          {x === "files" ? "Files only" : x === "chat" ? "Chat only" : "Files and chat"}
+          {tr(x === "files" ? "Files only" : x === "chat" ? "Chat only" : "Files and chat")}
         </label>
       ))}
       <div className="actions">
-        <button onClick={() => ref.current?.close()}>Cancel</button>
+        <button onClick={() => ref.current?.close()}>{tr("Cancel")}</button>
         <button className="primary" onClick={() => s.restoreCheckpoint(choice)}>
-          Restore
+          {tr("Restore")}
         </button>
       </div>
     </dialog>

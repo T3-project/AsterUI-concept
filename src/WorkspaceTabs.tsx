@@ -1,3 +1,4 @@
+import { tr } from "./i18n"
 import { useLayoutEffect, useRef } from "react"
 import {
   EllipsisVertical,
@@ -47,7 +48,7 @@ export function WorkspaceTabs({ s, visible, compact, focused, close, run, hint }
         {visible && (
           <div
             role="tablist"
-            aria-label="Open tools"
+            aria-label={tr("Open tools")}
             onWheel={(e) => {
               e.currentTarget.scrollLeft += e.deltaY
             }}
@@ -58,8 +59,8 @@ export function WorkspaceTabs({ s, visible, compact, focused, close, run, hint }
                 <div key={name} data-active={s.tool === name}>
                   <button
                     role="tab"
-                    aria-label={name}
-                    title={name}
+                    aria-label={tr(name)}
+                    title={tr(name)}
                     ref={s.tool === name ? active : null}
                     aria-selected={s.tool === name}
                     onClick={() => s.open(name, s.index)}
@@ -68,9 +69,9 @@ export function WorkspaceTabs({ s, visible, compact, focused, close, run, hint }
                     }}
                   >
                     <Icon size={14} />
-                    <span>{name}</span>
+                    <span>{tr(name)}</span>
                   </button>
-                  <button title={"Close " + name} aria-label={"Close " + name} onClick={() => close(name)}>
+                  <button title={tr("Close " + name)} aria-label={tr("Close " + name)} onClick={() => close(name)}>
                     <X size={12} />
                   </button>
                 </div>
@@ -80,8 +81,8 @@ export function WorkspaceTabs({ s, visible, compact, focused, close, run, hint }
         )}
         <button
           className="canvas-add"
-          title="Open tool"
-          aria-label="Open tool"
+          title={tr("Open tool")}
+          aria-label={tr("Open tool")}
           aria-haspopup="menu"
           popoverTarget="canvas-tools"
         >
@@ -93,8 +94,8 @@ export function WorkspaceTabs({ s, visible, compact, focused, close, run, hint }
         className="canvas-more"
         popoverTarget="canvas-options"
         aria-haspopup="menu"
-        aria-label="Workspace actions"
-        title="Workspace actions"
+        aria-label={tr("Workspace actions")}
+        title={tr("Workspace actions")}
       >
         <EllipsisVertical size={16} />
       </button>
@@ -113,7 +114,7 @@ export function WorkspaceTabs({ s, visible, compact, focused, close, run, hint }
             ))}
           </div>
         ))}
-        {!groups.length && <p>All tools are open</p>}
+        {!groups.length && <p>{tr("All tools are open")}</p>}
       </TitlebarMenu>
       <TitlebarMenu id="canvas-options" label="Workspace actions">
         <div>

@@ -1,3 +1,4 @@
+import { tr, projectLabel, tabLabel } from "./i18n"
 import { useId, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import {
@@ -30,8 +31,8 @@ export function LinkPicker({ s }: { s: Studio }) {
       <button
         className="link-picker"
         ref={trigger}
-        title={"Workspace · " + s.linkMode}
-        aria-label={"Workspace link · " + s.linkMode}
+        title={tr("Workspace · " + s.linkMode)}
+        aria-label={tr("Workspace link · " + s.linkMode)}
         popoverTarget={id}
         aria-haspopup="menu"
         data-mode={s.linkMode}
@@ -67,15 +68,22 @@ export function LinkPicker({ s }: { s: Studio }) {
           ))}
         </div>
         <p>
-          {s.linkMode === "Independent"
+          {tr(s.linkMode === "Independent"
             ? "Only items you attach are shared."
             : s.linkMode === "Linked"
               ? "Share the active file, selection or tab."
-              : "Share context and follow draft changes in Files."}
+              : "Share context and follow draft changes in Files.")}
         </p>
       </TitlebarMenu>
     </>
   )
+}
+
+function displayName(src:Source){
+  if (src.kind === "Project") return projectLabel(src.name)
+  if(src.kind==="Browser"||src.kind==="Terminal")return tabLabel(src.name)
+  if(src.kind==="Agent"||src.kind==="Artifact")return tr(src.name)
+  return src.name
 }
 
 function HoverSource({ src, children }: { src: Source; children: ReactNode }) {
@@ -98,15 +106,15 @@ function HoverSource({ src, children }: { src: Source; children: ReactNode }) {
         createPortal(
           <aside className="context-preview" style={pos}>
             <strong>
-              {src.kind} · {src.name}
+              {tr(src.kind)} · {displayName(src)}
             </strong>
             <small>
-              {src.missing
+              {tr(src.missing
                 ? "Source missing · last snapshot"
                 : src.live
                   ? "Live · captured on send"
-                  : "Snapshot"}
-              {src.pinned ? " · Pinned" : ""}
+                  : "Snapshot")}
+              {src.pinned ? " "+tr("· Pinned") : ""}
             </small>
             <pre>{src.kind === "Terminal" ? src.text.slice(-400) : src.text.slice(0, 400)}</pre>
           </aside>,
@@ -131,16 +139,16 @@ export function Chip({ s, src, index }: { s: Studio; src: Source; index: number 
           className="chip-name"
           disabled={!s.canVisit(src)}
           onClick={() => s.visit(src)}
-          aria-label={"Reveal " + src.name}
+          aria-label={tr("Reveal " + src.name)}
         >
           <Icon size={13} />
-          <span>{src.name}</span>
+          <span>{displayName(src)}</span>
         </button>
       </HoverSource>
       {canLink && (
         <button
-          title={live}
-          aria-label={live}
+          title={tr(live)}
+          aria-label={tr(live)}
           aria-pressed={!!src.live}
           onClick={() => s.setSource(index, { ...src, live: !src.live, missing: false })}
         >
@@ -148,14 +156,14 @@ export function Chip({ s, src, index }: { s: Studio; src: Source; index: number 
         </button>
       )}
       <button
-        title={pin}
-        aria-label={pin}
+        title={tr(pin)}
+        aria-label={tr(pin)}
         aria-pressed={!!src.pinned}
         onClick={() => s.setSource(index, { ...src, pinned: !src.pinned })}
       >
         <Pin size={12} />
       </button>
-      <button title="Remove context" aria-label={"Remove " + src.name} onClick={() => s.removeSource(index)}>
+      <button title={tr("Remove context")} aria-label={tr("Remove " + src.name)} onClick={() => s.removeSource(index)}>
         <X size={12} />
       </button>
     </div>
@@ -172,11 +180,11 @@ export function MessageLinks({ s, index }: { s: Studio; index: number }) {
     s.canVisit(src) ? (
       <button className="source-label" key={i} title={src.text.slice(0, 500)} onClick={() => s.visit(src)}>
         <ArrowUpRight size={12} />
-        {src.name}
+        {displayName(src)}
       </button>
     ) : (
       <small key={i} className="source-label" title={src.text.slice(0, 500)}>
-        {src.kind} · {src.name}
+        {tr(src.kind)} · {displayName(src)}
       </small>
     ),
   )
@@ -187,8 +195,8 @@ export function BranchIndicator({ s }: { s: Studio }) {
   return (
     <button
       className="link-picker"
-      title="Isolated workspace · Compare files"
-      aria-label="Compare workspace files"
+      title={tr("Isolated workspace · Compare files")}
+      aria-label={tr("Compare workspace files")}
       onClick={() => {
         s.open("Compare")
         s.setCompareFiles(true)

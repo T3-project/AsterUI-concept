@@ -1,3 +1,4 @@
+import { tr } from "./i18n"
 import { useRef, useState, type SyntheticEvent } from "react"
 import { PanelLeft, PanelLeftDashed, PanelLeftOpen } from "lucide-react"
 import { sidebarModes, type SidebarMode } from "./preferences"
@@ -29,13 +30,13 @@ export function AsterLogo({ sidebarVisible, mode, onClick, onModeChange, shortcu
       <button
         type="button"
         className="logo-button aster-logo"
-        aria-label={label}
+        aria-label={tr(label)}
         aria-pressed={sidebarVisible}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls="aster-menu"
-        aria-description="Nhấp chuột phải hoặc nhấn Shift+F10 để chọn chế độ thanh bên"
-        title={[label, shortcut, "Chuột phải để chọn chế độ thanh bên"].filter(Boolean).join(" · ")}
+        aria-description={tr("Nhấp chuột phải hoặc nhấn Shift+F10 để chọn chế độ thanh bên")}
+        title={tr([label, shortcut, "Chuột phải để chọn chế độ thanh bên"].filter(Boolean).join(" · "))}
         onClick={onClick}
         onContextMenu={showMenu}
         onKeyDown={(event) => {

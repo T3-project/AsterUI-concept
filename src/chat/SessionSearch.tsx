@@ -1,3 +1,4 @@
+import { tr, projectLabel } from "../i18n"
 import { useId, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react"
 import {
   Bell,
@@ -22,7 +23,7 @@ import { read } from "../storage"
 import type { useNotifications } from "../useNotifications"
 import "./session-search.css"
 
-type Result = { title: string; snippet?: string; hint?: string; Icon: LucideIcon; run: () => void }
+type Result = { alias?: string; title: string; snippet?: string; hint?: string; Icon: LucideIcon; run: () => void }
 export default function SessionSearch({
   s,
   ref,
@@ -64,21 +65,21 @@ export default function SessionSearch({
   function results(): Result[] {
     if (!open) return []
     const commandsList: Result[] = commands.map((c) => ({
-      title: c.title,
+      title: tr(c.title),alias:c.title,
       hint: binding(c, profile),
-      snippet: prefix === "?" ? c.scope : undefined,
+      snippet: prefix === "?" ? tr(c.scope) : undefined,
       Icon: isFilePanel(c.id) ? icons[c.id] : tools.includes(c.id as Tool) ? icons[c.id as Tool] : prefix === "?" ? Keyboard : Command,
       run: () => run(c.id),
     }))
     const filter = (a: Result[]) =>
-      a.filter((r) => normalize([r.title, r.snippet, r.hint].join(" ")).includes(term))
+      a.filter((r) => normalize([r.title, r.snippet, r.hint,r.alias].join(" ")).includes(term))
     switch (prefix) {
       case ">":
         return filter(commandsList)
       case "?":
         return filter([
           ...commandsList,
-          ...builtins.map(([title, hint]) => ({ title, hint, Icon: Keyboard, run: () => run("keys") })),
+          ...builtins.map(([title, hint]) => ({ title:tr(title), hint, Icon: Keyboard, run: () => run("keys") })),
         ])
       case "@":
         return filter([
@@ -93,13 +94,13 @@ export default function SessionSearch({
           })),
         ])
       case "#":
-        return filter(names.map((title) => ({ title, Icon: Folder, run: () => project(title) })))
+        return filter(names.map((title) => ({ title: projectLabel(title), alias: title, Icon: Folder, run: () => project(title) })))
       case ":":
         return filter(
           agents.map((a) => ({
-            title: a.name,
+            title: tr(a.name),
             Icon: Bot,
-            snippet: "Add agent to prompt",
+            snippet: tr("Add agent to prompt"),
             run: () => {
               s.configure({ ...s.options, agent: a.name })
               s.attach({ kind: "Agent", name: a.name, text: a.activity })
@@ -111,12 +112,12 @@ export default function SessionSearch({
           ...s.inbox.map((j, i) => ({
             title: j.turn.prompt.text,
             Icon: Bot,
-            snippet: j.agent + " · " + j.work.phase,
+            snippet: tr(j.agent) + " · " + tr(j.work.phase),
             run: () => showJob(i),
           })),
           ...alerts.items.map((a) => ({
-            title: a.title,
-            snippet: a.detail,
+            title: tr(a.title),
+            snippet: a.id==="review"||a.id==="plan"?tr(a.detail):a.detail,
             Icon: Bell,
             run: () => {
               alerts.markRead(a.id)
@@ -174,8 +175,8 @@ export default function SessionSearch({
       <input
         ref={input}
         role="combobox"
-        aria-label="Search Session"
-        placeholder="Search or run a command"
+        aria-label={tr("Search Session")}
+        placeholder={tr("Search or run a command")}
         autoComplete="off"
         aria-expanded={open}
         aria-controls={id}
@@ -201,11 +202,11 @@ export default function SessionSearch({
         }}
       />
       {query ? (
-        <button aria-label="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={() => begin("")}>
+        <button aria-label={tr("Clear search")} onMouseDown={(e) => e.preventDefault()} onClick={() => begin("")}>
           <X size={13} />
         </button>
       ) : (
-        <button title="Command Palette" onMouseDown={(e) => e.preventDefault()} onClick={() => begin(">")}>
+        <button title={tr("Command Palette")} onMouseDown={(e) => e.preventDefault()} onClick={() => begin(">")}>
           <kbd>{binding(commands[0], profile) || ">"}</kbd>
         </button>
       )}
@@ -215,12 +216,12 @@ export default function SessionSearch({
             {[" > Commands", " @ Files", " # Projects", " : Agents", " ! Inbox", " * Bookmarks", " ? Keys"].map(
               (label) => (
                 <button key={label} aria-pressed={prefix === label[1]} onClick={() => begin(label[1])}>
-                  {label.trim()}
+                  {label[1]} {tr(label.slice(3))}
                 </button>
               ),
             )}
           </div>
-          {!rows.length && <p>No results</p>}
+          {!rows.length && <p>{tr("No results")}</p>}
           <div role="listbox" id={id} ref={list}>
             {rows.map(({ title, snippet, hint, Icon }, i) => (
               <div role="option" key={i} id={id + i} aria-selected={selected === i} onClick={() => choose(i)}>

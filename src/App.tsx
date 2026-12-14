@@ -1,3 +1,4 @@
+import { tr, projectLabel } from "./i18n"
 import {
   Archive, Check, ChevronDown, ChevronRight, EllipsisVertical, Files,
   Folder, FolderPlus, FolderOpen, Minus, X, FilePlus2, GitFork, Maximize, MessageSquareCheck, Minimize, PanelRight, Plus,
@@ -207,7 +208,7 @@ export default function App() {
         projects.select(name)
         showChat()
         chats.open(x.id)
-      }}><span>Draft · {x.title}</span></button>)}
+      }}><span>{tr("Draft ·")} {x.title}</span></button>)}
     </div>
   }
 
@@ -433,8 +434,8 @@ export default function App() {
     <>
       <section className="window" aria-label="Aster">
         <header className="titlebar" data-tools={rightOpen}>
-          <button className="window-glyph" disabled title="Close window · desktop" aria-label="Close window"><X size={14} /></button>
-          <button className="window-glyph" disabled title="Minimize window · desktop" aria-label="Minimize window"><Minus size={14} /></button>
+          <button className="window-glyph" disabled title={tr("Close window · desktop")} aria-label={tr("Close window")}><X size={14} /></button>
+          <button className="window-glyph" disabled title={tr("Minimize window · desktop")} aria-label={tr("Minimize window")}><Minus size={14} /></button>
           <AsterLogo sidebarVisible={sidebarVisible} mode={settings.sidebarMode}
             shortcut={keys.hint("sidebar")}
             onModeChange={sidebarMode => {
@@ -459,8 +460,8 @@ export default function App() {
             <button
               type="button"
               className="canvas-expand"
-              aria-label={expandLabel}
-              title={expandLabel+" · "+keys.hint("expand")}
+              aria-label={tr(expandLabel)}
+              title={tr(expandLabel+" · "+keys.hint("expand"))}
               onClick={() => setRightView(expanded ? "split" : "expanded")}
             >
               {expanded ? (
@@ -473,8 +474,8 @@ export default function App() {
           <button
             type="button"
             className="logo-button right-toggle"
-            aria-label={rightLabel}
-            title={rightLabel+" · "+keys.hint("right")}
+            aria-label={tr(rightLabel)}
+            title={tr(rightLabel+" · "+keys.hint("right"))}
             aria-expanded={rightOpen}
             aria-controls="right-canvas"
             onClick={() => {
@@ -505,13 +506,13 @@ export default function App() {
             <aside
               className="sidebar" data-rail={rail && !floating} data-compact={settings.compact}
               data-menu-open={isProjectMenuOpen || isSortMenuOpen}
-              aria-label="Thanh bên"
+              aria-label={tr("Thanh bên")}
               aria-hidden={!isSidebarOpen}
               inert={!isSidebarOpen}
             >
-              <button type="button" className="sidebar-item" title={"New Session · "+keys.hint("new")} aria-label="New Session" onClick={()=>newSession()}>
+              <button type="button" className="sidebar-item" title={tr("New Session · "+keys.hint("new"))} aria-label={tr("New Session")} onClick={()=>newSession()}>
                 <Plus />
-                <span>New Session</span>
+                <span>{tr("New Session")}</span>
               </button>
               <AgentPanel studio={studio} showJob={keys.showJob} />
               <Automations studio={studio} />
@@ -524,13 +525,13 @@ export default function App() {
                   aria-expanded={isConversationsOpen}
                   onClick={() => setIsConversationsOpen((open) => !open)}
                 >
-                  <span>Conversations</span>
+                  <span>{tr("Conversations")}</span>
                   <ChevronDown className={`sidebar-chevron${isConversationsOpen ? "" : " is-collapsed"}`} />
                 </button>
                 <button
                   type="button"
                   className="sidebar-add-button"
-                  aria-label="New Session"
+                  aria-label={tr("New Session")}
                   data-tooltip="New Session"
                   onClick={()=>newSession(defaultProject.name)}
                 >
@@ -548,14 +549,14 @@ export default function App() {
                   aria-expanded={isProjectsOpen}
                   onClick={() => setIsProjectsOpen((open) => !open)}
                 >
-                  <span>Projects</span>
+                  <span>{tr("Projects")}</span>
                   <ChevronDown className={`sidebar-chevron${isProjectsOpen ? "" : " is-collapsed"}`} />
                 </button>
                 <div className="sidebar-section-actions" ref={projectMenuRef}>
                   <button
                     type="button"
                     className="sidebar-icon-button"
-                    aria-label="New or Open Project"
+                    aria-label={tr("New or Open Project")}
                     data-tooltip="New or Open Project"
                     aria-haspopup="menu"
                     aria-expanded={isProjectMenuOpen}
@@ -585,7 +586,7 @@ export default function App() {
                     <button
                       type="button"
                       className="sidebar-icon-button"
-                      aria-label="Sort by"
+                      aria-label={tr("Sort by")}
                       data-tooltip="Sort by"
                       aria-haspopup="menu"
                       aria-expanded={isSortMenuOpen}
@@ -615,7 +616,7 @@ export default function App() {
                 </div>
               </div>
               {isProjectsOpen && projects.names.length > 0 && (
-                <div className="conversation-list project-list" ref={projectList} role="group" aria-label="Projects">
+                <div className="conversation-list project-list" ref={projectList} role="group" aria-label={tr("Projects")}>
                   {sortedProjects.map(name => {
                     const sessions = groups.get(name)!
                     const open = !collapsedProjects.includes(name)
@@ -625,12 +626,12 @@ export default function App() {
                         <div className="conversation-row">
                           {(sessions.length > 0 || draftsInProject) && (
                             <button type="button" className="conversation-toggle" aria-expanded={open}
-                              aria-label={`${open ? "Collapse" : "Expand"} ${name}`}
+                              aria-label={tr(`${open ? "Collapse" : "Expand"} ${name}`)}
                               onClick={() => setCollapsedProjects(old => open ? [...old, name] : old.filter(n => n !== name))}>
                               <ChevronRight size={13} />
                             </button>
                           )}
-                          <button type="button" title={projectFor(name,projects.items).location} className="sidebar-item"
+                          <button type="button" title={tr(projectFor(name,projects.items).location)} className="sidebar-item"
                             aria-current={name === currentProject ? "true" : undefined}
                             onClick={() => openProject(name)}>
                             <Folder /><span>{name}</span>
@@ -649,15 +650,15 @@ export default function App() {
                 </div>
               )}
               {archived.length>0&&<>
-                <button className="sidebar-item archived-button" aria-expanded={archive} onClick={()=>toggleArchive(!archive)}><Archive/><span>Archived · {archived.length}</span></button>
+                <button className="sidebar-item archived-button" aria-expanded={archive} onClick={()=>toggleArchive(!archive)}><Archive/><span>{tr("Archived ·")} {archived.length}</span></button>
                 {archive&&<ConversationList sessions={archived} {...listProps} label="Archived"/>}
               </>}
               <button
                 type="button"
-                className="sidebar-item sidebar-item-bottom" title={"Settings · "+keys.hint("settings")} aria-label="Settings" onClick={() => settingsDialog.current?.showModal()}
+                className="sidebar-item sidebar-item-bottom" title={tr("Settings · "+keys.hint("settings"))} aria-label={tr("Settings")} onClick={() => settingsDialog.current?.showModal()}
               >
                 <SlidersHorizontal />
-                <span>Settings</span>
+                <span>{tr("Settings")}</span>
               </button>
 
             </aside>
@@ -668,11 +669,11 @@ export default function App() {
               className="sidebar-resizer"
               role="separator"
               aria-orientation="vertical"
-              aria-label="Kéo để đổi chiều rộng thanh bên"
+              aria-label={tr("Kéo để đổi chiều rộng thanh bên")}
               aria-valuemin={SIDEBAR_MIN}
               aria-valuemax={sidebarMax}
               aria-valuenow={sidebarWidth}
-              title="Kéo để đổi chiều rộng"
+              title={tr("Kéo để đổi chiều rộng")}
               tabIndex={0}
               onPointerDown={startResize}
               onPointerMove={moveResize}
@@ -691,7 +692,7 @@ export default function App() {
             />
           </div>
           {compact && isSidebarOpen && (
-            <button type="button" className="sidebar-backdrop" aria-label="Đóng thanh bên" onClick={showChat} />
+            <button type="button" className="sidebar-backdrop" aria-label={tr("Đóng thanh bên")} onClick={showChat} />
           )}
           <div className="window-content chat-canvas" inert={expanded || (compact && isSidebarOpen)}
             style={{ "--chat-font": settings.chatSize + "px" } as CSSProperties}
@@ -715,7 +716,7 @@ export default function App() {
             <div
               className="sidebar-resizer"
               role="separator"
-              aria-label="Đổi chiều rộng canvas bên phải"
+              aria-label={tr("Đổi chiều rộng canvas bên phải")}
               aria-orientation="vertical"
               aria-valuemin={rightMin}
               aria-valuemax={rightMax}
@@ -735,9 +736,9 @@ export default function App() {
               }}
             />
             <div className="window-content canvas-toolbar">
-              {!standard&&<div className="tool-title"><ToolIcon size={15}/>{canvasMode}</div>}
-              {canvasMode==="Terminal"&&<button className="mini" onClick={()=>studio.attach(studio.terminalSource)}>Send output</button>}
-              {canvasMode==="Files"&&fileOrigin>=0&&!studio.selection&&<button className="mini" title="Jump to request" onClick={()=>studio.reveal(fileOrigin)}>↖ #{fileOrigin+1}</button>}
+              {!standard&&<div className="tool-title"><ToolIcon size={15}/>{tr(canvasMode)}</div>}
+              {canvasMode==="Terminal"&&<button className="mini" onClick={()=>studio.attach(studio.terminalSource)}>{tr("Send output")}</button>}
+              {canvasMode==="Files"&&fileOrigin>=0&&!studio.selection&&<button className="mini" title={tr("Jump to request")} onClick={()=>studio.reveal(fileOrigin)}>↖ #{fileOrigin+1}</button>}
 
               {canvasMode === "Files" && <>
                 <FileBar key={project.id} drafts={drafts} showExplorer={showExplorer}/>
@@ -750,8 +751,8 @@ export default function App() {
               <button
                 type="button"
                 className="logo-button right-toggle"
-                aria-label={islandLabel}
-                title={islandLabel}
+                aria-label={tr(islandLabel)}
+                title={tr(islandLabel)}
                 style={{display:standard?undefined:"none"}} disabled={islandMax < islandMin}
                 aria-expanded={islandOpen}
                 aria-controls="right-island"
@@ -768,11 +769,11 @@ export default function App() {
                     onStatus={setEditorStatus} onSelection={studio.setSelection}>
                       <div className="empty-editor">
                         <FolderOpen size={25} strokeWidth={1.4}/>
-                        <strong>{currentProject}</strong>
-                        <span title={project.location}>{project.location}</span>
+                        <strong>{projectLabel(currentProject)}</strong>
+                        <span title={tr(project.location)}>{tr(project.location)}</span>
                         <button type="button" onClick={() => keys.run(drafts.files.length ? "open" : "file")}>
                           {drafts.files.length ? <Search size={14}/> : <FilePlus2 size={14}/>}
-                          {drafts.files.length ? "Open file" : "Create file"}
+                          {tr(drafts.files.length ? "Open file" : "Create file")}
                         </button>
                       </div>
                   </EditorDeck>
@@ -791,7 +792,7 @@ export default function App() {
                 <div
                   className="sidebar-resizer island-resizer"
                   role="separator"
-                  aria-label="Đổi chiều rộng đảo bên phải"
+                  aria-label={tr("Đổi chiều rộng đảo bên phải")}
                   aria-orientation="vertical"
                   aria-valuemin={0}
                   aria-valuemax={islandMax}
@@ -829,7 +830,7 @@ export default function App() {
                         [GitFork, "Source Control", "Source Control"],
                         [MessageSquareCheck, "Reviews", "Reviews"],
                       ] as const).map(([Icon, label, value]) => (
-                        <button key={label} type="button" title={label} aria-label={label}
+                        <button key={label} type="button" title={tr(label)} aria-label={tr(label)}
                           aria-pressed={fileTool === value}
                           onClick={() => isFilePanel(value) ? studio.open(value) : setFileTool(value)}>
                           <Icon size={16} />
@@ -875,7 +876,7 @@ export default function App() {
             ref={projectMenuPanelRef}
             className="sidebar-menu"
             role="menu"
-            aria-label="New or Open Project"
+            aria-label={tr("New or Open Project")}
             style={{ top: Math.min(projectMenuPosition.top, window.innerHeight - 122), left: projectMenuPosition.left }}
           >
             <button
@@ -890,7 +891,7 @@ export default function App() {
               }}
             >
               <FolderPlus />
-              <span className="sidebar-menu-label">New Project</span>
+              <span className="sidebar-menu-label">{tr("New Project")}</span>
             </button>
             <button type="button" role="menuitem" className="sidebar-menu-item" onClick={() => {
               setIsProjectMenuOpen(false)
@@ -899,7 +900,7 @@ export default function App() {
               projects.show("open")
             }}>
               <FolderOpen />
-              <span className="sidebar-menu-label">Open Project…</span>
+              <span className="sidebar-menu-label">{tr("Open Project…")}</span>
             </button>
             <button
               type="button"
@@ -929,7 +930,7 @@ export default function App() {
               }}
             >
               <SquareTerminal />
-              <span className="sidebar-menu-label">SSH Host…</span>
+              <span className="sidebar-menu-label">{tr("SSH Host…")}</span>
             </button>
           </div>,
           document.body,
@@ -942,7 +943,7 @@ export default function App() {
             ref={sortMenuPanelRef}
             className="sidebar-menu"
             role="menu"
-            aria-label="Sort by"
+            aria-label={tr("Sort by")}
             style={{ top: sortMenuPosition.top, left: sortMenuPosition.left }}
           >
             {SORT_OPTIONS.map((option) => (
@@ -958,7 +959,7 @@ export default function App() {
                   setSortMenuPosition(null)
                 }}
               >
-                <span className="sidebar-menu-label">{option.label}</span>
+                <span className="sidebar-menu-label">{tr(option.label)}</span>
                 {sortBy === option.value && <Check />}
               </button>
             ))}
@@ -974,8 +975,7 @@ export default function App() {
             role="tooltip"
             style={{ top: sshTipPosition.top, left: sshTipPosition.left }}
           >
-            Create a project on a machine you reach over SSH. It opens in that
-            host's own window.
+            {tr("Create a project on a machine you reach over SSH. It opens in that host's own window.")}
           </div>,
           document.body,
         )}

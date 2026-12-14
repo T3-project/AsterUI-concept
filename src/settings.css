@@ -71,6 +71,9 @@
 .settings-rows strong { font-weight: 550; }
 .settings-layout small { display: block; font-size: 12px; line-height: 1.5; color: #686d78; }
 .settings-rows small { margin-top: 4px; }
+.settings-rows label > span { min-width: 0; overflow-wrap: anywhere; }
+.settings-rows select { max-width: 48%; }
+.settings-layout nav button span { overflow-wrap: anywhere; }
 .settings-rows select {
   cursor: pointer;
   font: inherit;

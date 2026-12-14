@@ -1,3 +1,4 @@
+import { tr, projectLabel, matchesLabel,tabLabel } from "./i18n"
 import { Chip, LinkPicker } from "./ContextLinks"
 import {sourceMime,explorerMime} from "./workspaceLinks"
 import { fileDragType } from "./useFileDrop"
@@ -67,6 +68,7 @@ function Picker({
   options: string[]
 }) {
   const [choice, setValue] = useState(options[0])
+  const display=label==="Project"?projectLabel:tr
   const value = selected ?? choice
   const menuId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -78,13 +80,13 @@ function Picker({
         ref={trigger}
         type="button"
         className={`prompt-picker picker-${icon ?? "project"}`}
-        title={value}
-        aria-label={`${label}: ${value}`}
+        title={display(value)}
+        aria-label={tr(label)+": "+display(value)}
         aria-haspopup="menu"
         popoverTarget={menuId}
       >
         {activeIcon && <Icon name={activeIcon} />}
-        <span>{value}</span>
+        <span>{display(value)}</span>
         <Icon name="down" />
       </button>
       {createPortal(
@@ -92,7 +94,7 @@ function Picker({
           id={menuId}
           className="sidebar-menu prompt-menu"
           role="menu"
-          aria-label={label}
+          aria-label={tr(label)}
           popover="auto"
           onToggle={(event) => {
             const menu = event.currentTarget
@@ -138,7 +140,7 @@ function Picker({
               }}
             >
               {icon === "computer" && <Icon name={option === "Cloud" ? "cloud" : "computer"} />}
-              <span className="sidebar-menu-label">{option}</span>
+              <span className="sidebar-menu-label">{display(option)}</span>
               {option === value && <Icon name="check" />}
             </button>
           ))}
@@ -215,9 +217,9 @@ export default function PromptComposer({
       attributes: {
         class: "prompt-input prompt-markdown",
         role: "textbox",
-        "aria-label": "Prompt",
+        "aria-label": tr("Prompt"),
         "aria-multiline": "true",
-        "data-placeholder": "Ask anything, @ for context, / for actions",
+        "data-placeholder": tr("Ask anything, @ for context, / for actions"),
       },
       handlePaste(view, event): boolean {
         const text = event.clipboardData?.getData("text/plain")
@@ -351,7 +353,7 @@ export default function PromptComposer({
         ...agents.map((a) => ({ kind: "Agent", name: a.name, text: a.activity })),
       ]
   const matches = menu
-    ? candidates.filter((c) => (c.kind + " " + c.name).toLowerCase().includes(menu.token.slice(1).toLowerCase()))
+    ? candidates.filter((c) => matchesLabel(menu.token.slice(1),c.kind,c.name))
     : []
   function choose(item: Source) {
     if (!menu) return
@@ -370,13 +372,13 @@ export default function PromptComposer({
         <div
           className="suggestions"
           role="listbox"
-          aria-label="Prompt suggestions"
+          aria-label={tr("Prompt suggestions")}
           onMouseDown={(e) => e.preventDefault()}
         >
           {matches.map((item, i) => (
             <button key={i} role="option" aria-selected={cursor === i} onClick={() => choose(item)}>
-              <span>{item.name}</span>
-              <small>{item.kind}</small>
+              <span>{item.kind==="Agent"?tr(item.name):item.kind==="Project"?projectLabel(item.name):item.kind==="Terminal"||item.kind==="Browser"?tabLabel(item.name):item.name}</span>
+              <small>{item.kind==="Action" && tr(item.name)!==item.name?tr(item.name):tr(item.kind)}</small>
             </button>
           ))}
         </div>
@@ -404,7 +406,7 @@ export default function PromptComposer({
             item.tabId!==undefined && item.kind+":"+item.tabId===ref)
           if (source) s.attach(source)
         }}>
-        {overFile && <div className="prompt-drop"><Plus size={16}/>Add to prompt</div>}
+        {overFile && <div className="prompt-drop"><Plus size={16}/>{tr("Add to prompt")}</div>}
         <div className="prompt-context" inert={!isNewSession}>
           <Picker
             icon="computer"
@@ -422,7 +424,7 @@ export default function PromptComposer({
         <div className="prompt-editor">
           <div className="chips">
             {attachment && (
-              <button className="prompt-file" title="Remove attachment" onClick={() => setAttachment("")}>
+              <button className="prompt-file" title={tr("Remove attachment")} onClick={() => setAttachment("")}>
                 <span>{attachment}</span>
                 <Icon name="remove" />
               </button>
@@ -475,7 +477,7 @@ export default function PromptComposer({
                 e.target.value = ""
               }}
             />
-            <button aria-label="Attach file" title="Attach file" onClick={() => file.current?.click()}>
+            <button aria-label={tr("Attach file")} title={tr("Attach file")} onClick={() => file.current?.click()}>
               <Icon name="plus" />
             </button>
             <Picker
@@ -507,12 +509,12 @@ export default function PromptComposer({
               choose={(permission) => configure({ ...options, permission })}
             />
             {s.running >= 0 && ready && (
-              <button onClick={() => submit(true)} title="Steer current response" aria-label="Steer">
+              <button onClick={() => submit(true)} data-steer="" title={tr("Steer current response")} aria-label={tr("Steer")}>
                 <CornerUpRight size={16} />
               </button>
             )}
             {s.running >= 0 && (
-              <button title="Stop" aria-label="Stop" onClick={() => s.patch(s.running, { phase: "stopped" })}>
+              <button title={tr("Stop")} aria-label={tr("Stop")} onClick={() => s.patch(s.running, { phase: "stopped" })}>
                 <Square size={13} fill="currentColor" />
               </button>
             )}
@@ -521,8 +523,8 @@ export default function PromptComposer({
                 className="prompt-action"
                 disabled={!ready}
                 onClick={() => submit()}
-                aria-label={queue ? "Queue prompt" : "Send prompt"}
-                title={queue ? "Queue prompt" : "Send locally"}
+                aria-label={tr(queue ? "Queue prompt" : "Send prompt")}
+                title={tr(queue ? "Queue prompt" : "Send locally")}
               >
                 {queue ? <ListPlus /> : <ArrowUp />}
               </button>

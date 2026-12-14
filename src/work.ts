@@ -199,9 +199,9 @@ export function finish(turn: Turn): Turn {
           ? "Read only. Choose another permission level to prepare edits."
           : work.automation
             ? "Automation finished · " + turn.prompt.text
-            : terminal?.endsWith("File not found")
+            : (terminal?.endsWith("File not found") || terminal?.endsWith("Không tìm thấy tệp"))
               ? "The scratch terminal could not find that file. List the workspace and use its exact relative path with cat."
-            : terminal?.endsWith("Unknown command. Try help.")
+            : (terminal?.endsWith("Unknown command. Try help.") || terminal?.endsWith("Lệnh không xác định. Thử help."))
               ? "This demo terminal only supports help, ls, cat, echo, pwd and clear. Use ls to check the workspace."
             : turn.prompt.text.startsWith("/review")
               ? "Review complete. Check the changed lines and outstanding comments in Reviews."

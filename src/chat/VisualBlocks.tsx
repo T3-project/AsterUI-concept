@@ -1,3 +1,4 @@
+import { tr } from "../i18n"
 import { months, phrases, series } from "./sampleData"
 import { useId, useState } from "react"
 import { FileText, Folder, Layers } from "lucide-react"
@@ -14,7 +15,7 @@ function Chart({ variant,values=series[variant] }: { variant: number; values?:nu
     <div className="chat-chart">
       <div className="chat-chart-heading">
         <span>{phrases[variant][0]} {phrases[variant][1].toLowerCase()}</span>
-        <span>{months[selected]} <strong>{values[selected]}%</strong></span>
+        <span>{tr(months[selected])} <strong>{values[selected]}%</strong></span>
       </div>
       <div className="chat-chart-plot">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">
@@ -32,10 +33,10 @@ function Chart({ variant,values=series[variant] }: { variant: number; values?:nu
         </svg>
         {values.map((value, i) => (
           <button type="button" key={months[i]} style={{ left: i * 25 + "%" }}
-            aria-label={`${months[i]} ${value}%`} aria-pressed={selected === i}
+            aria-label={`${tr(months[i])} ${value}%`} aria-pressed={selected === i}
             onPointerEnter={() => select(i)} onClick={() => select(i)}>
             <span style={{ bottom: value + "%" }} />
-            <small>{months[i]}</small>
+            <small>{tr(months[i])}</small>
           </button>
         ))}
       </div>
@@ -46,7 +47,7 @@ function Chart({ variant,values=series[variant] }: { variant: number; values?:nu
 function Diagram({ variant }: { variant: number }) {
   const [source, left, right] = phrases[variant]
   return (
-    <div className="chat-diagram" role="img" aria-label={`${source} branches into ${left} and ${right}`}>
+    <div className="chat-diagram" role="img" aria-label={source+" "+tr("branches into")+" "+left+", "+right}>
       <span><Layers size={14} />{source}</span>
       <svg width="50%" height="34" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">
         <path d="M50 0V8Q50 16 44 16H6Q0 16 0 24V34 M50 8Q50 16 56 16H94Q100 16 100 24V34"
@@ -70,7 +71,7 @@ function Landscape({ variant }: { variant: number }) {
   return (
     <>
       <svg className="chat-landscape" viewBox="0 0 720 320" preserveAspectRatio="xMidYMid slice"
-        role="img" aria-label="A white sailboat on an alpine lake between pine-covered hills">
+        role="img" aria-label={tr("A white sailboat on an alpine lake between pine-covered hills")}>
         <defs>
           <linearGradient id={id + "sky"} x2="0" y2="1">
             <stop stopColor={top} /><stop offset="1" stopColor={horizon} />

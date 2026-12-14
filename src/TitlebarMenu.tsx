@@ -1,3 +1,4 @@
+import { tr } from "./i18n"
 import type { KeyboardEvent, ReactNode, Ref, ToggleEvent } from "react"
 import { Check, type LucideIcon } from "lucide-react"
 
@@ -51,7 +52,7 @@ export function Item({
       }}
     >
       <Icon size={14} />
-      <span className="sidebar-menu-label">{label}</span>
+      <span className="sidebar-menu-label">{tr(label)}</span>
       {shortcut && <kbd>{shortcut}</kbd>}
       {checked && <Check size={14} />}
     </button>
@@ -78,7 +79,7 @@ export function TitlebarMenu({
       role="menu"
       className="sidebar-menu titlebar-menu"
       popover="auto"
-      aria-label={label}
+      aria-label={tr(label)}
       onToggle={(event) => {
         onOpenChange?.(event.newState === "open")
         focusInitialItem(event)

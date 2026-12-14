@@ -1,3 +1,4 @@
+import { tr, projectLabel } from "../i18n"
 import { memo, useImperativeHandle, useEffect, useRef, useState } from "react"
 import {
   ArrowDown,
@@ -108,19 +109,19 @@ const ChatTurn = memo(function ChatTurn({
         <header className="chat-author">
           <img src="/aster-symbol.svg" alt="" width="17" height="17" />
           <span
-            title={[prompt.options?.model, prompt.options?.effort, prompt.options?.environment]
+            title={tr([prompt.options?.model, prompt.options?.effort, prompt.options?.environment]
               .filter(Boolean)
-              .join(" · ")}
+              .join(" · "))}
           >
-            {prompt.options?.agent ?? "Aster"}
+            {tr(prompt.options?.agent ?? "Aster")}
           </span>
-          {prompt.options && <small>{prompt.options.mode}</small>}
+          {prompt.options && <small>{tr(prompt.options.mode)}</small>}
           {regenerate && (
             <button
               type="button"
               className="chat-retry"
-              aria-label="Regenerate response"
-              title="Regenerate response"
+              aria-label={tr("Regenerate response")}
+              title={tr("Regenerate response")}
               onClick={regenerate}
             >
               <RefreshCw size={13} />
@@ -132,29 +133,29 @@ const ChatTurn = memo(function ChatTurn({
           key={reply.seed}
           ref={blocks}
           onClick={(e) => {
-            if ((e.target as Element).closest('[aria-label="Retry preview"]'))
+            if ((e.target as Element).closest('[data-retry-preview]'))
               s.change(index, { ...turn, errorResolved: true })
           }}
         >
           {work?.steering?.map((text, i) => (
-            <small key={i}>Steered · {text}</small>
+            <small key={i}>{tr("Steered ·")} {text}</small>
           ))}
           {!working && work?.phase==="done" && work.command && <CommandBlock s={s} command={work.command}/>}
           {working ? (
             <div className="actions" role="status">
               <LoaderCircle size={15} />
-              {work!.phase}
-              <button onClick={() => s.patch(index, { phase: "stopped" })}>Stop</button>
+              {tr(work!.phase)}
+              <button onClick={() => s.patch(index, { phase: "stopped" })}>{tr("Stop")}</button>
             </div>
           ) : work?.phase === "stopped" ? (
-            <small>Stopped</small>
+            <small>{tr("Stopped")}</small>
           ) : work?.answer ? (
             <div>
-              {work.answer}
+              {tr(work.answer)}
               {work.phase === "plan" && (
                 <ol>
                   {work.steps.map((step, i) => (
-                    <li key={i}>{step.name}</li>
+                    <li key={i}>{tr(step.name)}</li>
                   ))}
                 </ol>
               )}
@@ -162,15 +163,15 @@ const ChatTurn = memo(function ChatTurn({
                 {(work.phase === "plan" || work.phase === "permission") && (
                   <>
                     <button className="primary" onClick={() => s.approve(index)}>
-                      {work.phase === "plan" ? "Approve plan" : "Allow once"}
+                      {tr(work.phase === "plan" ? "Approve plan" : "Allow once")}
                     </button>
-                    <button onClick={() => s.patch(index, { phase: "stopped" })}>Decline</button>
+                    <button onClick={() => s.patch(index, { phase: "stopped" })}>{tr("Decline")}</button>
                   </>
                 )}
                 {work.patches?.map(p=><button key={p.path} disabled={!s.drafts.files.some(f=>f.name===p.path)}
-                  onClick={()=>{s.open("Files",index);s.drafts.open(p.path,p.line)}}>{p.path} · L{p.line}</button>)}
-                {work.patches && <button onClick={() => s.open("Changes", index)}>View changes</button>}
-                <button onClick={() => s.open("Tasks", index)}>Tasks</button>
+                  onClick={()=>{s.open("Files",index);s.drafts.open(p.path,p.line)}}>{p.path} {tr("· L")}{p.line}</button>)}
+                {work.patches && <button onClick={() => s.open("Changes", index)}>{tr("View changes")}</button>}
+                <button onClick={() => s.open("Tasks", index)}>{tr("Tasks")}</button>
               </div>
             </div>
           ) : (
@@ -183,30 +184,30 @@ const ChatTurn = memo(function ChatTurn({
         </div>
         {!working && (
           <footer className="response-actions">
-            <button title="Edit prompt" aria-label="Edit prompt" onClick={edit}>
+            <button title={tr("Edit prompt")} aria-label={tr("Edit prompt")} onClick={edit}>
               <Pencil size={14} />
             </button>
-            <button title="Bookmark" aria-label="Bookmark" aria-pressed={!!turn.bookmarked} onClick={bookmark}>
+            <button title={tr("Bookmark")} aria-label={tr("Bookmark")} aria-pressed={!!turn.bookmarked} onClick={bookmark}>
               <Bookmark size={14} fill={turn.bookmarked ? "currentColor" : "none"} />
             </button>
             {!pending(turn) && !work?.patches && work?.phase !== "stopped" && (
-              <button title="Compare responses" aria-label="Compare responses" onClick={() => s.compare(index)}>
+              <button title={tr("Compare responses")} aria-label={tr("Compare responses")} onClick={() => s.compare(index)}>
                 <Columns2 size={14} />
               </button>
             )}
-            <button title="Open artifact" aria-label="Open artifact" onClick={() => s.open("Artifacts", index)}>
+            <button title={tr("Open artifact")} aria-label={tr("Open artifact")} onClick={() => s.open("Artifacts", index)}>
               <FilePenLine size={14} />
             </button>
             {work?.snapshot && (
               <button
-                title="Restore checkpoint"
-                aria-label="Restore checkpoint"
+                title={tr("Restore checkpoint")}
+                aria-label={tr("Restore checkpoint")}
                 onClick={() => s.setRestore(index)}
               >
                 <History size={14} />
               </button>
             )}
-            <button type="button" title={status} aria-label={status} onClick={copy}>
+            <button type="button" data-copy-response="" title={tr(status)} aria-label={tr(status)} onClick={copy}>
               {status === "Copied" ? (
                 <Check size={14} />
               ) : status === "Copy failed" ? (
@@ -217,8 +218,8 @@ const ChatTurn = memo(function ChatTurn({
             </button>
             <button
               type="button"
-              title="Fork conversation"
-              aria-label="Fork conversation"
+              title={tr("Fork conversation")}
+              aria-label={tr("Fork conversation")}
               onClick={() => onFork(index)}
             >
               <GitFork size={14} />
@@ -239,14 +240,14 @@ function ChatContext({ studio: s, onOpen }: { studio: Studio; onOpen: OpenSessio
   const { branch, title } = session
   const parent = branch && s.chats.sessions.find((item) => item.id === branch.parentId)
   const turn = branch && parent?.turns[branch.at - 1] ? branch.at : undefined
-  const source = parent && `Forked from ${parent.title}${turn ? " · Message #" + turn : ""}`
+  const source = parent && tr("Forked from")+" "+parent.title+(turn ? " "+tr("· Message #")+turn : "")
 
   return (
-    <header className="chat-context" aria-label="Conversation details">
+    <header className="chat-context" aria-label={tr("Conversation details")}>
       <div className="chat-breadcrumb">
         <Folder size={14} />
-        <span className="chat-project" title={s.project + " · " + s.location} dir="auto">
-          {s.project}
+        <span className="chat-project" title={projectLabel(s.project) + " · " + s.location} dir="auto">
+          {projectLabel(s.project)}
         </span>
         <ChevronRight size={12} />
         <span className="chat-title" title={title} dir="auto">
@@ -262,7 +263,7 @@ function ChatContext({ studio: s, onOpen }: { studio: Studio; onOpen: OpenSessio
           onClick={() => onOpen(parent.id, turn ? turn - 1 : undefined)}
         >
           <GitFork size={14} />
-          <span className="origin-label">Forked from</span>
+          <span className="origin-label">{tr("Forked from")}</span>
           <span className="origin-title" dir="auto">
             {parent.title}
           </span>
@@ -321,7 +322,7 @@ export default function ChatCanvas({
           className="chat-history"
           ref={history}
           role="log"
-          aria-label="Conversation"
+          aria-label={tr("Conversation")}
           aria-relevant="additions"
           tabIndex={latest ? 0 : -1}
         >
@@ -352,8 +353,8 @@ export default function ChatCanvas({
           <button
             type="button"
             className="chat-latest"
-            aria-label="Jump to latest message"
-            title="Jump to latest message"
+            aria-label={tr("Jump to latest message")}
+            title={tr("Jump to latest message")}
             onClick={() => jump()}
           >
             <ArrowDown size={16} />

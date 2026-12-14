@@ -1,3 +1,4 @@
+import { tr } from "../i18n"
 import { samples, paragraphs } from "./sampleData"
 import { useEffect, useState } from "react"
 import {
@@ -29,7 +30,7 @@ function SearchOutput({ index }: { index: number }) {
     <details>
       <summary>
         <Search size={16} />
-        <span>Search sample.md<small>{results.length} matches for “{query}”</small></span>
+        <span>{tr("Search sample.md")}<small>{results.length} {tr("matches for “")}{query}”</small></span>
         <ChevronDown size={15} />
       </summary>
       <ul className="reply-results">{results}</ul>
@@ -61,7 +62,7 @@ function Checklist({ index }: { index: number }) {
     <div className="reply-checklist">
       <div className="reply-action-heading">
         <ListChecks size={16} />
-        <span>Checklist</span>
+        <span>{tr("Checklist")}</span>
         <small>{done.filter(Boolean).length} / {done.length}</small>
       </div>
       {samples[index].map((task, i) => (
@@ -92,16 +93,16 @@ function PreviewStatus({ title, failed }: { title: string; failed: boolean }) {
       <div className="reply-action-heading">
         {error ? <TriangleAlert size={16} /> : ready ? <CircleCheck size={16} /> :
           <LoaderCircle className="reply-spin" size={16} />}
-        <span>{state}<small>{title}.md</small></span>
+        <span>{tr(state)}<small>{title}.md</small></span>
         {error || ready ? (
-          <button type="button" aria-label={action} title={action} onClick={() => setStep(0)}>
+          <button type="button" data-retry-preview={error?"":undefined} aria-label={tr(action)} title={tr(action)} onClick={() => setStep(0)}>
             <RotateCw size={13} />
-            {error && <span>Retry</span>}
+            {error && <span>{tr("Retry")}</span>}
           </button>
         ) : <small>{Math.round(step * 100 / 3)}%</small>}
       </div>
       {!error && (
-        <div className="reply-progress" role="progressbar" aria-label={title + " preview"}
+        <div className="reply-progress" role="progressbar" aria-label={tr(title + " preview")}
           aria-valuenow={step} aria-valuemax={3}>
           <div style={{ transform: `scaleX(${step / 3})` }} />
         </div>
@@ -119,7 +120,7 @@ export function ActionBlock({ kind, seed }: { kind: ActionKind; seed: number }) 
       {kind === "artifact" && <DocumentPreview index={index} />}
       {kind === "interactive" && <Checklist index={index} />}
       {(kind === "progress" || kind === "error") &&
-        <PreviewStatus title={samples[index][0]} failed={kind === "error"} />}
+        <PreviewStatus title={tr(samples[index][0])} failed={kind === "error"} />}
     </div>
   )
 }

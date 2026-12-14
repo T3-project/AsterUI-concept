@@ -1,3 +1,4 @@
+import { tr } from "../i18n"
 import { ExternalLink, GripVertical, Play, SquareTerminal } from "lucide-react"
 import type { ReactNode } from "react"
 import { addEntry, availableName } from "../fileTree"
@@ -17,7 +18,7 @@ export function WorkspaceBlock({
   children: ReactNode
 }) {
   const code = kind === "code"
-  const label = code ? "Open code in Files" : "Open " + kind + " in workspace"
+  const label = code ? "Open code in Files" : tr("Open")+" "+tr(kind)+" "+tr("in workspace")
   function open(node: HTMLElement) {
     if (!code) {
       s.showBlock(index, kind)
@@ -49,11 +50,11 @@ export function WorkspaceBlock({
     >
       {children}
       <div className="block-tools">
-        {code && <GripVertical size={14} aria-label="Drag code into editor" />}
+        {code && <GripVertical size={14} aria-label={tr("Drag code into editor")} />}
         <button
           className="block-link"
-          title={label}
-          aria-label={label}
+          title={tr(label)}
+          aria-label={tr(label)}
           onClick={(e) => open(e.currentTarget.parentElement!.parentElement!)}
         >
           <ExternalLink size={13} />
@@ -69,11 +70,11 @@ export function CommandBlock({ s, command }: { s: Studio; command: string }) {
       <SquareTerminal size={14} />
       <code>{command}</code>
       <button className="source-action" onClick={() => s.stageCommand(command, false)}>
-        Insert
+        {tr("Insert")}
       </button>
-      <button className="source-action" title="Preview command" onClick={() => s.stageCommand(command, true)}>
+      <button className="source-action" title={tr("Preview command")} onClick={() => s.stageCommand(command, true)}>
         <Play size={12} />
-        Run
+        {tr("Run")}
       </button>
     </div>
   )

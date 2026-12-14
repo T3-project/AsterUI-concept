@@ -1,3 +1,4 @@
+import { tr } from "./i18n"
 import { useId, useState } from "react"
 import { Bot, CodeXml, GitPullRequest, ListChecks, Telescope, X } from "lucide-react"
 import { agents } from "./agents"
@@ -19,7 +20,7 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
     return (
       <section className="job-item" key={session.id + index}>
         <strong>
-          {agent} · {work.phase}
+          {tr(agent)} · {tr(work.phase)}
         </strong>
         <small>
           {session.title} · #{index + 1}
@@ -28,7 +29,7 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
         <div className="actions">
           {pending(turn) ? (
             <button type="button" className="primary" onClick={() => showJob(s.inbox.indexOf(j))}>
-              Review
+              {tr("Review")}
             </button>
           ) : (
             <button
@@ -40,7 +41,7 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
                 s.reveal(index)
               }}
             >
-              Open
+              {tr("Open")}
             </button>
           )}
           {(active || paused) && (
@@ -50,16 +51,16 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
                 s.patch(index, { phase: active ? "paused" : "running", due: Date.now() + 4000 }, session.id)
               }
             >
-              {active ? "Pause" : "Resume"}
+              {tr(active ? "Pause" : "Resume")}
             </button>
           )}
           {busy(turn) && (
             <button type="button" onClick={() => s.patch(index, { phase: "stopped" }, session.id)}>
-              Stop
+              {tr("Stop")}
             </button>
           )}
           {work.automation && work.phase === "done" && !work.dismissed && (
-            <button onClick={() => s.patch(index, { dismissed: true }, session.id)}>Dismiss</button>
+            <button onClick={() => s.patch(index, { dismissed: true }, session.id)}>{tr("Dismiss")}</button>
           )}
         </div>
       </section>
@@ -69,20 +70,20 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
     <>
       <button
         className="sidebar-item sidebar-panel-trigger agents-trigger"
-        title="Agents"
-        aria-label="Agents"
+        title={tr("Agents")}
+        aria-label={tr("Agents")}
         popoverTarget={id}
         aria-haspopup="dialog"
       >
         <Bot />
-        <span>Agents</span>
+        <span>{tr("Agents")}</span>
         {!!s.inbox.length && <span className="sidebar-badge">{s.inbox.length}</span>}
       </button>
-      <section id={id} className="sidebar-panel agents-panel" popover="auto" role="dialog" aria-label="Agents">
+      <section id={id} className="sidebar-panel agents-panel" popover="auto" role="dialog" aria-label={tr("Agents")}>
         <header>
-          <strong>Agents</strong>
-          <span>{s.jobs.filter((j) => busy(j.turn)).length} active</span>
-          <button aria-label="Close agents" popoverTarget={id} popoverTargetAction="hide">
+          <strong>{tr("Agents")}</strong>
+          <span>{s.jobs.filter((j) => busy(j.turn)).length} {tr("active")}</span>
+          <button aria-label={tr("Close agents")} popoverTarget={id} popoverTargetAction="hide">
             <X size={15} />
           </button>
         </header>
@@ -94,8 +95,8 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
               aria-pressed={view === name}
               onClick={() => setView(name)}
             >
-              {name}
-              {name === "Inbox" ? " · " + s.inbox.length : ""}
+              {tr(name)}
+              {tr(name === "Inbox" ? " · " + s.inbox.length : "")}
             </button>
           ))}
         </div>
@@ -124,9 +125,9 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
                     <span className="panel-icon">
                       <Icon size={16} />
                     </span>
-                    <span>{a.name}</span>
+                    <span>{tr(a.name)}</span>
                     <span className="agent-status" data-status={status}>
-                      {status}
+                      {tr(status)}
                     </span>
                   </button>
                 </li>
@@ -155,20 +156,20 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
               setView("Activity")
             }}
           >
-            <strong>{agent.name}</strong>
-            <small>Runs in this session · {s.options.model}</small>
+            <strong>{tr(agent.name)}</strong>
+            <small>{tr("Runs in this session ·")} {tr(s.options.model)}</small>
             <textarea
               className="job-input"
               rows={3}
               autoFocus
-              aria-label="Agent task"
-              placeholder="Describe a task…"
+              aria-label={tr("Agent task")}
+              placeholder={tr("Describe a task…")}
               value={task}
               onChange={(e) => setTask(e.target.value)}
             />
             <div className="actions">
               <button className="primary" disabled={!task.trim()}>
-                Run task
+                {tr("Run task")}
               </button>
             </div>
             {s.jobs.filter((j) => j.agent === agent.name).map(entry)}
@@ -177,7 +178,7 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
           (view === "Inbox" ? s.inbox : s.jobs).map(entry)
         ) : (
           <p className="studio-empty">
-            {view === "Inbox" ? "All caught up" : "Assign an agent to start a task."}
+            {tr(view === "Inbox" ? "All caught up" : "Assign an agent to start a task.")}
           </p>
         )}
       </section>

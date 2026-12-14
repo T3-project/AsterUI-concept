@@ -6,6 +6,7 @@ export type MenuAction = {
   run: () => void
   icon?: LucideIcon
   filename?: string
+  literal?: boolean
   checked?: boolean
   disabled?: boolean
   danger?: boolean

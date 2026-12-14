@@ -1,3 +1,4 @@
+import { tr } from "./i18n"
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { GitFork, MessagesSquare, PanelsTopLeft } from "lucide-react"
 import { projectPrefix } from "./projectModel"
@@ -17,14 +18,14 @@ export function ForkDialog({ s, onDone }: { s: Studio; onDone: () => void }) {
   return (
     <dialog
       className="checkpoint fork-dialog"
-      aria-label="Fork conversation"
+      aria-label={tr("Fork conversation")}
       ref={ref}
       onClose={() => s.setForkRequest(undefined)}
     >
       <h3>
-        <GitFork size={16} /> Fork at message #{s.forkRequest!.index + 1}
+        <GitFork size={16} /> {tr("Fork at message #")}{s.forkRequest!.index + 1}
       </h3>
-      <p>Keep the original conversation and continue in a new branch.</p>
+      <p>{tr("Keep the original conversation and continue in a new branch.")}</p>
       {(
         [
           ["Chat only", "Share files and tabs with this workspace.", MessagesSquare],
@@ -34,8 +35,8 @@ export function ForkDialog({ s, onDone }: { s: Studio; onDone: () => void }) {
         <label key={title} data-selected={copy === !!i}>
           <Icon size={17} />
           <span>
-            {title}
-            <small>{detail}</small>
+            {tr(title)}
+            <small>{tr(detail)}</small>
           </span>
           <input type="radio" checked={copy === !!i} name="fork" onChange={() => setCopy(!!i)} />
         </label>
@@ -43,12 +44,12 @@ export function ForkDialog({ s, onDone }: { s: Studio; onDone: () => void }) {
       {copy && s.turns[s.forkRequest!.index].work?.snapshot && (
         <label>
           <input type="checkbox" checked={checkpoint} onChange={(e) => setCheckpoint(e.target.checked)} />
-          Start files from the checkpoint before this edit
+          {tr("Start files from the checkpoint before this edit")}
         </label>
       )}
-      {failed && <p role="alert">Not enough browser storage for a workspace copy.</p>}
+      {failed && <p role="alert">{tr("Not enough browser storage for a workspace copy.")}</p>}
       <div className="actions">
-        <button onClick={() => ref.current?.close()}>Cancel</button>
+        <button onClick={() => ref.current?.close()}>{tr("Cancel")}</button>
         <button
           className="primary"
           onClick={() => {
@@ -56,7 +57,7 @@ export function ForkDialog({ s, onDone }: { s: Studio; onDone: () => void }) {
             else fail(true)
           }}
         >
-          Create branch
+          {tr("Create branch")}
         </button>
       </div>
     </dialog>
@@ -68,10 +69,10 @@ export function Compare({ s, children }: { s: Studio; children: ReactNode }) {
     <>
       <div className="actions compare-switch">
         <button aria-pressed={!s.compareFiles} onClick={() => s.setCompareFiles(false)}>
-          Responses
+          {tr("Responses")}
         </button>
         <button aria-pressed={s.compareFiles} onClick={() => s.setCompareFiles(true)}>
-          Workspaces
+          {tr("Workspaces")}
         </button>
       </div>
       {s.compareFiles ? (
@@ -90,7 +91,7 @@ function WorkspaceCompare({ s }: { s: Studio }) {
   const [confirm, ask] = useState(false)
   const [message, note] = useState("")
   const name = s.choices.get(target)
-  if (!name) return <p>Choose Chat + Workspace when forking a conversation to compare files here.</p>
+  if (!name) return <p>{tr("Choose Chat + Workspace when forking a conversation to compare files here.")}</p>
   const prefix = projectPrefix(workspaceProject(s.record, target))
   const incoming = read<Workspace | null>(prefix + "workspace", null)
   const current = s.drafts.workspace
@@ -117,9 +118,9 @@ function WorkspaceCompare({ s }: { s: Studio }) {
   }
   return (
     <section className="merge-view">
-      <h3>Compare this workspace with</h3>
+      <h3>{tr("Compare this workspace with")}</h3>
       <select
-        aria-label="Compare workspace"
+        aria-label={tr("Compare workspace")}
         value={target}
         onChange={(e) => {
           select(e.target.value)
@@ -130,32 +131,32 @@ function WorkspaceCompare({ s }: { s: Studio }) {
       >
         {[...s.choices].map(([id, title]) => (
           <option key={id} value={id}>
-            {title}
+            {tr(title)}
           </option>
         ))}
       </select>
       {!incoming ? (
-        <p>Workspace copy unavailable.</p>
+        <p>{tr("Workspace copy unavailable.")}</p>
       ) : !changes.length ? (
-        <p>Files match.</p>
+        <p>{tr("Files match.")}</p>
       ) : (
         <div className="actions">
           {confirm ? (
             <>
-              <span>Replace or delete {picked.length} selected file(s) here using the other workspace?</span>
-              <button onClick={() => ask(false)}>Cancel</button>
+              <span>{tr("Replace or delete")} {picked.length} {tr("selected file(s) here using the other workspace?")}</span>
+              <button onClick={() => ask(false)}>{tr("Cancel")}</button>
               <button className="primary" onClick={apply}>
-                Apply files
+                {tr("Apply files")}
               </button>
             </>
           ) : (
             <button className="primary" disabled={!picked.length} onClick={() => ask(true)}>
-              Review selection ({picked.length})
+              {tr("Review selection (")}{picked.length})
             </button>
           )}
         </div>
       )}
-      {message && <p role="status">{message}</p>}
+      {message && <p role="status">{tr(message)}</p>}
       {changes.map(({ name, before, after }) => (
         <div className="work-section" key={name}>
           <label>
@@ -165,15 +166,15 @@ function WorkspaceCompare({ s }: { s: Studio }) {
               checked={picked.includes(name)}
               onChange={(e) => pick(e.target.checked ? [...picked, name] : picked.filter((x) => x !== name))}
             />
-            {name} · {before === undefined ? "Add" : after === undefined ? "Delete" : "Replace"}
+            {name} · {tr(before === undefined ? "Add" : after === undefined ? "Delete" : "Replace")}
           </label>
           <details>
-            <summary>Compare contents</summary>
+            <summary>{tr("Compare contents")}</summary>
             <div className="comparison">
               {[before, after].map((text, i) => (
                 <div key={i}>
-                  <small>{i ? "Incoming" : "Current"}</small>
-                  <pre>{text ?? "File absent"}</pre>
+                  <small>{tr(i ? "Incoming" : "Current")}</small>
+                  <pre>{text ?? tr("File absent")}</pre>
                 </div>
               ))}
             </div>

@@ -1,3 +1,4 @@
+import { tr, projectLabel } from "./i18n"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { KeyboardEvent } from "react"
 import {
@@ -299,21 +300,21 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
   return (
     <>
       <div className="island-tools island-header">
-        <button className="draft-caption" aria-expanded={!collapsed} aria-label={root} title={drafts.location}
+        <button className="draft-caption" aria-expanded={!collapsed} aria-label={projectLabel(root)} title={tr(drafts.location)}
           onClick={() => { closeSearch(); select(""); setCollapsed(search ? false : !collapsed) }}>
-          <ChevronRight size={13} /><span>{root}</span>
+          <ChevronRight size={13} /><span>{projectLabel(root)}</span>
         </button>
         {tools.map(([Icon, label, act]) => (
-          <button key={label} type="button" title={label} aria-label={label} onClick={act}>
+          <button key={label} data-action={label} type="button" title={tr(label)} aria-label={tr(label)} onClick={act}>
             <Icon key={label === "Refresh" ? refresh : 0} size={14} />
           </button>
         ))}
-        <button type="button" title="More Actions" aria-label="More Actions" aria-haspopup="menu"
+        <button type="button" title={tr("More Actions")} aria-label={tr("More Actions")} aria-haspopup="menu"
           onClick={event => setMenu(atButton(event.currentTarget, actions(selected)))}>
           <Ellipsis size={14} />
         </button>
       </div>
-      <section className="draft-list" aria-label="Explorer" onDragOver={event => event.preventDefault()}
+      <section className="draft-list" aria-label={tr("Explorer")} onDragOver={event => event.preventDefault()}
         onDrop={event => drop(event, "")} onContextMenu={event => {
           if (event.target instanceof HTMLInputElement) return
           event.preventDefault()
@@ -323,35 +324,35 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
         <input hidden type="file" multiple ref={upload} onChange={e => void readFiles([...(e.target.files ?? [])], dir)} />
         {search && <div className="draft-search">
           <Search size={13} />
-          <input ref={filter} aria-label="Search files and text" placeholder="Search" value={query}
+          <input ref={filter} aria-label={tr("Search files and text")} placeholder={tr("Search")} value={query}
             onChange={event => setQuery(event.target.value)}
             onKeyDown={event => {
               if (event.key === "Escape") { event.stopPropagation(); closeSearch() }
             }} />
-          <button onClick={closeSearch} aria-label="Close search"><X size={13} /></button>
+          <button onClick={closeSearch} aria-label={tr("Close search")}><X size={13} /></button>
         </div>}
         {operation && (
           <div className="explorer-operation">
-            <span title={operation.path}>{operation.kind === "delete" ? "Delete " + operation.path + "?" :
-              operation.kind === "rename" ? "Rename" : "New " + operation.kind + " in " + (operation.path || root)}</span>
+            <span title={tr(operation.path)}>{tr(operation.kind === "delete" ? "Delete " + operation.path + "?" :
+              operation.kind === "rename" ? "Rename" : "New " + operation.kind + " in " + (operation.path || root))}</span>
             <form onSubmit={event => { event.preventDefault(); finish() }}
               onKeyDown={event => {
                 if (event.key === "Escape") { event.stopPropagation(); setOperation(null); setError("") }
               }}>
-              {operation.kind === "delete" ? <button type="submit" className="delete-entry">Delete</button> :
+              {operation.kind === "delete" ? <button type="submit" className="delete-entry">{tr("Delete")}</button> :
                 <>
                   <input key={operation.kind + operation.path} ref={field}
-                    aria-label={operation.kind === "folder" || (operation.kind === "rename" && workspace.folders.includes(operation.path)) ? "Folder name" : "File name"}
+                    aria-label={tr(operation.kind === "folder" || (operation.kind === "rename" && workspace.folders.includes(operation.path)) ? "Folder name" : "File name")}
                     defaultValue={operation.kind === "rename" ? leaf(operation.path) : ""}
-                    placeholder={operation.kind === "folder" ? "src" : "name.ts"}
+                    placeholder={tr(operation.kind === "folder" ? "src" : "name.ts")}
                     onChange={() => setError("")} />
-                  <button type="submit" aria-label="Confirm"><Check size={13} /></button>
+                  <button type="submit" aria-label={tr("Confirm")}><Check size={13} /></button>
                 </>}
-              <button type="button" aria-label="Cancel" onClick={() => { setOperation(null); setError("") }}><X size={13} /></button>
+              <button type="button" aria-label={tr("Cancel")} onClick={() => { setOperation(null); setError("") }}><X size={13} /></button>
             </form>
           </div>
         )}
-        {error && <small role="alert">{error}</small>}
+        {error && <small role="alert">{tr(error)}</small>}
         <div ref={list} className="draft-scroll">
           {!search && visible.map(entry => {
             const { path, folder } = entry
@@ -378,9 +379,9 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
               <span>{leaf(path)}</span>
             </button>
           })}
-          {search && !results.length && <small>No matches</small>}
+          {search && !results.length && <small>{tr("No matches")}</small>}
           {search && results.map(hit => (
-            <button key={hit.path + ":" + hit.line} type="button" title={hit.path}
+            <button key={hit.path + ":" + hit.line} type="button" title={tr(hit.path)}
               className="search-hit" onClick={() => open(hit.path, hit.line, hit.column)}>
               <span>{hit.path}{hit.line ? ":" + hit.line : ""}</span>
               {hit.preview && <span>{hit.preview}</span>}
