@@ -111,7 +111,7 @@ export function useCommands(
         click('.chat-turn:last-child [aria-label="Copy response"]')
         break
       case "fork":
-        if (t) s.chats.fork(index)
+        if (t) s.requestFork(index)
         break
       case "bookmark":
         if (t) s.change(index, { ...t, bookmarked: !t.bookmarked })

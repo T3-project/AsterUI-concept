@@ -1,3 +1,4 @@
+import { conversations as defaultProject } from "../projectModel.ts"
 import type { Work } from "../work"
 import { useState, useEffect } from "react"
 import type { Prompt } from "../PromptComposer"
@@ -5,7 +6,7 @@ import { isReply, type Reply } from "./replies.ts"
 
 export type Turn = { prompt: Prompt; reply: Reply; bookmarked?: boolean; errorResolved?:boolean; work?: Work }
 type Branch = { parentId: string; at: number; number: number }
-export type Session = { id: string; updatedAt: number; title: string; turns: Turn[]; branch?: Branch; pinned?: boolean; archived?: boolean }
+export type Session = { workspaceId?: string; id: string; updatedAt: number; title: string; turns: Turn[]; branch?: Branch; pinned?: boolean; archived?: boolean }
 
 export function sessionsByProject(sessions: Session[], names: string[]) {
   const groups = new Map<string, Session[]>(names.map(name => [name, []]))
@@ -61,7 +62,7 @@ export function readSessions(storage: Storage) {
     const key = storage.key(i)
     if (!key?.startsWith(prefix)) continue
     try {
-      const { updatedAt, turns, branch, title, pinned, archived } = JSON.parse(storage.getItem(key) ?? "null")
+      const { updatedAt, turns, branch, title, pinned, archived, workspaceId } = JSON.parse(storage.getItem(key) ?? "null")
       if (Number.isFinite(updatedAt) && Array.isArray(turns) && turns.length && turns.every(validTurn)) {
         const validBranch = typeof branch?.parentId === "string" && Number.isInteger(branch.number)
           && Number.isInteger(branch.at) && branch.at > 0 && branch.at <= turns.length
@@ -69,6 +70,7 @@ export function readSessions(storage: Storage) {
         // Only replace an exact match for the old generated title, preserving custom names.
         const legacyTitle = session.branch && `Fork ${session.branch.number} · ${session.title}`
         if (typeof title === "string" && title.trim() && title !== legacyTitle) session.title = title
+        if (typeof workspaceId === "string" && /^[a-f0-9-]{36}$/i.test(workspaceId)) session.workspaceId = workspaceId
         if (pinned) session.pinned = true
         if (archived) session.archived = true
         sessions.push(session)
@@ -86,7 +88,9 @@ export function moveProjectSessions(sessions: Session[], name: string, project?:
   return sessions.map(session => {
     if (session.turns[0].prompt.project !== name) return session
     const turns = session.turns.map(turn => ({ ...turn, prompt: { ...turn.prompt, project } }))
-    return { ...session, turns }
+    const moved={ ...session, turns }
+    if (!project || project===defaultProject.name) delete moved.workspaceId
+    return moved
   })
 }
 
@@ -158,12 +162,15 @@ export function useChatSessions() {
   }
 
   function remove(id: string) {
+    const workspaceId = sessions.find(s=>s.id===id)?.workspaceId
+    const clean = workspaceId && !sessions.some(s=>s.id!==id && s.workspaceId===workspaceId)
     const next = withoutSession(sessions, id)
     const selected = activeId !== id ? activeId : active?.branch?.parentId ?? next[0]?.id ?? crypto.randomUUID()
     setHistory({ sessions: next, activeId: selected })
     try {
       localStorage.removeItem(prefix + id)
       for(const key of Object.keys(localStorage)) {
+        if(clean && key.startsWith("aster.project.") && key.includes(".branch."+workspaceId+".")) localStorage.removeItem(key)
         if(key.startsWith("aster.") && (key.endsWith("."+id)||key.startsWith("aster.layout."+id+".")||key.startsWith("aster.file."+id+"."))) localStorage.removeItem(key)
       }
       const old = new Set(sessions)
@@ -172,10 +179,11 @@ export function useChatSessions() {
     } catch { setMemoryOnly(true) }
   }
 
-  function fork(index: number, alternate?: Turn) {
+  function fork(index: number, alternate?: Turn, workspaceId = active?.workspaceId) {
     if (!active?.turns[index]) return
     const siblings = sessions.filter(s => s.branch?.parentId === active.id)
     const child = forkSession(active, index, 1 + Math.max(0, ...siblings.map(s => s.branch!.number)))
+    if (workspaceId) child.workspaceId = workspaceId
     if (alternate) child.turns[index] = alternate
     commit(child)
   }

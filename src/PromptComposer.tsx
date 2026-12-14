@@ -1,3 +1,5 @@
+import { Chip, LinkPicker } from "./ContextLinks"
+import {sourceMime,explorerMime} from "./workspaceLinks"
 import { fileDragType } from "./useFileDrop"
 import { conversations } from "./projectModel"
 import { useId, useRef, useState, useImperativeHandle, useLayoutEffect } from "react"
@@ -161,6 +163,7 @@ export type Composer = {
   edit: (prompt: Prompt) => void
   history: (delta: number) => void
   send: () => void
+  append: (text:string) => void
   cycle: () => void
 }
 const actions = [
@@ -280,7 +283,10 @@ export default function PromptComposer({
   function cycle() {
     configure({ ...options, mode: modes[(modes.indexOf(options.mode) + 1) % modes.length] })
   }
-  useImperativeHandle(s.composer, () => ({ focus, edit, history, send: submit, cycle }))
+  function append(text:string){
+    editor.chain().focus("end").insertContent({type:"text",text:(editor.isEmpty?"":" ")+text}).run()
+  }
+  useImperativeHandle(s.composer, () => ({ focus, edit, history, send: submit, cycle, append }))
   function action(value: string) {
     switch (value) {
       case "plan":
@@ -295,7 +301,7 @@ export default function PromptComposer({
         s.compact()
         break
       case "fork":
-        s.chats.fork(turns.length - 1)
+        s.requestFork(turns.length - 1)
         break
       case "diff":
         s.open("Changes")
@@ -321,7 +327,7 @@ export default function PromptComposer({
         steering: [...(work.steering ?? []), prompt.text || attachment],
         due: Date.now() + 4000,
       })
-      setSources([])
+      setSources(sources.filter(src=>src.pinned))
     } else if (command && actions.includes(command[1]) && !["plan", "review", "explain"].includes(command[1])) {
       editor.commands.clearContent()
       action(command[1])
@@ -377,7 +383,7 @@ export default function PromptComposer({
       )}
       <div className="prompt-shell" data-attach={overFile}
         onDragOverCapture={event=>{
-          if (!event.dataTransfer.types.includes(fileDragType)) return
+          if (!event.dataTransfer.types.some(type=>[fileDragType,explorerMime,sourceMime].includes(type))) return
           event.preventDefault()
           event.stopPropagation()
           event.dataTransfer.dropEffect = "copy"
@@ -388,14 +394,17 @@ export default function PromptComposer({
         }}
         onDropCapture={event=>{
           setOverFile(false)
-          const name = event.dataTransfer.getData(fileDragType)
-          if (!name) return
+          const name = event.dataTransfer.getData(fileDragType) || event.dataTransfer.getData(explorerMime)
+          const ref=event.dataTransfer.getData(sourceMime)
+          if (!name && !ref) return
           event.preventDefault()
           event.stopPropagation()
-          const item = s.drafts.files.find(f => f.name === name)
-          if (item) s.attach({kind:"File",name,text:item.text})
+          const source=ref==="Selection"?s.selection:s.available.find(item=>name?
+            (item.kind==="Folder" || item.kind==="File") && item.name===name:
+            item.tabId!==undefined && item.kind+":"+item.tabId===ref)
+          if (source) s.attach(source)
         }}>
-        {overFile && <div className="prompt-drop"><Plus size={16}/>Attach file</div>}
+        {overFile && <div className="prompt-drop"><Plus size={16}/>Add to prompt</div>}
         <div className="prompt-context" inert={!isNewSession}>
           <Picker
             icon="computer"
@@ -408,6 +417,7 @@ export default function PromptComposer({
             if (name !== s.project) setSources([])
             projects.select(name)
           }} label="Project" options={[conversations.name, ...projects.names]} />
+          {isNewSession && <LinkPicker s={s}/>}
         </div>
         <div className="prompt-editor">
           <div className="chips">
@@ -417,20 +427,7 @@ export default function PromptComposer({
                 <Icon name="remove" />
               </button>
             )}
-            {sources.map((src, i) => (
-              <button
-                key={i}
-                className="prompt-file"
-                title={"Remove " + src.kind + " · " + src.name}
-                onClick={() => {
-                  setSources(sources.filter((x) => x !== src))
-                  if (src.kind === "Agent") configure({ ...options, agent: "Aster" })
-                }}
-              >
-                <span>{src.name}</span>
-                <X size={12} />
-              </button>
-            ))}
+            {(s.automatic?[s.automatic]:sources).map((src,i)=><Chip key={src.kind+":"+src.name+i} s={s} src={src} index={i}/>)}
           </div>
           <EditorContent
             editor={editor}

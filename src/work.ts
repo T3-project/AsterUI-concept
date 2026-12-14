@@ -41,7 +41,13 @@ export function closeToolTabs(tabs: Tool[], active: Tool, closing: Tool[], histo
   }
 }
 
-export type Source = { kind: string; name: string; text: string; id?: string; index?: number }
+export type Region={x:number;y:number;width:number;height:number}
+export type Source = {
+  region?:Region;url?:string;viewport?:number
+  kind: string; name: string; text: string; id?: string; index?: number
+  path?: string; line?: number; column?: number; endLine?: number; endColumn?: number
+  tabId?: number; live?: boolean; pinned?: boolean; missing?:boolean
+}
 export type Options = {
   mode: string
   model: string
@@ -68,6 +74,9 @@ export type Patch = {
   state: "pending" | "accepted" | "rejected" | "committed"
   commit?: string
 }
+export function addedLine(p:Patch){
+  return p.after.split("\n",p.line)[p.line-1]??""
+}
 export type Work = {
   id: string
   phase: "running" | "queued" | "paused" | "plan" | "permission" | "review" | "stopped" | "done"
@@ -80,6 +89,7 @@ export type Work = {
   chart?: number[]
   author?: string
   answer?: string
+  command?: string
   artifact?: string
   steering?: string[]
   selection?: number
@@ -103,6 +113,8 @@ export function startTurn(
   const work: Work = {
     id: crypto.randomUUID(),
     author: prompt.options?.agent,
+    command: mode==="Ask" && (prompt.sources?.some(s=>s.kind==="Terminal") || /\b(terminal|shell|command|cli)\b|lệnh/iu.test(prompt.text))
+      ? /\bpwd\b|directory|thư mục hiện/iu.test(prompt.text) ? "pwd" : "ls" : undefined,
     phase: queue ? "queued" : "running",
     due: Date.now() + (effort === "High" ? 6500 : effort === "Low" ? 2000 : 4000),
     steps: [
@@ -126,8 +138,8 @@ export function suggest(turn: Turn, workspace: Workspace): Turn {
     .slice(0, 220)
   const targets =
     turn.prompt.sources?.flatMap((s) =>
-      s.kind === "File"
-        ? [s.name]
+      s.kind === "File" || s.kind === "Selection" || s.kind === "Diff"
+        ? [s.path ?? s.name]
         : s.kind === "Folder"
           ? workspace.files.filter((f) => f.name.startsWith(s.name + "/")).map((f) => f.name)
           : [],
@@ -143,11 +155,14 @@ export function suggest(turn: Turn, workspace: Workspace): Turn {
         : /\.html?$/.test(name)
           ? "<!-- " + reason.replaceAll("--", "") + " -->"
           : prefix + " " + reason
-      const start = text ? text.replace(/\n?$/, "\n") : ""
+      const selected = turn.prompt.sources?.find(src=>src.path===name && src.line)
+      const lines=text?.split("\n")??[]
+      const at=selected?.line && selected.line<=lines.length ? selected.line-1 : undefined
+      const start = at!==undefined ? lines.slice(0,at).map(line=>line+"\n").join("") : text ? text.replace(/\n?$/, "\n") : ""
       return {
         path: name,
         before: text,
-        after: start + addition + "\n",
+        after: start + addition + "\n" + (at!==undefined ? lines.slice(at).join("\n") : ""),
         line: start.split("\n").length,
         notes: [],
         state: "pending",
@@ -172,7 +187,9 @@ export function finish(turn: Turn): Turn {
   const { mode, permission } = turn.prompt.options ?? defaultOptions
   if (mode === "Edit" && permission === permissions[2]) return suggest(turn, work.snapshot!)
   const phase = mode === "Plan" ? "plan" : mode === "Edit" && permission !== "Read only" ? "permission" : "done"
-  const target = work.snapshot?.active || "notes.md"
+  const source=turn.prompt.sources?.find(src=>["Diff","File","Selection"].includes(src.kind))
+  const target = source?.path || source?.name || work.snapshot?.active || "notes.md"
+  const terminal=turn.prompt.sources?.find(src=>src.kind==="Terminal")?.text.trimEnd()
   const answer =
     phase === "plan"
       ? "Plan ready. Approve the steps to prepare a local draft."
@@ -182,6 +199,10 @@ export function finish(turn: Turn): Turn {
           ? "Read only. Choose another permission level to prepare edits."
           : work.automation
             ? "Automation finished · " + turn.prompt.text
+            : terminal?.endsWith("File not found")
+              ? "The scratch terminal could not find that file. List the workspace and use its exact relative path with cat."
+            : terminal?.endsWith("Unknown command. Try help.")
+              ? "This demo terminal only supports help, ls, cat, echo, pwd and clear. Use ls to check the workspace."
             : turn.prompt.text.startsWith("/review")
               ? "Review complete. Check the changed lines and outstanding comments in Reviews."
               : turn.prompt.text.startsWith("/explain")

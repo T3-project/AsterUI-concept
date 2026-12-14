@@ -5,6 +5,7 @@ import {
   Files, Folder, FolderOpen, FolderPlus, FolderUp, Pencil, RotateCw, Scissors, Search,
   Trash2, Upload, X,
 } from "lucide-react"
+import { explorerMime } from "./workspaceLinks"
 import { fileDragType } from "./useFileDrop"
 import { ActionMenu, FileGlyph } from "./EditorTools"
 import { atButton, compareEntries, type MenuAction, type MenuData } from "./explorerMenu"
@@ -268,7 +269,7 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
   function drop(event: React.DragEvent, destination: string) {
     event.preventDefault()
     event.stopPropagation()
-    const path = event.dataTransfer.getData("application/x-aster-path") || event.dataTransfer.getData(fileDragType)
+    const path = event.dataTransfer.getData(explorerMime) || event.dataTransfer.getData(fileDragType)
     const copy = event.ctrlKey || event.altKey
     if (path && (copy || parent(path) !== destination)) attempt(() => {
       const target = join(destination, leaf(path))
@@ -364,7 +365,7 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
               onKeyDown={event => keys(event, entry)}
               onDragStart={event => {
                 event.dataTransfer.effectAllowed = "copyMove"
-                event.dataTransfer.setData("application/x-aster-path", path)
+                event.dataTransfer.setData(explorerMime, path)
                 if (!folder) event.dataTransfer.setData(fileDragType, path)
               }}
               onDrop={event => drop(event, folder ? path : parent(path))}

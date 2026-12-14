@@ -23,18 +23,27 @@ Mở [Aster](http://localhost:5173/). Khi chiều rộng dưới 680 px, chat, s
 - Trong ô nhập, gõ `@` để đính kèm ngữ cảnh hoặc `/` để chọn thao tác. Khi ô trống, **Shift+Tab** chuyển giữa Ask, Plan và Edit. Trong lúc agent chạy, gửi tiếp để xếp hàng hoặc dùng Steer để bổ sung chỉ dẫn.
 - Thử Plan, duyệt kế hoạch và mở Changes. Chọn dòng để thêm nhận xét, dùng **Ctrl+Enter** để gửi cả nhóm. Accept áp dụng bản nháp cho file cục bộ. Nhấp tên yêu cầu để quay lại chat. Nhấp phải lên bản đồ chat để tìm checkpoint. Khôi phục chat sẽ mở một phiên riêng. Khôi phục file sẽ thay thế cả bộ file của project bằng ảnh chụp trước lần sửa đó.
 - Mở **Agents → Inbox** hoặc nhấn **Alt+J** để tới việc chờ duyệt. Chọn **Run now** trong Automations để thử ngay. Lịch chỉ chạy khi trang đang mở, theo giờ trên máy.
-- Dùng dấu **+** trên thanh tab để mở Overview, Artifacts, Context, Browser hoặc Terminal. Browser hỗ trợ chọn phần tử trên trang mẫu. Với URL ngoài, nhận xét gắn vào trang. Trang đích có thể chặn hiển thị trong iframe.
+- Dùng dấu **+** trên thanh tab để mở Overview, Artifacts, Context, Browser hoặc Terminal. Browser hỗ trợ chọn phần tử trên trang mẫu và khoanh vùng trên cả trang mẫu lẫn trang ngoài. Trang đích có thể chặn hiển thị trong iframe.
 
 ### Project và workspace
 
 - Nhấp chuột phải vào logo Aster hoặc nhấn **Shift+F10** khi logo có tiêu điểm để chọn **Default**, **Icons Only** hoặc **Floating**. Với **Floating**, rê chuột lên dải icon hoặc dùng Tab để mở rộng sidebar phía trên chat. Cửa sổ hẹp dưới 680px vẫn dùng ngăn kéo.
 - **Conversations** là project mặc định. Đường dẫn `~/Documents/Aster` minh họa vị trí dự kiến trên Linux. Bản web không tự truy cập thư mục này.
 - Trong **Projects**, nhấn biểu tượng thư mục có dấu cộng. **Open Project…** nạp bản sao các file văn bản tối đa 1 MB mỗi file. **New Project** cho phép chọn thư mục cha và tạo thư mục con trên trình duyệt hỗ trợ. Để trống vị trí nếu chỉ muốn lưu trong trình duyệt.
-- **New Session** dùng project đang chọn. Dấu **+** cạnh **Conversations** mở chat trong project mặc định. Một project dùng chung bộ file, tab công cụ, tab file, Browser, Terminal, bố cục và Memory. Lịch sử, bản nháp prompt và ngữ cảnh đính kèm thuộc về từng chat.
+- **New Session** dùng project đang chọn. Dấu **+** cạnh **Conversations** mở chat trong project mặc định. Mặc định các chat trong một project dùng chung bộ file, tab công cụ, tab file, Browser, Terminal, bố cục và Memory. Lịch sử, bản nháp prompt và ngữ cảnh đính kèm thuộc về từng chat.
 - Sau tin nhắn đầu tiên, thanh cố định trên khung chat hiển thị project và tên phiên. Với một nhánh chat, bấm **Forked from** để quay về đúng lượt đã tách nhánh trong phiên cha.
 - Tab công cụ nằm trên titlebar. Trong **Files**, hàng tab file nằm ngay trên đường dẫn cố định của trình soạn thảo. Đóng tab vẫn giữ file trong Explorer.
 - Dấu **+** trên titlebar mở thêm công cụ. Khi workspace đang ẩn, menu này hiển thị cả những tab đã mở và đánh dấu chúng. Dấu **⋮** quản lý tab và bố cục. Mỗi project có lịch sử tab đã đóng riêng.
 - **Ctrl+S** trong editor mở hộp thoại lưu file hoặc tải file xuống nếu trình duyệt không hỗ trợ chọn vị trí. Việc sửa, đổi tên và xóa trong Explorer chỉ tác động đến bản sao trong trình duyệt. Mở lại trang có thể cần chọn lại nơi lưu. Dung lượng project chịu giới hạn lưu trữ của trình duyệt.
+
+### Kết nối chat với workspace
+
+- Nút liên kết nằm trên thanh thông tin của chat hoặc cạnh tên project khi bắt đầu phiên mới. **Linked** mặc định lấy file, vùng chọn hoặc tab đang hiện nếu chưa gắn ngữ cảnh thủ công. Mỗi lượt tự lấy tối đa 6.000 ký tự. **Independent** chỉ dùng mục được gắn thủ công. **Follow Agent** còn tự chuyển tới nhiệm vụ cần duyệt hoặc dòng có đề xuất sửa.
+- Kéo file, thư mục hoặc tab Browser và Terminal vào prompt. Rê chuột lên thẻ để xem trước, bấm tên để mở nguồn. Ghim thẻ để dùng tiếp qua nhiều lượt. **Live** cập nhật nội dung đến lúc gửi. **Snapshot** giữ nguyên nội dung đã chọn. Tin nhắn đã gửi luôn giữ bản chụp.
+- Thử nhắn `scratch.ts:2-6`, bấm đường dẫn rồi chọn **Refactor**. Có thể thảo luận ngay trên vùng chọn. Trong chế độ Edit, agent mô phỏng chèn một dòng chú thích. Duyệt ngay trong editor hoặc trong Changes. Vạch cạnh số dòng dẫn về lượt chat liên quan. Nếu file đã thay đổi, cần yêu cầu bản sửa mới.
+- Kéo khối code từ câu trả lời sang editor hoặc dùng nút mở để tạo file trong workspace. Các khối khác có thể mở riêng trong Artifacts.
+- Trong Browser, **Select region** lưu tọa độ vùng và nhận xét. Với chữ trên trang mẫu, nhập nội dung thay thế và dùng **Before** hoặc **After** để xem thử. Terminal có thể gửi lỗi về chat. **Insert** chèn lệnh vào ô nhập. **Run** yêu cầu xác nhận và chỉ chạy trong trình mô phỏng cục bộ.
+- **Fork → Chat only** dùng chung workspace hiện tại. **Chat + Workspace** tạo bản sao file và tab riêng, có thể lấy file từ checkpoint trước lần chỉnh sửa. Memory vẫn thuộc project. Vào **Compare → Workspaces**, chọn các file muốn nhận từ nhánh khác rồi xác nhận. Thao tác này thêm, thay thế hoặc xóa từng file đã chọn trong bản sao trình duyệt.
 
 ### Đọc và viết code
 

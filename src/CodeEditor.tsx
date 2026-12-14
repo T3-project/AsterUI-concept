@@ -1,3 +1,6 @@
+import { EditorBridge } from "./EditorBridge"
+import { snippetMime } from "./workspaceLinks"
+import type { Studio } from "./useStudio"
 import type { Source } from "./work"
 import type { Preferences } from "./preferences"
 import { useLayoutEffect, useRef } from "react"
@@ -86,9 +89,11 @@ export default function CodeEditor({
   onStatus,
   reading,
   reference = false,
+  studio,
 }: {
   reading: boolean
   reference?: boolean
+  studio?: Studio
   onSelection?: (source?: Source) => void
   preferences: Preferences
   onStatus?: (value: EditorStatus) => void
@@ -224,7 +229,7 @@ export default function CodeEditor({
     code.setModel(doc.model)
     code.updateOptions({ ariaLabel: file.name })
     if (doc.view) code.restoreViewState(doc.view)
-    if (switching && !reference && !reading) code.focus()
+    if (switching && !reference && !reading && !document.activeElement?.closest(".prompt-input")) code.focus()
     const id = doc.model.getLanguageId()
     const labels: Record<string, string> = {
       c: "C",
@@ -255,7 +260,7 @@ export default function CodeEditor({
         selection.isEmpty()
           ? undefined
           : {
-              kind: "Selection",
+              kind: "Selection", path:file.name,line:selection.startLineNumber,column:selection.startColumn,endLine:selection.endLineNumber,endColumn:selection.endColumn,
               name: file.name + ":" + selection.startLineNumber + "-" + selection.endLineNumber,
               text: doc!.model.getValueInRange(selection),
             },
@@ -291,14 +296,39 @@ export default function CodeEditor({
     if (!jump || jump.name !== file.name) return
     const code = instance.current!
     const target = { lineNumber: jump.line, column: jump.column }
-    code.setPosition(target)
+    if(jump.endLine){
+      const model=code.getModel()!
+      const end=Math.min(jump.endLine,model.getLineCount())
+      code.setSelection({startLineNumber:jump.line,startColumn:jump.column,endLineNumber:end,endColumn:jump.endColumn??model.getLineMaxColumn(end)})
+    }else code.setPosition(target)
     code.revealPositionInCenter(target)
-    code.focus()
+    if (!document.activeElement?.closest(".prompt-input")) code.focus()
   }, [file.name, jump])
 
   return (
-    <div className="code-surface">
+    <div className="code-surface" onDragOverCapture={event=>{
+      if(!event.dataTransfer.types.includes(snippetMime))return
+      event.preventDefault();event.stopPropagation()
+      event.dataTransfer.dropEffect=reading?"none":"copy"
+      if(!reading){
+        const code=instance.current!
+        const pos=code.getTargetAtClientPoint(event.clientX,event.clientY)?.position
+        if(pos)code.setPosition(pos)
+      }
+    }} onDropCapture={event=>{
+      const text=event.dataTransfer.getData(snippetMime)
+      if(!text)return
+      event.preventDefault();event.stopPropagation()
+      if(reading)return
+      const code=instance.current!
+      const pos=code.getTargetAtClientPoint(event.clientX,event.clientY)?.position??code.getPosition()!
+      code.pushUndoStop()
+      code.executeEdits("chat-snippet",[{range:{startLineNumber:pos.lineNumber,startColumn:pos.column,endLineNumber:pos.lineNumber,endColumn:pos.column},text}])
+      code.pushUndoStop()
+      code.focus()
+    }}>
       <div className="code-host" ref={host} />
+      {studio&&<EditorBridge s={studio} instance={instance}/> }
     </div>
   )
 }

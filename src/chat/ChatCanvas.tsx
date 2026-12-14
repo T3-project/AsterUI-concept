@@ -16,6 +16,8 @@ import {
   Paperclip,
   RefreshCw,
 } from "lucide-react"
+import { WorkspaceBlock, CommandBlock } from "./WorkspaceBlock"
+import { LinkPicker, MessageLinks, BranchIndicator } from "../ContextLinks"
 import PixelSmokeBackground from "../PixelSmokeBackground"
 import type { Projects } from "../useProjects"
 import PromptComposer, { type Prompt } from "../PromptComposer"
@@ -79,7 +81,7 @@ const ChatTurn = memo(function ChatTurn({
         const block = node as HTMLElement
         if (block.dataset.block === "code") return block.querySelector("code")!.textContent
         if (block.dataset.block === "chart") {
-          return Array.from(block.querySelectorAll("button"), (b) => b.getAttribute("aria-label")).join(", ")
+          return Array.from(block.querySelectorAll("button:not(.block-link)"), (b) => b.getAttribute("aria-label")).join(", ")
         }
         return block.innerText.trim()
       }).join("\n\n")
@@ -91,13 +93,9 @@ const ChatTurn = memo(function ChatTurn({
     }
   }
   return (
-    <article className="chat-turn">
+    <article className="chat-turn" data-linked={s.highlight===index}>
       <div className="chat-message" dir="auto">
-        {prompt.sources?.map((src, i) => (
-          <small className="source-label" key={i} title={src.text}>
-            {src.kind} · {src.name}
-          </small>
-        ))}
+        <MessageLinks s={s} index={index}/>
         {prompt.attachment && (
           <div className="chat-attachment">
             <Paperclip size={14} />
@@ -141,6 +139,7 @@ const ChatTurn = memo(function ChatTurn({
           {work?.steering?.map((text, i) => (
             <small key={i}>Steered · {text}</small>
           ))}
+          {!working && work?.phase==="done" && work.command && <CommandBlock s={s} command={work.command}/>}
           {working ? (
             <div className="actions" role="status">
               <LoaderCircle size={15} />
@@ -168,15 +167,17 @@ const ChatTurn = memo(function ChatTurn({
                     <button onClick={() => s.patch(index, { phase: "stopped" })}>Decline</button>
                   </>
                 )}
+                {work.patches?.map(p=><button key={p.path} disabled={!s.drafts.files.some(f=>f.name===p.path)}
+                  onClick={()=>{s.open("Files",index);s.drafts.open(p.path,p.line)}}>{p.path} · L{p.line}</button>)}
                 {work.patches && <button onClick={() => s.open("Changes", index)}>View changes</button>}
                 <button onClick={() => s.open("Tasks", index)}>Tasks</button>
               </div>
             </div>
           ) : (
             reply.blocks.map((kind) => (
-              <div key={kind} data-block={kind}>
+              <WorkspaceBlock key={kind} s={s} index={index} kind={kind}>
                 <ReplyBlock kind={kind === "error" && turn.errorResolved ? "progress" : kind} seed={reply.seed} />
-              </div>
+              </WorkspaceBlock>
             ))
           )}
         </div>
@@ -268,6 +269,8 @@ function ChatContext({ studio: s, onOpen }: { studio: Studio; onOpen: OpenSessio
           {turn && <span className="origin-turn">#{turn}</span>}
         </button>
       )}
+      <BranchIndicator s={s}/>
+      <LinkPicker s={s}/>
     </header>
   )
 }

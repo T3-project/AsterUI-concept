@@ -1,3 +1,4 @@
+import { Compare } from "./BranchTools"
 import { conversations } from "./projectModel"
 import { useLayoutEffect, useRef, useState } from "react"
 import { ArrowUpRight, Bot, CircleHelp, X, History, MessageSquarePlus } from "lucide-react"
@@ -8,7 +9,7 @@ import { replyText } from "./chat/search"
 import PromptMarkdown from "./chat/PromptMarkdown"
 import type { Studio } from "./useStudio"
 import {
-  applyPatch,
+  addedLine,
   busy,
   pending,
   models,
@@ -216,28 +217,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
       </div>
       {s.problem && <p role="alert">{s.problem}</p>}
       {records.map(({ t, i, patches }) => {
-        function update(p: Patch, data: Partial<Patch>) {
-          if (data.state === "accepted") {
-            const next = applyPatch(s.drafts.workspace, p)
-            if (!next) {
-              s.warn("File changed since this checkpoint. Review the latest file and request a fresh edit.")
-              return
-            }
-            if (panel && s.drafts.file) next.active = s.drafts.file.name
-            s.drafts.replace(next, next.active)
-          }
-          s.warn("")
-          const next = patches.map((x) => (x === p ? { ...x, ...data } : x))
-          const done = next.every((x) => x.state !== "pending")
-          s.patch(i, {
-            patches: next,
-            phase: done ? "done" : "review",
-            answer: done
-              ? "Review complete · " + next.filter((x) => x.state !== "rejected").length + " accepted."
-              : t.work?.answer,
-            steps: t.work!.steps.map((step) => ({ ...step, done: done || step.done })),
-          })
-        }
+        const update = (p:Patch,data:Partial<Patch>) => s.updatePatch(i,p,data,!!panel)
         return (
           <section key={i} data-origin={i} className="work-section">
             <button className="origin" onClick={() => s.reveal(i)}>
@@ -245,7 +225,8 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
               {t.prompt.text || t.prompt.attachment}
             </button>
             {patches.map((p) => (
-              <div key={p.path} className="diff" data-change={i}>
+              <div key={p.path} className="diff" data-change={i}
+                onMouseEnter={()=>s.setHighlight(i)} onMouseLeave={()=>s.setHighlight(undefined)}>
                 <div className="actions">
                   <button
                     onClick={() => {
@@ -259,6 +240,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                   <small>
                     {p.state} {p.commit}
                   </small>
+                  <button onClick={()=>s.attach({kind:"Diff",name:p.path+" · L"+p.line,path:p.path,line:p.line,text:addedLine(p)},"Revise this change: ","Edit")}>Revise</button>
                   <button title="Restore checkpoint" onClick={() => s.setRestore(i)}>
                     <History size={14} />
                   </button>
@@ -267,19 +249,19 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                   .trimEnd()
                   .split("\n")
                   .map((line, l) => {
-                    if (panel && l + 1 < p.line && !p.notes.some((note) => note.line === l + 1)) return null
+                    if (panel && l + 1 !== p.line && !p.notes.some((note) => note.line === l + 1)) return null
                     const key = i + p.path + ":" + l
                     return (
                       <div key={l}>
                         <button
                           className="diff-line"
-                          data-added={l + 1 >= p.line}
+                          data-added={l + 1 === p.line}
                           title={"Comment on line " + (l + 1)}
                           onClick={() => edit(editing === key ? "" : key)}
                         >
                           <span>{l + 1}</span>
                           <code>
-                            {l + 1 >= p.line ? "+ " : "  "}
+                            {l + 1 === p.line ? "+ " : "  "}
                             {line}
                           </code>
                           <MessageSquarePlus size={13} />
@@ -288,6 +270,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                           (note, j) =>
                             note.line === l + 1 && (
                               <div key={j} className="review-note">
+                                <button onClick={()=>s.attach({kind:"Diff",path:p.path,line:l+1,name:p.path+":"+(l+1),text:line},note.text)}>Discuss</button>
                                 <small>
                                   {note.resolved ? "Resolved" : note.sent ? "Submitted" : "Draft"}
                                 </small>{" "}
@@ -326,6 +309,7 @@ function Changes({ s, panel }: Props & { panel?: FilePanel }) {
                               placeholder="Leave a comment…"
                             />
                             <button>Add comment</button>
+                            <button type="button" onClick={()=>s.attach({kind:"Diff",path:p.path,line:l+1,name:p.path+":"+(l+1),text:line},"Revise this line: ","Edit")}>Ask for revision</button>
                           </form>
                         )}
                       </div>
@@ -400,6 +384,15 @@ function Artifacts({ s }: Props) {
   if (!selected) return <Empty text="Finished responses appear here as editable documents." />
   const { t, i } = selected
   const work = t.work ?? { ...startTurn(t.prompt, t.reply, s.drafts.workspace).work!, phase: "done" as const }
+  const block=t.reply.blocks.find(kind=>kind===s.block)
+  if(block && !work.answer)return <>
+    <div className="actions">
+      <button onClick={()=>s.reveal(i)}>↖ Message #{i+1}</button>
+      <button onClick={()=>s.open("Artifacts",i)}>Full response</button>
+      <button onClick={()=>s.attach({kind:"Artifact",name:block+" #"+(i+1),index:i,text:replyText({...t.reply,blocks:[block]})})}>Add to prompt</button>
+    </div>
+    <div className="chat-blocks"><ReplyBlock kind={block} seed={t.reply.seed}/></div>
+  </>
   const hasChart = t.reply.blocks.includes("chart") && !work.answer
   const values = work.chart ?? series[t.reply.seed % 3]
   const value = work.artifact ?? work.answer ?? replyText(t.reply)
@@ -421,7 +414,7 @@ function Artifacts({ s }: Props) {
         <button onClick={() => downloadFile({ name: "artifact-" + (i + 1) + ".md", text: exported })}>
           Export
         </button>
-        <button onClick={() => s.attach({ kind: "Artifact", name: "Artifact #" + (i + 1), text: exported })}>
+        <button onClick={() => s.attach({ kind: "Artifact", index:i, name: "Artifact #" + (i + 1), text: exported })}>
           Add to prompt
         </button>
       </div>
@@ -478,7 +471,7 @@ function Artifacts({ s }: Props) {
     </>
   )
 }
-function Compare({ s }: Props) {
+function CompareResponses({ s }: Props) {
   const [model, setModel] = useState(s.turns[s.index]?.work?.alternatives?.[1].model ?? models[2])
   const [agent, setAgent] = useState("Review Agent")
   const t = s.turns[s.index]
@@ -521,7 +514,7 @@ function Compare({ s }: Props) {
                 <button className="primary" onClick={() => s.change(s.index, result)}>
                   {t.work?.selection === i ? "Selected" : "Choose"}
                 </button>
-                <button onClick={() => s.chats.fork(s.index, result)}>Fork</button>
+                <button onClick={() => s.requestFork(s.index, result)}>Fork</button>
               </div>
               {result.work.answer ??
                 alt.reply.blocks.map((kind) => <ReplyBlock key={kind} kind={kind} seed={alt.reply.seed} />)}
@@ -543,7 +536,7 @@ function Contents({ s }: Props) {
     case "Artifacts":
       return <Artifacts s={s} />
     case "Compare":
-      return <Compare s={s} />
+      return <Compare s={s}><CompareResponses s={s}/></Compare>
     case "Memory":
       return (
         <>
@@ -619,7 +612,7 @@ function Contents({ s }: Props) {
               {p.id.startsWith("draft") && (
                 <button
                   title="Remove context"
-                  onClick={() => s.setSources(s.sources.filter((_, i) => p.id !== "draft" + i))}
+                  onClick={() => s.removeSource(Number(p.id.slice(5)))}
                 >
                   <X size={13} />
                 </button>
@@ -639,6 +632,7 @@ function Contents({ s }: Props) {
             <pre>{src.text}</pre>
             <div className="actions">
               <button onClick={() => s.reveal(i)}>Message #{i + 1}</button>
+              {s.canVisit(src)&&<button onClick={()=>s.visit(src)}>Open source</button>}
               <button onClick={() => s.attach(src)}>Reuse</button>
             </div>
           </details>
@@ -675,7 +669,7 @@ export function Checkpoint({ s }: Props) {
     <dialog ref={ref} className="checkpoint" onClose={() => s.setRestore(undefined)}>
       <h3>Restore before message #{s.restore! + 1}?</h3>
       <p>
-        Restoring files replaces this project's local files, including later edits. Restoring chat opens a
+        Restoring files replaces the current workspace’s local files, including later edits. Restoring chat opens a
         separate session and keeps the original history.
       </p>
       {["files", "chat", "both"].map((x) => (

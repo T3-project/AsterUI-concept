@@ -100,7 +100,7 @@ export function useDrafts(project: Project, session: string) {
   function expand(next: Set<string> | ((old: Set<string>) => Set<string>)) {
     setFolders((old) => [...(typeof next === "function" ? next(new Set(old)) : next)])
   }
-  const [jump, setJump] = useState<{ name: string; line: number; column: number } | null>(null)
+  const [jump, setJump] = useState<{ name: string; line: number; column: number; endLine?: number; endColumn?: number } | null>(null)
   const [scope, setScope] = useState(project.id)
   if (scope !== project.id) {
     setScope(project.id)
@@ -123,11 +123,11 @@ export function useDrafts(project: Project, session: string) {
     expand((old) => new Set(["", ...old, ...ancestors(path)]))
   }
 
-  function open(name: string, line?: number, column = 1) {
+  function open(name: string, line?: number, column = 1,endLine?:number,endColumn?:number) {
     if (!files.some((f) => f.name === name)) return
     setTabs(openTab(line ? setReading(tabs, name, false) : tabs, name))
     reveal(name)
-    setJump(line ? { name, line, column } : null)
+    setJump(line ? { name, line, column,endLine,endColumn } : null)
   }
 
   function close(path: string) {

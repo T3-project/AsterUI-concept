@@ -171,7 +171,7 @@ export default function TurnMap({ studio: s, onFork, turns, current, onJump, onB
           return (
             <button
               key={index}
-              data-kind={landmark(turn, index)}
+              data-kind={landmark(turn, index)} data-linked={s.highlight===index}
               onContextMenu={(e) => {
                 e.preventDefault()
                 e.currentTarget.focus()

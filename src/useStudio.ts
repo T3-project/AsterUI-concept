@@ -1,13 +1,26 @@
 import { conversations, emptyWorkspace, projectFor, projectPrefix, type Project } from "./projectModel"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { createReplySampler } from "./chat/replies"
 import { makeSession, type Turn, type useChatSessions } from "./chat/sessions"
 import type { Prompt, Composer } from "./PromptComposer"
 import type { DraftController } from "./drafts"
 import type { CanvasTabs } from "./useCanvasTabs"
+import {
+  alternatives,
+  automaticSource,
+  copyWorkspace,
+  refreshSource,
+  snapshot,
+  sourceIdentity,
+  sourcePath,
+  workspaceProject,
+  type LinkMode,
+} from "./workspaceLinks"
 import { read, useStored } from "./storage"
 import {
   activity,
+  applyPatch,
+  type Patch,
   advance,
   busy,
   closeToolTabs,
@@ -40,15 +53,35 @@ export function useStudio(
   showTools: () => void,
   jump: React.RefObject<((index?: number) => void) | null>,
   revealSidebar: () => void,
-  showFilePanel: (panel: FilePanel) => void,
+  showFilePanel: (panel: FilePanel | "files") => void,
+  rightOpen: boolean,
 ) {
   const { activeId: id, turns, sessions } = chats
   const project = record.name
-  const scope = projectPrefix(record)
+  const workspaceId = chats.active?.workspaceId
+  const view = workspaceProject(record, workspaceId)
+  const scope = projectPrefix(view)
+  const [linkMode, setLinkMode] = useStored<LinkMode>(scope + "linkMode", "Linked")
+  const [forkRequest, setForkRequest] = useState<{ index: number; alternate?: Turn }>()
+  const [compareFiles, setCompareFiles] = useState(false)
+  const [highlight, setHighlight] = useState<number>()
+  const [block, setBlock] = useState<string>()
+  const [browserMark, setBrowserMark] = useState<Source>()
+  const [terminalRequest, setTerminalRequest] = useState<{ command: string; confirm: boolean }>()
+  const choices = alternatives(sessions, project, workspaceId)
+  const [ignored, ignore] = useState("")
   const [sample] = useState(createReplySampler)
-  const [savedTabs, setTabs] = useStored<Destination[]>(scope+"tools", [defaultTool], record.legacy && "aster.tools."+id)
-  const [savedTool, setTool] = useStored<Destination>(scope+"tool", defaultTool, record.legacy && "aster.tool."+id)
-  const [closed, setClosed] = useStored<Tool[]>(scope+"closedTools", [])
+  const [savedTabs, setTabs] = useStored<Destination[]>(
+    scope + "tools",
+    [defaultTool],
+    view.legacy && "aster.tools." + id,
+  )
+  const [savedTool, setTool] = useStored<Destination>(
+    scope + "tool",
+    defaultTool,
+    view.legacy && "aster.tool." + id,
+  )
+  const [closed, setClosed] = useStored<Tool[]>(scope + "closedTools", [])
   const tool = isFilePanel(savedTool) ? "Files" : savedTool
   const tabs = useMemo(() => restoreToolTabs(savedTabs, savedTool), [savedTabs, savedTool])
   if (savedTabs.some(isFilePanel) || isFilePanel(savedTool)) setTabs(tabs)
@@ -58,9 +91,13 @@ export function useStudio(
   }
   const [index, select] = useStored("aster.target." + id, 0)
   const [options, configure] = useStored("aster.options." + id, defaultOptions)
-  const [memory, remember] = useStored<Memory>(scope+"memory", { instructions: "", conventions: "" }, record.legacy && "aster.memory."+record.legacy)
+  const [memory, remember] = useStored<Memory>(
+    projectPrefix(record) + "memory",
+    { instructions: "", conventions: "" },
+    record.legacy && "aster.memory." + record.legacy,
+  )
   const [state, setContext] = useStored<ContextState>("aster.context." + id, { excluded: [] })
-  const [sources, setSources] = useStored<Source[]>("aster.sources." + id, [])
+  const [storedSources, setSources] = useStored<Source[]>("aster.sources." + id, [])
   const [restore, setRestore] = useState<number>()
   const [problem, warn] = useState("")
   const [selection, setSelection] = useState<Source>()
@@ -74,8 +111,91 @@ export function useStudio(
   const jobs = activity(sessions)
   const inbox = jobs.filter((j) => pending(j.turn))
   const running = turns.findIndex((t) => t.work?.phase === "running")
-  const context = inspect(turns, memory, state, sources)
   const { workspace } = drafts
+  const terminalSources: Source[] = terminal.tabs.map((t) => ({
+    kind: "Terminal",
+    tabId: t.id,
+    name: t.name,
+    text: t.log ?? "Scratch terminal",
+  }))
+  const terminalSource = terminalSources.find((t) => t.tabId === terminal.active.id)!
+  const browserSources: Source[] = browser.tabs.map((t) => ({
+    kind: "Browser",
+    tabId: t.id,
+    url: t.history[t.index],
+    viewport: t.viewport,
+    name: t.history[t.index] || "Preview " + t.id,
+    text: t.history[t.index] || "Local preview",
+  }))
+  const tabSources = [...terminalSources, ...browserSources]
+  const sources = storedSources.some((src) => src.live)
+    ? storedSources.map((src) => refreshSource(src, workspace, tabSources))
+    : storedSources
+  const currentSource: Source | undefined =
+    tool === "Terminal"
+      ? terminalSource
+      : tool === "Browser"
+        ? browserSources.find((t) => t.tabId === browser.active.id)
+        : tool === "Files" && drafts.file
+          ? (selection ?? { kind: "File", name: drafts.file.name, text: drafts.file.text })
+          : undefined
+  const automatic =
+    rightOpen &&
+    linkMode !== "Independent" &&
+    !sources.length &&
+    currentSource &&
+    ignored !== id + sourceIdentity(currentSource)
+      ? automaticSource(currentSource)
+      : undefined
+  const context = inspect(turns, memory, state, automatic ? [automatic] : sources)
+  function dismissAuto() {
+    if (currentSource) ignore(id + sourceIdentity(currentSource))
+  }
+  function removeSource(i: number) {
+    if (automatic) dismissAuto()
+    else {
+      if (
+        sources.length === 1 &&
+        currentSource &&
+        sourceIdentity(sources[i]) === sourceIdentity(currentSource)
+      )
+        dismissAuto()
+      setSources(storedSources.filter((_, j) => j !== i))
+      if (sources[i]?.kind === "Agent") configure({ ...options, agent: "Aster" })
+    }
+    setContext({
+      ...state,
+      excluded: state.excluded.flatMap((key) => {
+        if (!key.startsWith("draft")) return [key]
+        const at = Number(key.slice(5))
+        return at === i ? [] : ["draft" + (at > i ? at - 1 : at)]
+      }),
+    })
+  }
+  function setSource(i: number, src: Source) {
+    setSources(automatic ? [src] : storedSources.map((x, j) => (i === j ? src : x)))
+  }
+  function requestFork(index: number, alternate?: Turn) {
+    if (turns[index]) setForkRequest({ index, alternate })
+  }
+  function confirmFork(separate: boolean, checkpoint = false) {
+    if (!forkRequest) return false
+    const next = separate ? crypto.randomUUID() : workspaceId
+    const before = checkpoint ? turns[forkRequest.index].work?.snapshot : undefined
+    if (separate) {
+      try {
+        if (!copyWorkspace(localStorage, record, view, next!, before ?? workspace, !!before)) return false
+      } catch {
+        return false
+      }
+    }
+    const source = turns[forkRequest.index]
+    const alternate =
+      separate && before && source.work?.patches?.length ? suggest(source, before) : forkRequest.alternate
+    chats.fork(forkRequest.index, alternate, next)
+    setForkRequest(undefined)
+    return true
+  }
 
   // One timer drives every session, including background agents. A paused job
   // retains its queue. No interval or remote request is needed.
@@ -99,6 +219,9 @@ export function useStudio(
 
   function open(name: Destination, target?: number) {
     showTools()
+    setHighlight(undefined)
+    setBlock(undefined)
+    if (name === "Compare") setCompareFiles(target === undefined && choices.size > 0)
     const workspace = isFilePanel(name) ? "Files" : name
     if (isFilePanel(name)) showFilePanel(name)
     if (target !== undefined) select(target)
@@ -114,9 +237,102 @@ export function useStudio(
       if (last >= 0) select(last)
     }
     setTabs((old) => (old.includes(workspace) ? old : [...old, workspace]))
-    if (closed.includes(workspace)) setClosed(old => old.filter(name => name !== workspace))
+    if (closed.includes(workspace)) setClosed((old) => old.filter((name) => name !== workspace))
     setTool(workspace)
     warn("")
+  }
+  // Follow only transitions in the foreground job. Manual navigation stays put between steps.
+  const followIndex =
+    running >= 0
+      ? running
+      : turns.findLastIndex((t) => ["plan", "permission", "review"].includes(t.work?.phase ?? ""))
+  const job = turns[followIndex]
+  const pendingPatch = job?.work?.patches?.find((p) => p.state === "pending")
+  const followStep = useEffectEvent(() => {
+    if (linkMode !== "Follow Agent" || !job?.work) return
+    const { phase } = job.work
+    if (phase === "plan" || phase === "permission") {
+      open("Tasks", followIndex)
+      return
+    }
+    const target = job.prompt.sources?.find((item) => ["Selection", "File", "Diff"].includes(item.kind))
+    const path = pendingPatch?.path ?? (target && sourcePath(target))
+    if (path && drafts.files.some((f) => f.name === path)) {
+      open("Files", followIndex)
+      drafts.open(path, pendingPatch?.line ?? target?.line)
+    } else if (pendingPatch) open("Changes", followIndex)
+  })
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => followStep())
+    return () => cancelAnimationFrame(frame)
+  }, [linkMode, id, job?.work?.id, job?.work?.phase, pendingPatch?.path])
+  const [previous, setPrevious] = useState(id + scope)
+  if (previous !== id + scope) {
+    setPrevious(id + scope)
+    ignore("")
+    warn("")
+    setHighlight(undefined)
+    setBlock(undefined)
+    setTerminalRequest(undefined)
+    setBrowserMark(undefined)
+  }
+  function showBlock(i: number, kind: string) {
+    open("Artifacts", i)
+    setBlock(kind)
+  }
+  function canVisit(src: Source) {
+    if (src.kind === "Browser" || src.kind === "Browser comment")
+      return browser.tabs.some((t) =>
+        src.tabId
+          ? t.id === src.tabId && (src.url === undefined || t.history.includes(src.url))
+          : t.history[t.index] === src.name,
+      )
+    if (src.kind === "Terminal")
+      return terminal.tabs.some((t) => (src.tabId ? t.id === src.tabId : t.name === src.name))
+    if (src.kind === "Folder") return workspace.folders.includes(src.name)
+    if (src.kind === "Artifact") return src.index !== undefined && !!turns[src.index]
+    if (src.kind === "Session" || src.kind === "Bookmark") return sessions.some((x) => x.id === src.id)
+    return workspace.files.some((f) => f.name === sourcePath(src))
+  }
+  function visit(src: Source) {
+    if (!canVisit(src)) return
+    switch (src.kind) {
+      case "Terminal":
+        terminal.select(terminal.tabs.find((t) => (src.tabId ? t.id === src.tabId : t.name === src.name))!.id)
+        open("Terminal")
+        break
+      case "Browser":
+      case "Browser comment":
+        browser.reveal(
+          browser.tabs.find((t) => (src.tabId ? t.id === src.tabId : t.history[t.index] === src.name))!.id,
+          src.url,
+          src.viewport,
+        )
+        setBrowserMark(src.region ? src : undefined)
+        open("Browser")
+        break
+      case "Artifact":
+        open("Artifacts", src.index)
+        break
+      case "Bookmark":
+      case "Session":
+        chats.open(src.id!)
+        reveal(src.index)
+        break
+      case "Folder":
+        open("Files")
+        showFilePanel("files")
+        drafts.reveal(src.name)
+        drafts.expand((old) => new Set([...old, src.name]))
+        break
+      default:
+        open("Files")
+        drafts.open(sourcePath(src), src.line, src.column, src.endLine, src.endColumn)
+    }
+  }
+  function stageCommand(command: string, confirm: boolean) {
+    open("Terminal")
+    setTerminalRequest({ command, confirm })
   }
   function close(names: Tool[]) {
     const next = closeToolTabs(tabs, tool, names, closed)
@@ -137,14 +353,23 @@ export function useStudio(
     button?.click()
     if (name === "inbox") document.querySelector<HTMLButtonElement>("[data-inbox]")?.click()
   }
-  function attach(source: Source) {
-    setSources((old) => [...old.filter((s) => s.name !== source.name || s.kind !== source.kind), source])
+  function attach(source: Source, instruction?: string, mode?: string) {
+    setSources((old) => {
+      const at = old.findIndex((item) => sourceIdentity(item) === sourceIdentity(source))
+      return at < 0 ? [...old, source] : old.map((x, i) => (i === at ? { ...source, pinned: x.pinned } : x))
+    })
+    if (mode) configure({ ...options, mode })
+    if (instruction) composer.current?.append(instruction)
     showChat()
     requestAnimationFrame(() => composer.current?.focus())
   }
   function send(prompt: Prompt, parallel = false) {
     if (!parallel) {
-      prompt = { ...prompt, sources: sources.filter((_, i) => !state.excluded.includes("draft" + i)) }
+      const included = (automatic ? [automatic] : sources).filter(
+        (_, i) => !state.excluded.includes("draft" + i),
+      )
+      prompt = { ...prompt, sources: included.map(snapshot) }
+      ignore("")
       setContext({ ...state, excluded: state.excluded.filter((x) => !x.startsWith("draft")) })
     }
     const opts = prompt.options ?? options
@@ -164,17 +389,25 @@ export function useStudio(
     )
     chats.update([...turns, job])
     if (!parallel) {
-      setSources([])
+      setSources(storedSources.filter((x) => x.pinned))
       if (options.agent !== "Aster") configure({ ...options, agent: "Aster" })
     }
   }
   function runAutomation(name: string, text: string, target?: string) {
     const dest = sessions.find((s) => s.id === target)
-    const targetProject = dest ? projectFor(dest.turns[0].prompt.project, projects) : conversations
+    const targetProject = dest
+      ? workspaceProject(projectFor(dest.turns[0].prompt.project, projects), dest.workspaceId)
+      : conversations
     const projectName = targetProject.name
-    const snapshot = targetProject.id === record.id ? workspace
-      : read(projectPrefix(targetProject)+"workspace", targetProject.legacy
-        ? read("aster.workspace."+targetProject.legacy, emptyWorkspace()) : emptyWorkspace())
+    const snapshot =
+      targetProject.id === view.id
+        ? workspace
+        : read(
+            projectPrefix(targetProject) + "workspace",
+            targetProject.legacy
+              ? read("aster.workspace." + targetProject.legacy, emptyWorkspace())
+              : emptyWorkspace(),
+          )
     const prompt = {
       text,
       attachment: "",
@@ -191,6 +424,32 @@ export function useStudio(
     const next = dest.turns.map((t, j) => (j === i ? { ...t, work: { ...t.work!, ...data } } : t))
     chats.patch(session, { turns: advance(next, Date.now()) })
   }
+  function updatePatch(i: number, p: Patch, data: Partial<Patch>, preserve = true) {
+    setHighlight(undefined)
+    const t = turns[i]
+    const patches = t.work?.patches
+    if (!patches?.includes(p)) return
+    if (data.state === "accepted") {
+      const next = applyPatch(drafts.workspace, p)
+      if (!next) {
+        warn("File changed since this checkpoint. Review the latest file and request a fresh edit.")
+        return
+      }
+      if (preserve && drafts.file) next.active = drafts.file.name
+      drafts.replace(next, next.active)
+    }
+    warn("")
+    const next = patches.map((x) => (x === p ? { ...x, ...data } : x))
+    const done = next.every((x) => x.state !== "pending")
+    patch(i, {
+      patches: next,
+      phase: done ? "done" : "review",
+      answer: done
+        ? "Review complete · " + next.filter((x) => x.state !== "rejected").length + " accepted."
+        : t.work?.answer,
+      steps: t.work!.steps.map((step) => ({ ...step, done: done || step.done })),
+    })
+  }
   function change(i: number, turn: Turn) {
     chats.update(turns.map((t, j) => (i === j ? turn : t)))
   }
@@ -201,7 +460,7 @@ export function useStudio(
       return
     }
     change(i, suggest(turn, turn.work?.snapshot ?? workspace))
-    open("Changes", i)
+    if (linkMode === "Linked") open("Changes", i)
   }
   function restoreCheckpoint(choice: string) {
     if (restore === undefined) return
@@ -254,11 +513,6 @@ export function useStudio(
     })
     open("Compare", i)
   }
-  const terminalSource = {
-    kind: "Terminal",
-    name: terminal.active.name,
-    text: terminal.active.log ?? "Scratch terminal",
-  }
   const available: Source[] = [
     ...(selection ? [selection] : []),
     ...drafts.files.map((f) => ({ kind: "File", name: f.name, text: f.text })),
@@ -270,12 +524,7 @@ export function useStudio(
         .map((f) => f.name)
         .join("\n"),
     })),
-    ...browser.tabs.map((t) => ({
-      kind: "Browser",
-      name: t.history[t.index] || "Preview " + t.id,
-      text: t.history[t.index] || "Local preview",
-    })),
-    terminalSource,
+    ...tabSources,
     ...sessions.flatMap((s) => [
       {
         kind: "Session",
@@ -287,7 +536,9 @@ export function useStudio(
           .slice(-3000),
       },
       ...s.turns.flatMap((t, i) =>
-        t.bookmarked ? [{ kind: "Bookmark", name: t.prompt.text, id: s.id, index: i, text: t.prompt.text }] : [],
+        t.bookmarked
+          ? [{ kind: "Bookmark", name: t.prompt.text, id: s.id, index: i, text: t.prompt.text }]
+          : [],
       ),
     ]),
   ]
@@ -304,7 +555,7 @@ export function useStudio(
     running,
     open,
     close,
-    lastClosed: closed.find(name => !tabs.includes(name)),
+    lastClosed: closed.find((name) => !tabs.includes(name)),
     tabs,
     tool,
     select,
@@ -335,7 +586,33 @@ export function useStudio(
     selection,
     setSelection,
     composer,
+    browserMark,
+    setBrowserMark,
     terminalSource,
+    linkMode,
+    setLinkMode,
+    automatic,
+    setSource,
+    removeSource,
+    visit,
+    canVisit,
+    requestFork,
+    forkRequest,
+    setForkRequest,
+    confirmFork,
+    choices,
+    compareFiles,
+    setCompareFiles,
+    record,
+    workspaceId,
+    highlight,
+    setHighlight,
+    block,
+    showBlock,
+    stageCommand,
+    terminalRequest,
+    setTerminalRequest,
+    updatePatch,
     problem,
     warn,
   }

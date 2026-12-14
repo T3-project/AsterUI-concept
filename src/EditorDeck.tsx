@@ -1,6 +1,8 @@
 import { lazy, Suspense, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from "react"
 import { Columns2, FileInput, LockKeyhole, X } from "lucide-react"
 import type { DraftController } from "./drafts"
+import type { Studio } from "./useStudio"
+import { SelectableText } from "./SelectionActions"
 import type { Source } from "./work"
 import type { EditorStatus } from "./StatusBar"
 import type { Preferences } from "./preferences"
@@ -51,13 +53,14 @@ function Article({ drafts, size }: { drafts: DraftController; size: string }) {
 
 export function EditorDeck({
   drafts,
-  settings,
+  settings,studio,
   line,
   onStatus,
   onSelection,
   children,
 }: {
   drafts: DraftController
+  studio:Studio
   settings: Preferences
   line?: number
   onStatus: (status: EditorStatus) => void
@@ -101,10 +104,11 @@ export function EditorDeck({
       <div className="editor-panes" ref={panes} style={{ "--split": ratio + "%" } as CSSProperties}>
         <div className="editor-main" data-article={article}>
           {file && <FileBreadcrumbs key={file.name} drafts={drafts} line={line} />}
-          {article && <Article key={file?.name} drafts={drafts} size={settings.codeSize} />}
+          {article && <SelectableText key={file?.name} s={studio} source={{kind:"Selection",path:file!.name,name:file!.name,text:""}}><Article drafts={drafts} size={settings.codeSize} /></SelectableText>}
           <Suspense fallback={<span className="editor-loading">Loading editor…</span>}>
             {file ? (
               <CodeEditor
+                studio={studio}
                 reading={reading}
                 onSelection={onSelection}
                 preferences={settings}

@@ -33,6 +33,9 @@ import { useStored, read, write } from "./storage"
 import { useCommands } from "./useCommands"
 import { useStudio } from "./useStudio"
 import { isFilePanel, type Tool, type FilePanel } from "./work"
+import { workspaceProject } from "./workspaceLinks"
+import { ForkDialog } from "./BranchTools"
+import "./links.css"
 import { AsterLogo } from "./AsterLogo"
 import { WorkspaceTabs } from "./WorkspaceTabs"
 import { Checkpoint, Workbench, FilePanelView } from "./Workbench"
@@ -72,7 +75,8 @@ export default function App() {
   const chats = useChatSessions()
   const activeProject = chats.active && (chats.turns[0].prompt.project ?? defaultProject.name)
   const projects = useProjects(activeProject)
-  const project = projectFor(activeProject ?? projects.selected, projects.items)
+  const baseProject = projectFor(activeProject ?? projects.selected, projects.items)
+  const project = workspaceProject(baseProject, chats.active?.workspaceId)
   const currentProject = project.name
   const scope = projectPrefix(project)
   const prefix = scope+"layout."
@@ -309,11 +313,11 @@ export default function App() {
   const wideIsland = useStored(prefix+"island",true,legacy && legacy+"island")
   const narrowIsland = useStored(prefix+"smallIsland",false,legacy && legacy+"smallIsland")
   const [islandRequested, setIslandOpen] = toolWidth < 420 ? narrowIsland : wideIsland
-  function showFilePanel(panel: FilePanel) {
+  function showFilePanel(panel: FilePanel | "files") {
     setFileTool(panel)
     setIslandOpen(true)
   }
-  const studio = useStudio(chats,project,projects.items,drafts,browser,terminal,settings.tool,showChat,showTools,chatJump,revealSidebar,showFilePanel)
+  const studio = useStudio(chats,baseProject,projects.items,drafts,browser,terminal,settings.tool,showChat,showTools,chatJump,revealSidebar,showFilePanel,rightOpen)
   const notifications=useNotifications(studio.jobs)
   const canvasMode = studio.tool
   const ToolIcon = icons[canvasMode]
@@ -696,11 +700,7 @@ export default function App() {
               onOpenSession={openSessionAt} turns={chats.turns} onUpdate={turns => {
                 if (!chats.turns.length) revealGroup(turns[0].prompt.project)
                 chats.update(turns)
-              }} onFork={index => {
-                chats.fork(index)
-                revealGroup(currentProject)
-                if (!compact) setDesktopSidebar(true)
-              }} />
+              }} onFork={studio.requestFork} />
           </div>
           <div
             id="right-canvas"
@@ -738,7 +738,7 @@ export default function App() {
               {!standard&&<div className="tool-title"><ToolIcon size={15}/>{canvasMode}</div>}
               {canvasMode==="Terminal"&&<button className="mini" onClick={()=>studio.attach(studio.terminalSource)}>Send output</button>}
               {canvasMode==="Files"&&fileOrigin>=0&&!studio.selection&&<button className="mini" title="Jump to request" onClick={()=>studio.reveal(fileOrigin)}>↖ #{fileOrigin+1}</button>}
-              {canvasMode==="Files"&&!drafts.article&&studio.selection&&<button className="mini" title="Send selection to prompt" onClick={()=>studio.attach(studio.selection!)}>Add to chat</button>}
+
               {canvasMode === "Files" && <>
                 <FileBar key={project.id} drafts={drafts} showExplorer={showExplorer}/>
                 <EditorView drafts={drafts} preferences={preferences}/>
@@ -764,7 +764,7 @@ export default function App() {
               <div className="window-content">
                 {!standard && <Workbench s={studio}/>}
                 <div className="mode-page" hidden={canvasMode !== "Files"}>
-                  <EditorDeck key={project.id} drafts={drafts} settings={settings} line={editorStatus?.lineNumber}
+                  <EditorDeck studio={studio} key={project.id} drafts={drafts} settings={settings} line={editorStatus?.lineNumber}
                     onStatus={setEditorStatus} onSelection={studio.setSelection}>
                       <div className="empty-editor">
                         <FolderOpen size={25} strokeWidth={1.4}/>
@@ -780,7 +780,7 @@ export default function App() {
                 <div className="mode-page" hidden={canvasMode !== "Browser"}>
                   <BrowserPages key={project.id+":"+browser.active.id+":"+browser.active.revision} group={browser} studio={studio} />
                 </div>
-                <ScratchTerminal location={project.location} group={terminal} key={project.id+":"+terminal.active.id} files={drafts.files}
+                <ScratchTerminal studio={studio} location={project.location} group={terminal} key={project.id+":"+terminal.active.id} files={drafts.files}
                   active={canvasMode === "Terminal" && rightOpen} />
               </div>
               <div
@@ -854,6 +854,11 @@ export default function App() {
             drafts.memoryOnly && "Files"].filter(Boolean).join(", ")} />
       </section>
 
+      {studio.forkRequest && <ForkDialog s={studio} onDone={() => {
+        revealGroup(currentProject)
+        if (!compact) setDesktopSidebar(true)
+        showChat()
+      }} />}
       {studio.restore!==undefined&&<Checkpoint s={studio}/>}
       <Settings profile={keys.profile} save={keys.save} dialog={settingsDialog} {...preferences} />
       <ProjectDialog projects={projects} onCreated={() => {
