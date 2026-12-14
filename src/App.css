@@ -615,6 +615,10 @@
   transition: background var(--motion-duration), opacity var(--motion-duration);
 }
 
+.island-tools button:focus-visible {
+  outline-offset: -2px;
+}
+
 .island-tools button:hover {
   background: rgba(17, 20, 26, 0.06);
   opacity: 1;
@@ -622,22 +626,6 @@
 
 .island-resizer .sidebar-grip {
   top: calc(50% - (var(--toolbar-height) + var(--row-gap)) / 2);
-}
-
-.canvas-more {
-  anchor-name: --canvas-more;
-}
-
-#canvas-options {
-  position-anchor: --canvas-more;
-  inset: auto;
-  top: calc(anchor(bottom) + 4px);
-  right: anchor(right);
-  margin: 0;
-}
-
-#canvas-options:popover-open {
-  animation: fade-in var(--motion-duration) ease;
 }
 
 .island-slot > .window-content { container-type: inline-size; }

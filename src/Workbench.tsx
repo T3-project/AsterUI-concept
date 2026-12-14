@@ -1,77 +1,33 @@
+import { conversations } from "./projectModel"
 import { useLayoutEffect, useRef, useState } from "react"
-import { ArrowUpRight, Bot, Check, CircleHelp, Plus, X, History, MessageSquarePlus } from "lucide-react"
+import { ArrowUpRight, Bot, CircleHelp, X, History, MessageSquarePlus } from "lucide-react"
 import { months, series } from "./chat/sampleData"
 import { VisualBlock } from "./chat/VisualBlocks"
 import { ReplyBlock } from "./chat/ChatCanvas"
 import { replyText } from "./chat/search"
 import PromptMarkdown from "./chat/PromptMarkdown"
 import type { Studio } from "./useStudio"
-import { applyPatch, busy, pending, models, startTurn, tools, type Tool, type Patch } from "./work"
+import {
+  applyPatch,
+  busy,
+  pending,
+  models,
+  startTurn,
+  type Destination,
+  type FilePanel,
+  type Patch,
+} from "./work"
 import { agents } from "./agents"
 import { downloadFile } from "./drafts"
 
 import { icons } from "./toolIcons"
-export function ToolMenu({ s, hint }: { s: Studio; hint: (name: string) => string }) {
-  return tools.map((name) => {
-    const Icon = icons[name]
-    return (
-      <button
-        key={name}
-        className="sidebar-menu-item"
-        onClick={(e) => {
-          e.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover()
-          s.open(name)
-        }}
-      >
-        <Icon size={15} />
-        {name}
-        {hint(name) && <kbd style={{ marginLeft: "auto" }}>{hint(name)}</kbd>}
-        {s.tool === name && <Check size={14} style={{ marginLeft: "auto" }} />}
-      </button>
-    )
-  })
-}
-export function ToolTabs({ s, close }: { s: Studio; close: (name: Tool) => void }) {
-  const active = useRef<HTMLButtonElement>(null)
-  useLayoutEffect(() => {
-    active.current?.scrollIntoView({ block: "nearest", inline: "nearest" })
-  }, [s.tool, s.tabs])
-  return (
-    <div className="tool-tabs">
-      <div role="tablist" aria-label="Open tools">
-        {s.tabs.map((name) => {
-          const Icon = icons[name]
-          return (
-            <div key={name} data-active={s.tool === name}>
-              <button
-                role="tab"
-                ref={s.tool === name ? active : null}
-                aria-selected={s.tool === name}
-                onClick={() => s.open(name, s.index)}
-                onMouseDown={(e) => {
-                  if (e.button === 1) close(name)
-                }}
-              >
-                <Icon size={14} />
-                {name}
-              </button>
-              <button title={"Close " + name} aria-label={"Close " + name} onClick={() => close(name)}>
-                <X size={12} />
-              </button>
-            </div>
-          )
-        })}
-      </div>
-      <button title="Open tool" aria-label="Open tool" popoverTarget="canvas-options">
-        <Plus size={16} />
-      </button>
-    </div>
-  )
-}
+import { FileGlyph } from "./EditorTools"
+import { leaf } from "./fileTree"
+import "./file-panel.css"
 type Props = { s: Studio }
 function Overview({ s }: Props) {
   const changes = s.turns.flatMap((t) => t.work?.patches ?? [])
-  const counts: Partial<Record<Tool, string | number>> = {
+  const counts: Partial<Record<Destination, string | number>> = {
     Changes: changes.filter((p) => p.state === "pending").length + " pending",
     Tasks: s.turns.filter(busy).length + " active",
     Files: s.drafts.files.length,
@@ -89,7 +45,7 @@ function Overview({ s }: Props) {
       </small>
       <h3>Outputs</h3>
       {Object.entries(counts).map(([key, value]) => {
-        const name = key as Tool
+        const name = key as Destination
         const Icon = icons[name]
         return (
           <button key={key} className="summary-row" onClick={() => s.open(name)}>
@@ -120,7 +76,31 @@ function Overview({ s }: Props) {
   )
 }
 
-function Changes({ s }: Props) {
+export function FilePanelView({ s, panel }: Props & { panel: FilePanel }) {
+  const Icon = icons[panel]
+  const scroll = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const view = scroll.current!
+    const row = panel === "Reviews" && view.querySelector<HTMLElement>('[data-origin="' + s.index + '"]')
+    view.scrollTop =
+      row && row !== view.querySelector("[data-origin]")
+        ? row.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop - 6
+        : 0
+  }, [panel, s.index])
+  return (
+    <section className="file-panel" aria-label={panel} data-panel={panel}>
+      <header>
+        <Icon size={14} />
+        {panel}
+      </header>
+      <div className="file-panel-scroll" ref={scroll}>
+        <Changes s={s} panel={panel} />
+      </div>
+    </section>
+  )
+}
+
+function Changes({ s, panel }: Props & { panel?: FilePanel }) {
   const [editing, edit] = useState("")
   const [message, setMessage] = useState("")
   const records = s.turns
@@ -151,38 +131,87 @@ function Changes({ s }: Props) {
             },
       ),
     )
-    setMessage("")
+    if (commit) setMessage("")
+  }
+  if (panel === "Source Control") {
+    const changes = records.flatMap(({ i, patches }) => patches.map((p) => ({ i, p })))
+    const groups = [
+      ["accepted", "Ready to commit"],
+      ["pending", "Pending review"],
+      ["committed", "Committed"],
+    ] as const
+    if (!changes.some(({ p }) => p.state !== "rejected"))
+      return <p className="panel-empty">No changes in this session.</p>
+    return (
+      <>
+        {accepted > 0 && (
+          <form
+            className="actions commit-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (message.trim()) batch(message.trim())
+            }}
+          >
+            <input
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              aria-label="Commit message"
+              placeholder="Commit message"
+            />
+            <button className="primary" disabled={!message.trim()}>
+              Commit {accepted} · demo
+            </button>
+          </form>
+        )}
+        {groups.map(([state, title]) => {
+          const rows = changes.filter(({ p }) => p.state === state)
+          if (!rows.length) return null
+          return (
+            <section key={state} className="change-group">
+              <h4>
+                {title}
+                <span>{rows.length}</span>
+              </h4>
+              {rows.map(({ i, p }) => (
+                <button
+                  key={i + ":" + p.path}
+                  className="change-path"
+                  data-origin={i}
+                  title={state === "pending" ? "Review " + p.path : p.path}
+                  disabled={state !== "pending" && !s.drafts.files.some((f) => f.name === p.path)}
+                  onClick={() => (state === "pending" ? s.open("Reviews", i) : s.drafts.open(p.path, p.line))}
+                >
+                  <FileGlyph name={p.path} />
+                  <span>
+                    {leaf(p.path)}
+                    {p.commit && <small>{p.commit}</small>}
+                  </span>
+                  <small>{p.before === undefined ? "A" : "M"}</small>
+                </button>
+              ))}
+            </section>
+          )
+        })}
+      </>
+    )
   }
   if (!records.length)
-    return (
+    return panel ? (
+      <p className="panel-empty">No edits to review in this session.</p>
+    ) : (
       <Empty text="Send an Edit request to prepare a diff. Approve the draft before it reaches your files." />
     )
   return (
     <>
-      {s.tool === "Source Control" && (
-        <form
-          className="actions"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (message.trim()) batch(message.trim())
-          }}
-        >
-          <input
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            aria-label="Commit message"
-            placeholder="Commit message"
-          />
-          <button disabled={!message.trim() || !accepted}>Commit {accepted} · demo</button>
-        </form>
-      )}
       <div className="actions">
         <button data-command="submit" disabled={!total} onClick={() => batch()}>
           Submit review ({total})
         </button>
-        {s.tool !== "Reviews" && <button onClick={() => s.open("Reviews", s.index)}>Reviews</button>}
-        {s.tool !== "Source Control" && (
-          <button onClick={() => s.open("Source Control", s.index)}>Source Control</button>
+        {!panel && (
+          <>
+            <button onClick={() => s.open("Reviews", s.index)}>Reviews</button>
+            <button onClick={() => s.open("Source Control", s.index)}>Source Control</button>
+          </>
         )}
       </div>
       {s.problem && <p role="alert">{s.problem}</p>}
@@ -194,6 +223,7 @@ function Changes({ s }: Props) {
               s.warn("File changed since this checkpoint. Review the latest file and request a fresh edit.")
               return
             }
+            if (panel && s.drafts.file) next.active = s.drafts.file.name
             s.drafts.replace(next, next.active)
           }
           s.warn("")
@@ -211,7 +241,8 @@ function Changes({ s }: Props) {
         return (
           <section key={i} data-origin={i} className="work-section">
             <button className="origin" onClick={() => s.reveal(i)}>
-              ↖ #{i + 1} · {t.work?.author ?? t.prompt.options?.agent} · {t.prompt.text || t.prompt.attachment}
+              ↖ #{i + 1} · {t.work?.author ?? t.prompt.options?.agent} ·{" "}
+              {t.prompt.text || t.prompt.attachment}
             </button>
             {patches.map((p) => (
               <div key={p.path} className="diff" data-change={i}>
@@ -219,7 +250,7 @@ function Changes({ s }: Props) {
                   <button
                     onClick={() => {
                       s.drafts.open(p.path, p.line)
-                      s.open("Files")
+                      if (!panel) s.open("Files")
                     }}
                     disabled={!s.drafts.files.some((f) => f.name === p.path)}
                   >
@@ -236,6 +267,7 @@ function Changes({ s }: Props) {
                   .trimEnd()
                   .split("\n")
                   .map((line, l) => {
+                    if (panel && l + 1 < p.line && !p.notes.some((note) => note.line === l + 1)) return null
                     const key = i + p.path + ":" + l
                     return (
                       <div key={l}>
@@ -256,13 +288,17 @@ function Changes({ s }: Props) {
                           (note, j) =>
                             note.line === l + 1 && (
                               <div key={j} className="review-note">
-                                <small>{note.resolved ? "Resolved" : note.sent ? "Submitted" : "Draft"}</small>{" "}
+                                <small>
+                                  {note.resolved ? "Resolved" : note.sent ? "Submitted" : "Draft"}
+                                </small>{" "}
                                 {note.text}
                                 <button
                                   onClick={() =>
                                     update(p, {
                                       notes: note.sent
-                                        ? p.notes.map((n) => (n === note ? { ...n, resolved: !n.resolved } : n))
+                                        ? p.notes.map((n) =>
+                                            n === note ? { ...n, resolved: !n.resolved } : n,
+                                          )
                                         : p.notes.filter((n) => n !== note),
                                     })
                                   }
@@ -367,7 +403,9 @@ function Artifacts({ s }: Props) {
   const hasChart = t.reply.blocks.includes("chart") && !work.answer
   const values = work.chart ?? series[t.reply.seed % 3]
   const value = work.artifact ?? work.answer ?? replyText(t.reply)
-  const exported = hasChart ? value + "\n\n" + months.map((m, k) => m + " " + values[k] + "%").join(" · ") : value
+  const exported = hasChart
+    ? value + "\n\n" + months.map((m, k) => m + " " + values[k] + "%").join(" · ")
+    : value
   return (
     <>
       <select aria-label="Artifact library" value={i} onChange={(e) => s.select(Number(e.target.value))}>
@@ -404,7 +442,10 @@ function Artifacts({ s }: Props) {
                     value={values[k]}
                     onChange={(e) => {
                       const value = Math.min(100, Math.max(0, Number(e.target.value)))
-                      s.change(i, { ...t, work: { ...work, chart: values.map((v, j) => (j === k ? value : v)) } })
+                      s.change(i, {
+                        ...t,
+                        work: { ...work, chart: values.map((v, j) => (j === k ? value : v)) },
+                      })
                     }}
                   />
                 </label>
@@ -495,9 +536,7 @@ function Contents({ s }: Props) {
   switch (s.tool) {
     case "Overview":
       return <Overview s={s} />
-    case "Reviews":
     case "Changes":
-    case "Source Control":
       return <Changes s={s} />
     case "Tasks":
       return <Tasks s={s} />
@@ -527,7 +566,7 @@ function Contents({ s }: Props) {
           />
           <h3>History</h3>
           {s.chats.sessions
-            .filter((x) => (x.turns[0].prompt.project ?? "No Project") === s.project)
+            .filter((x) => (x.turns[0].prompt.project ?? conversations.name) === s.project)
             .map((x) => (
               <button
                 key={x.id}
@@ -617,7 +656,8 @@ export function Workbench({ s }: Props) {
     const view = ref.current
     const target = view?.querySelector<HTMLElement>('[data-origin="' + s.index + '"]')
     if (view && target && target !== view.querySelector("[data-origin]"))
-      view.scrollTop = target.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop - 8
+      view.scrollTop =
+        target.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop - 8
   }, [s.tool, s.index])
   return (
     <div ref={ref} className="workbench" key={s.id + s.tool}>

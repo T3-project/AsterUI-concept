@@ -1,7 +1,7 @@
 import { useState, type RefObject } from "react"
 import Shortcuts,{type KeysProps} from "./Shortcuts"
 import { Keyboard, CodeXml, MessageSquare, Palette, RotateCcw, Settings2, X } from "lucide-react"
-import { defaults, sizes, tools, type usePreferences } from "./preferences"
+import { defaults, sidebarModes, sizes, tools, type usePreferences } from "./preferences"
 import "./settings.css"
 
 const sections = [
@@ -13,7 +13,7 @@ const sections = [
   { name: "Appearance", Icon: Palette, rows: [
     ["theme","Theme","Follow your system or choose a color scheme.",["System","Light","Dark"]],
     ["font","Interface font","Menus, conversations and prompt.",["Inter","system-ui","Arial","Georgia"]],
-    ["rail","Icon sidebar","Keep only the main navigation icons visible."],
+    ["sidebarMode","Sidebar mode","Floating expands over chat on hover. Narrow windows use a drawer.",sidebarModes],
     ["compact", "Compact sidebar", "Reduce spacing between sidebar items."],
     ["smoke", "Animated background", "Show the pixel effect when both side panels are closed."],
   ] },
@@ -25,6 +25,9 @@ const sections = [
     ["mono","Monospace font","Code and terminal.",["JetBrains Mono","Consolas","Courier New","monospace"]],
     ["codeSize", "Font size", "Set the text size in the code editor.", sizes],
     ["wrap", "Word wrap", "Wrap long lines to fit the editor."],
+    ["lineNumbers", "Line numbers", "Show line numbers in the gutter."],
+    ["sticky", "Sticky scroll", "Keep enclosing scopes visible when scrolling."],
+    ["whitespace", "Show whitespace", "Mark spaces and tabs."],
     ["minimap", "Minimap", "Show an overview of the file on the right."],
   ] },
   {name:"Keyboard Shortcuts",Icon:Keyboard,rows:[]},

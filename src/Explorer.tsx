@@ -5,6 +5,7 @@ import {
   Files, Folder, FolderOpen, FolderPlus, FolderUp, Pencil, RotateCw, Scissors, Search,
   Trash2, Upload, X,
 } from "lucide-react"
+import { fileDragType } from "./useFileDrop"
 import { ActionMenu, FileGlyph } from "./EditorTools"
 import { atButton, compareEntries, type MenuAction, type MenuData } from "./explorerMenu"
 import type { DraftController } from "./drafts"
@@ -12,7 +13,6 @@ import {
   addEntry, availableName, entries, inside, join, leaf, parent, removeEntry, transfer,
   type Entry, type Workspace,
 } from "./fileTree"
-import { useSmoothScroll } from "./useSmoothScroll"
 
 type Operation = { kind: "file" | "folder" | "rename" | "delete"; path: string }
 type ExplorerProps = {
@@ -64,7 +64,7 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
   const filter = useRef<HTMLInputElement>(null)
   const upload = useRef<HTMLInputElement>(null)
   const latest = useRef(workspace)
-  const list = useSmoothScroll()
+  const list = useRef<HTMLDivElement>(null)
   const tree = entries(workspace)
   const dir = workspace.folders.includes(selected) ? selected : parent(selected)
   const groups = new Map<string, Entry[]>()
@@ -95,9 +95,13 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
     }
   }, [operation])
   useEffect(() => {
-    current.current?.scrollIntoView({
-      block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    })
+    const view = list.current
+    const row = current.current
+    if (!view || !row || !view.clientHeight) return
+    // Reveal offscreen selections without resetting the user's horizontal position.
+    const top = row.getBoundingClientRect().top - view.getBoundingClientRect().top
+    const bottom = top + row.offsetHeight - view.clientHeight
+    if (top < 0 || bottom > 0) view.scrollTop += top < 0 ? top : bottom
   }, [selected, collapsed, search, refresh])
 
   function attempt(action: () => void) {
@@ -142,7 +146,7 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
   function move(path: string, to: string, copy = false) {
     const next = transfer(workspace, path, to, copy)
     if (copy && next.files.some(f => f.name === to)) next.active = to
-    replace(next, to)
+    replace(next, to, copy ? undefined : { from: path, to })
     setCollapsed(false)
     expand(old => {
       const mapped = [...old].map(p => !copy && inside(p, path) ? to + p.slice(path.length) : p)
@@ -194,6 +198,7 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
         if (text.includes("\0")) { skipped++; continue }
         items.push({ name: join(base, name), text })
       }
+      if (!list.current) return
       if (!items.length) throw Error("No text files to import")
       let next = latest.current
       for (const item of items) {
@@ -214,6 +219,9 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
       { label: "New File", icon: FilePlus2, run: () => begin("file", destination) },
       { label: "New Folder", icon: FolderPlus, run: () => begin("folder", destination) },
     ]
+    if (path && !workspace.folders.includes(path) && workspace.active) {
+      options.push({ label: "Open to the Side", icon: Files, run: () => drafts.pin(path) })
+    }
     if (path) options.push(
       { label: "Rename", icon: Pencil, run: () => begin("rename", path) },
       { label: "Cut", icon: Scissors, run: () => setClipboard({ path, cut: true }) },
@@ -230,6 +238,9 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
       { label: reverse ? "Sort A–Z" : "Sort Z–A", icon: ArrowDownAZ, run: () => setReverse(!reverse) },
       { label: "Expand All", icon: FolderOpen, run: () => { setCollapsed(false); expand(new Set(["", ...workspace.folders])) } },
     )
+    if (path && !workspace.folders.includes(path) && workspace.active) {
+      options.push({ label: "Open to the Side", icon: Files, run: () => drafts.pin(path) })
+    }
     if (path) options.push({ label: "Delete…", icon: Trash2, danger: true, run: () => begin("delete", path) })
     return options
   }
@@ -257,8 +268,12 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
   function drop(event: React.DragEvent, destination: string) {
     event.preventDefault()
     event.stopPropagation()
-    const path = event.dataTransfer.getData("application/x-aster-path")
-    if (path && parent(path) !== destination) attempt(() => move(path, join(destination, leaf(path))))
+    const path = event.dataTransfer.getData("application/x-aster-path") || event.dataTransfer.getData(fileDragType)
+    const copy = event.ctrlKey || event.altKey
+    if (path && (copy || parent(path) !== destination)) attempt(() => {
+      const target = join(destination, leaf(path))
+      move(path, copy ? availableName(workspace, target) : target, copy)
+    })
     else if (event.dataTransfer.files.length) void readFiles([...event.dataTransfer.files], destination)
   }
 
@@ -283,7 +298,7 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
   return (
     <>
       <div className="island-tools island-header">
-        <button className="draft-caption" aria-expanded={!collapsed} aria-label={root} title={root}
+        <button className="draft-caption" aria-expanded={!collapsed} aria-label={root} title={drafts.location}
           onClick={() => { closeSearch(); select(""); setCollapsed(search ? false : !collapsed) }}>
           <ChevronRight size={13} /><span>{root}</span>
         </button>
@@ -347,7 +362,11 @@ export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
               aria-expanded={folder ? expanded.has(path) : undefined}
               onClick={() => choose(entry)}
               onKeyDown={event => keys(event, entry)}
-              onDragStart={event => event.dataTransfer.setData("application/x-aster-path", path)}
+              onDragStart={event => {
+                event.dataTransfer.effectAllowed = "copyMove"
+                event.dataTransfer.setData("application/x-aster-path", path)
+                if (!folder) event.dataTransfer.setData(fileDragType, path)
+              }}
               onDrop={event => drop(event, folder ? path : parent(path))}
               onContextMenu={event => {
                 event.preventDefault(); event.stopPropagation()

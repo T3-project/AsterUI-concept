@@ -56,6 +56,19 @@ test("unreadable records and unrelated data don't hide valid history", () => {
   assert.deepEqual(readSessions(storage).sessions, [valid])
 })
 
+test("fork titles use the selected prompt and only migrate old generated names", () => {
+  const storage = memoryStorage()
+  const parent = makeSession("a", [turn("one"), turn("two\nlines"), turn("", "code.ts")])
+  const child = forkSession(parent, 1, 1)
+  assert.equal(child.title, "two lines")
+  assert.equal(forkSession(parent, 2, 2).title, "code.ts")
+  saveSession(storage, { ...child, title: "Fork 1 · two lines" })
+  assert.deepEqual(readSessions(storage).sessions, [child])
+  const renamed = { ...child, title: "Fork 1 · Custom name" }
+  saveSession(storage, renamed)
+  assert.deepEqual(readSessions(storage).sessions, [renamed])
+})
+
 test("nested forks restore the selected history independently of their source", () => {
   const storage = memoryStorage()
   const parent = makeSession("a", [turn("one"), turn("two"), turn("three")])

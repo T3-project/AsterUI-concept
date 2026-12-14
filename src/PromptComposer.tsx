@@ -1,3 +1,5 @@
+import { fileDragType } from "./useFileDrop"
+import { conversations } from "./projectModel"
 import { useId, useRef, useState, useImperativeHandle, useLayoutEffect } from "react"
 import { createPortal } from "react-dom"
 import "./PromptComposer.css"
@@ -53,19 +55,17 @@ function Picker({
   icon,
   label,
   options,
-  projects,
   selected,
   choose,
 }: {
   selected?: string
   choose?: (value: string) => void
-  projects?: Projects
   icon?: keyof typeof icons
   label: string
   options: string[]
 }) {
   const [choice, setValue] = useState(options[0])
-  const value = projects?.selected ?? selected ?? choice
+  const value = selected ?? choice
   const menuId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const activeIcon = icon === "computer" && value === "Cloud" ? "cloud" : icon
@@ -129,8 +129,7 @@ function Picker({
               tabIndex={option === value ? 0 : -1}
               className="sidebar-menu-item"
               onClick={(event) => {
-                if (projects) projects.select(option)
-                else if (choose) choose(option)
+                if (choose) choose(option)
                 else setValue(option)
                 event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover()
                 trigger.current?.focus()
@@ -191,6 +190,7 @@ export default function PromptComposer({
   const [initial] = useState(() => read<Draft>(key, { text: "", attachment: "" }))
   const [autoFocus] = useState(isNewSession)
   const [hasText, setHasText] = useState(Boolean(initial.text))
+  const [overFile, setOverFile] = useState(false)
   const [attachment, setAttachment] = useState(initial.attachment)
   const [menu, show] = useState<{ token: string; from: number; at: number } | null>(null)
   const [cursor, move] = useState(0)
@@ -341,7 +341,7 @@ export default function PromptComposer({
         .map((name) => ({ kind: "Action", name: "/" + name, text: name }))
     : [
         ...s.available,
-        ...projects.names.map((name) => ({ kind: "Project", name, text: name })),
+        ...[conversations.name,...projects.names].map((name) => ({ kind: "Project", name, text: name })),
         ...agents.map((a) => ({ kind: "Agent", name: a.name, text: a.activity })),
       ]
   const matches = menu
@@ -375,7 +375,27 @@ export default function PromptComposer({
           ))}
         </div>
       )}
-      <div className="prompt-shell">
+      <div className="prompt-shell" data-attach={overFile}
+        onDragOverCapture={event=>{
+          if (!event.dataTransfer.types.includes(fileDragType)) return
+          event.preventDefault()
+          event.stopPropagation()
+          event.dataTransfer.dropEffect = "copy"
+          setOverFile(true)
+        }}
+        onDragLeave={event=>{
+          if (!event.currentTarget.contains(event.relatedTarget as Node|null)) setOverFile(false)
+        }}
+        onDropCapture={event=>{
+          setOverFile(false)
+          const name = event.dataTransfer.getData(fileDragType)
+          if (!name) return
+          event.preventDefault()
+          event.stopPropagation()
+          const item = s.drafts.files.find(f => f.name === name)
+          if (item) s.attach({kind:"File",name,text:item.text})
+        }}>
+        {overFile && <div className="prompt-drop"><Plus size={16}/>Attach file</div>}
         <div className="prompt-context" inert={!isNewSession}>
           <Picker
             icon="computer"
@@ -384,7 +404,10 @@ export default function PromptComposer({
             selected={options.environment}
             choose={(environment) => configure({ ...options, environment })}
           />
-          <Picker projects={projects} label="Project" options={["No Project", ...projects.names]} />
+          <Picker selected={s.project} choose={name => {
+            if (name !== s.project) setSources([])
+            projects.select(name)
+          }} label="Project" options={[conversations.name, ...projects.names]} />
         </div>
         <div className="prompt-editor">
           <div className="chips">

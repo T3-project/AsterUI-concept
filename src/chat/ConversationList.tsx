@@ -1,3 +1,4 @@
+import { projectNameError } from "../projectModel"
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ChevronRight, Ellipsis, Pencil, Trash2, Pin, Archive, NotebookPen } from "lucide-react"
 import { useSmoothScroll } from "../useSmoothScroll"
@@ -75,13 +76,11 @@ export function SidebarItemMenu({ title, rename, remove, projectNames,session,pa
             onChange={event => {
               const input = event.currentTarget
               const name = input.value.trim().toLowerCase()
-              const duplicate = projectNames && ["No Project", ...projectNames].some(
-                item => item !== title && item.toLowerCase() === name)
-              input.setCustomValidity(duplicate ? "This name is already in use." : "")
+              input.setCustomValidity(projectNames ? projectNameError(name, projectNames.filter(n => n !== title)) : "")
             }}
             pattern=".*\S.*" defaultValue={title} /> : <>
               <strong>Delete “{title}”?</strong>
-              {projectNames && <p>Chats move to Conversations. Local project files and instructions will be removed.</p>}
+              {projectNames && <p>Chats move to Conversations. The browser copy and project instructions will be removed. Files on disk stay intact.</p>}
             </>}
           <div>
             <button type="button" onClick={() => panel.current?.hidePopover()}>Cancel</button>

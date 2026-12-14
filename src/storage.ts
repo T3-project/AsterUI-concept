@@ -18,15 +18,17 @@ export function write(key: string, value: unknown) {
   }
 }
 
-// Read synchronously when the active conversation changes. Never write the
-// previous conversation's state into the new key while React is switching.
-export function useStored<T>(key: string, initial: T) {
+// Resolve the new key during render so dependent hooks already see the new
+// project or session. Only the first access falls back to pre-project keys.
+export function useStored<T>(key: string, initial: T, legacyKey?: string) {
+  const load = () => read<T | null>(key, null) ?? (legacyKey ? read(legacyKey, initial) : initial)
   const [id, setId] = useState(key)
-  const [value, set] = useState<T>(() => read(key, initial))
+  const [stored, set] = useState<T>(load)
+  const value = id === key ? stored : load()
   const [unsaved, warn] = useState(false)
   if (id !== key) {
     setId(key)
-    set(read(key, initial))
+    set(value)
   }
   useLayoutEffect(() => {
     const failed = !write(key, value)

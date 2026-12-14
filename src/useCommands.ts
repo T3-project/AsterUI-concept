@@ -2,8 +2,7 @@ import { useEffect, useRef } from "react"
 import { commands, binding, combination, preset, type Scope, type Profile } from "./commands"
 import { read, useStored, write } from "./storage"
 import type { Studio } from "./useStudio"
-import { tools, type Tool } from "./work"
-import { downloadFile } from "./drafts"
+import { isFilePanel, tools, type Tool } from "./work"
 import type { CanvasTabs } from "./useCanvasTabs"
 import { flushSync } from "react-dom"
 
@@ -48,7 +47,6 @@ export function useCommands(
     const index = Number(marked?.dataset.index ?? s.turns.length - 1)
     const t = s.turns[index]
     const tool = s.tool
-    const group = tool === "Terminal" ? terminal : browser
     switch (id) {
       case "palette":
         palette.current?.(">")
@@ -96,10 +94,7 @@ export function useCommands(
         break
       }
       case "add":
-        if (tool === "Terminal" || tool === "Browser") {
-          s.open(tool)
-          group.add()
-        } else click(".canvas-more")
+        click(".canvas-add")
         break
       case "mode":
         s.composer.current?.cycle()
@@ -129,11 +124,13 @@ export function useCommands(
         s.compact()
         break
       case "save":
-        if (s.drafts.file) downloadFile(s.drafts.file)
+        void s.drafts.save()
         break
+      case "gotoLine":
       case "find":
         s.open("Files")
-        after(() => signal("find"))
+        if (s.drafts.article) s.drafts.setReader(false)
+        after(() => signal(id))
         break
       case "Files":
         s.open("Files")
@@ -159,7 +156,7 @@ export function useCommands(
       case "nextChange": {
         const lines = Array.from(document.querySelectorAll<HTMLElement>('.diff-line[data-added="true"]'))
         if (!lines.length) {
-          s.open("Changes")
+          if (s.tool !== "Files") s.open("Changes")
           break
         }
         const i = lines.indexOf(document.activeElement as HTMLElement)
@@ -207,7 +204,8 @@ export function useCommands(
         click(".status-alerts")
         break
       default:
-        if (tools.includes(id as Tool)) s.open(id as Tool)
+        if (isFilePanel(id)) s.open(id)
+        else if (tools.includes(id as Tool)) s.open(id as Tool)
     }
   }
   useEffect(() => {
@@ -224,7 +222,12 @@ export function useCommands(
       if (!target.closest) return
       const input = target.closest("input,textarea,select,[contenteditable=true]")
       const prompt = target.closest(".prompt-input")
-      const inEditor = target.closest(".code-surface")
+      // Monaco handles navigation and find locally inside the read-only side pane.
+      const inEditor = target.closest(".code-surface") && !target.closest(".reference-pane")
+      if (target.closest(".reference-pane") && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault()
+        return
+      }
       const inTools = target.closest("#right-canvas")
       if (e.key === "Escape") {
         if (
@@ -243,12 +246,12 @@ export function useCommands(
       if (prompt) scopes.unshift("Prompt")
       if (target.closest(".turn-map")) scopes.unshift("Map")
       if (inEditor) scopes.unshift("Editor")
-      if (target.closest("#right-island") && s.tool === "Files" && !input) scopes.unshift("Explorer")
+      if (target.closest("#right-island") && !el(".file-panel") && s.tool === "Files" && !input) scopes.unshift("Explorer")
       if (!inTools) scopes.push("Chat")
       if (inTools && s.tool === "Browser") scopes.unshift("Browser")
       if (target.closest(".scratch-terminal")) scopes.unshift("Terminal")
       if (
-        ["Changes", "Source Control", "Reviews"].includes(s.tool) &&
+        (s.tool === "Changes" || (target.closest("#right-island") && el('[data-panel="Reviews"]'))) &&
         el("#right-canvas:not([inert])") &&
         !prompt
       )

@@ -1,0 +1,177 @@
+/* The view control belongs to the tab strip. The path stays with its own editor. */
+.editor-view { anchor-name: --view-trigger; color: var(--text-dim); }
+.editor-view[data-reading=true], .editor-view:has(+ :popover-open) {
+  background: var(--tint);
+  color: var(--link);
+}
+.editor-view-panel {
+  position: fixed;
+  inset: 80px 36px auto auto;
+  margin: 0;
+  width: min(238px, 94vw);
+  max-height: calc(100dvh - 94px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 6px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--sidebar-bg);
+  color: var(--text);
+  box-shadow: 0 4px 10px #11141a08, 0 12px 38px #11141a18;
+  font-size: 12px;
+}
+@supports (position-anchor: --view-trigger) {
+  .editor-view-panel {
+    position-anchor: --view-trigger;
+    top: calc(anchor(bottom) + 6px);
+    right: anchor(right);
+  }
+}
+.editor-view-panel:popover-open { animation: fade-in var(--motion-duration) ease; }
+.editor-view-panel header { padding: 6px 9px 9px; font-weight: 600; font-size: 13px; }
+.editor-view-panel button, .file-address > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  gap: 6px;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  cursor: pointer;
+  color: inherit;
+  transition: background var(--motion-duration), color var(--motion-duration);
+}
+.editor-view-panel button:disabled { cursor: default; opacity: .45; }
+.editor-view-panel button:enabled:hover, .file-address > button:hover { background: var(--hover); color: var(--text); }
+.view-modes {
+  display: flex;
+  gap: 3px;
+  background: var(--soft);
+  padding: 3px;
+  border-radius: 9px;
+  margin: 0 4px;
+  color: var(--text-dim);
+}
+.view-modes button { flex: 1; height: 27px; }
+.view-modes [aria-pressed=true] {
+  background: var(--sidebar-bg);
+  color: var(--link);
+  box-shadow: 0 1px 3px #10162e18, 0 0 0 1px var(--line);
+  font-weight: 550;
+}
+.view-size { display: flex; align-items: center; padding: 10px 5px 8px 9px; }
+.view-size span { margin-right: auto; }
+.view-size button { height: 24px; min-width: 24px; padding-inline: 5px; font-variant-numeric: tabular-nums; }
+.editor-view-panel .view-command {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px 9px;
+  width: 100%;
+}
+.view-command svg { color: var(--text-dim); }
+.view-command .lucide-check { margin-left: auto; color: var(--link); }
+.editor-view-panel hr { border: none; border-top: 1px solid var(--line); margin: 5px 4px; }
+.file-tabs[data-empty=true] { padding-inline: 6px; white-space: nowrap; }
+.file-tabs[data-empty=true][data-insert=true] { color: var(--link); background: var(--tint); }
+.file-tabs [data-edge=before] { box-shadow: inset 2px 0 var(--accent-2); }
+.file-tabs [data-edge=after] { box-shadow: inset -2px 0 var(--accent-2); }
+.file-tabs [draggable=true] { user-select: none; }
+.file-note {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  padding: 5px 9px;
+  z-index: 3;
+  background: var(--tint);
+  color: var(--link);
+  font-size: 12px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.file-address { gap: 3px; font-size: 12px; }
+.file-address .draft-title { min-width: 0; color: var(--text-dim); }
+.file-address > button { flex: none; min-width: 21px; height: 21px; }
+.file-address .exit-reader { font-size: 10.5px; padding-inline: 5px; color: var(--link); background: var(--tint); }
+.file-address .reference-title { flex: 1; min-width: 0; justify-content: start; padding-inline: 4px; }
+.reference-title span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.file-address > svg, .reference-title svg { flex: none; }
+.editor-deck { display: flex; flex: 1; min-height: 0; position: relative; container-type: inline-size; }
+.editor-panes, .editor-main, .reference-pane {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.editor-main, .reference-pane { flex-direction: column; }
+.reference-pane { flex: 0 0 calc(100% - var(--split) - 5px); }
+.editor-divider {
+  flex: none;
+  width: 5px;
+  background: linear-gradient(to right,transparent 2px,var(--line) 2px 3px, transparent 3px);
+  cursor: col-resize;
+  touch-action: none;
+}
+.editor-divider:is(:hover,:active,:focus-visible) { background: var(--accent); }
+.editor-main[data-article=true] .code-surface { display: none; }
+.editor-article {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color: var(--text);
+  padding: clamp(14px, 4cqw, 40px);
+  user-select: text;
+}
+.editor-article :is(.prompt-markdown,.plain-article) { line-height: 1.75; max-width: 74ch; margin-inline: auto; }
+.plain-article { white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor-article .prompt-markdown :is(h1,h2,h3,h4) { margin: 1.25em 0 .55em; font-weight: 600; letter-spacing: -.02em; }
+.editor-article .prompt-markdown :first-child { margin-top: 0; }
+.editor-article .prompt-markdown h1 { font-size: 1.9em; }
+.editor-article .prompt-markdown h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+.editor-article .prompt-markdown :is(pre,code) { background: var(--soft); font-family: var(--font-mono); }
+.editor-article .prompt-markdown pre { border: 1px solid var(--line); padding: 14px; }
+.editor-article .prompt-markdown a { color: var(--link); }
+.editor-article .prompt-markdown blockquote { color: var(--text-dim); border-color: var(--accent); }
+.file-drop-zones {
+  z-index: 10;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+}
+.file-drop-zones > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  background: color-mix(in srgb, var(--sidebar-bg) 86%, transparent);
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--text-dim);
+}
+.file-drop-zones > div + div { flex: 0 0 var(--side-size); }
+.file-drop-zones[data-target=open] > div:first-child, .file-drop-zones[data-target=side] > div:last-child {
+  background: color-mix(in srgb, var(--tint) 90%, transparent);
+  border-color: var(--accent-2);
+  color: var(--link);
+}
+@container (width < 520px) {
+  .editor-panes, .file-drop-zones { flex-direction: column; }
+  .editor-divider {
+    height: 5px;
+    width: auto;
+    background: linear-gradient(to bottom,transparent 2px,var(--line) 2px 3px, transparent 3px);
+    cursor: row-resize;
+  }
+}

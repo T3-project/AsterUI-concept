@@ -1,16 +1,22 @@
-import { useEffect, useRef, useState } from "react"
+import { conversations, emptyWorkspace, projectFor, projectPrefix, type Project } from "./projectModel"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { createReplySampler } from "./chat/replies"
 import { makeSession, type Turn, type useChatSessions } from "./chat/sessions"
 import type { Prompt, Composer } from "./PromptComposer"
 import type { DraftController } from "./drafts"
 import type { CanvasTabs } from "./useCanvasTabs"
-import { useStored } from "./storage"
+import { read, useStored } from "./storage"
 import {
   activity,
   advance,
   busy,
+  closeToolTabs,
   defaultOptions,
   inspect,
+  isFilePanel,
+  restoreToolTabs,
+  type Destination,
+  type FilePanel,
   models,
   pending,
   startTurn,
@@ -24,7 +30,8 @@ import {
 
 export function useStudio(
   chats: ReturnType<typeof useChatSessions>,
-  project: string,
+  record: Project,
+  projects: Project[],
   drafts: DraftController,
   browser: CanvasTabs,
   terminal: CanvasTabs,
@@ -33,19 +40,36 @@ export function useStudio(
   showTools: () => void,
   jump: React.RefObject<((index?: number) => void) | null>,
   revealSidebar: () => void,
+  showFilePanel: (panel: FilePanel) => void,
 ) {
   const { activeId: id, turns, sessions } = chats
+  const project = record.name
+  const scope = projectPrefix(record)
   const [sample] = useState(createReplySampler)
-  const [tabs, setTabs] = useStored<Tool[]>("aster.tools." + id, [defaultTool])
-  const [tool, setTool] = useStored<Tool>("aster.tool." + id, defaultTool)
+  const [savedTabs, setTabs] = useStored<Destination[]>(scope+"tools", [defaultTool], record.legacy && "aster.tools."+id)
+  const [savedTool, setTool] = useStored<Destination>(scope+"tool", defaultTool, record.legacy && "aster.tool."+id)
+  const [closed, setClosed] = useStored<Tool[]>(scope+"closedTools", [])
+  const tool = isFilePanel(savedTool) ? "Files" : savedTool
+  const tabs = useMemo(() => restoreToolTabs(savedTabs, savedTool), [savedTabs, savedTool])
+  if (savedTabs.some(isFilePanel) || isFilePanel(savedTool)) setTabs(tabs)
+  if (isFilePanel(savedTool)) {
+    setTool("Files")
+    showFilePanel(savedTool)
+  }
   const [index, select] = useStored("aster.target." + id, 0)
   const [options, configure] = useStored("aster.options." + id, defaultOptions)
-  const [memory, remember] = useStored<Memory>("aster.memory." + project, { instructions: "", conventions: "" })
+  const [memory, remember] = useStored<Memory>(scope+"memory", { instructions: "", conventions: "" }, record.legacy && "aster.memory."+record.legacy)
   const [state, setContext] = useStored<ContextState>("aster.context." + id, { excluded: [] })
   const [sources, setSources] = useStored<Source[]>("aster.sources." + id, [])
   const [restore, setRestore] = useState<number>()
   const [problem, warn] = useState("")
   const [selection, setSelection] = useState<Source>()
+  const [selectedPath, setSelectedPath] = useState("")
+  const currentPath = scope + (drafts.file?.name ?? "")
+  if (selectedPath !== currentPath) {
+    setSelectedPath(currentPath)
+    setSelection(undefined)
+  }
   const composer = useRef<Composer>(null)
   const jobs = activity(sessions)
   const inbox = jobs.filter((j) => pending(j.turn))
@@ -73,8 +97,10 @@ export function useStudio(
     return () => clearTimeout(handle)
   }, [sessions, id, chats, jobs])
 
-  function open(name: Tool, target?: number) {
+  function open(name: Destination, target?: number) {
     showTools()
+    const workspace = isFilePanel(name) ? "Files" : name
+    if (isFilePanel(name)) showFilePanel(name)
     if (target !== undefined) select(target)
     else if (name === "Artifacts" || name === "Compare")
       select(
@@ -83,19 +109,21 @@ export function useStudio(
           turns.findLastIndex((t) => !busy(t) && !pending(t)),
         ),
       )
-    else if (name === "Changes" || name === "Reviews") {
+    else if (name === "Changes" || isFilePanel(name)) {
       const last = turns.findLastIndex((t) => t.work?.patches?.length)
       if (last >= 0) select(last)
     }
-    setTabs((old) => (old.includes(name) ? old : [...old, name]))
-    setTool(name)
+    setTabs((old) => (old.includes(workspace) ? old : [...old, workspace]))
+    if (closed.includes(workspace)) setClosed(old => old.filter(name => name !== workspace))
+    setTool(workspace)
     warn("")
   }
-  function close(name: Tool) {
-    const rest = tabs.filter((t) => t !== name)
-    setTabs(rest)
-    if (name === tool) setTool(rest[Math.max(0, tabs.indexOf(name) - 1)] ?? defaultTool)
-    return rest.length
+  function close(names: Tool[]) {
+    const next = closeToolTabs(tabs, tool, names, closed)
+    setTabs(next.remaining)
+    setTool(next.active ?? defaultTool)
+    setClosed(next.history)
+    return next.remaining.length
   }
   function reveal(i?: number) {
     showChat()
@@ -129,7 +157,7 @@ export function useStudio(
             ? "Planning Agent"
             : "Aster"
     const job = startTurn(
-      { ...prompt, project: project === "No Project" ? undefined : project, options: { ...opts, agent } },
+      { ...prompt, project, options: { ...opts, agent } },
       sample(),
       workspace,
       !parallel && turns.some(busy),
@@ -142,14 +170,18 @@ export function useStudio(
   }
   function runAutomation(name: string, text: string, target?: string) {
     const dest = sessions.find((s) => s.id === target)
-    const projectName = dest?.turns[0].prompt.project
+    const targetProject = dest ? projectFor(dest.turns[0].prompt.project, projects) : conversations
+    const projectName = targetProject.name
+    const snapshot = targetProject.id === record.id ? workspace
+      : read(projectPrefix(targetProject)+"workspace", targetProject.legacy
+        ? read("aster.workspace."+targetProject.legacy, emptyWorkspace()) : emptyWorkspace())
     const prompt = {
       text,
       attachment: "",
       project: projectName,
       options: { ...defaultOptions, agent: "Research Agent" },
     }
-    const turn = startTurn(prompt, sample(), workspace, false, name)
+    const turn = startTurn(prompt, sample(), snapshot, false, name)
     if (dest) chats.patch(dest.id, { turns: [...dest.turns, turn], updatedAt: Date.now() })
     else chats.replaceAll([{ ...makeSession(crypto.randomUUID(), [turn]), title: name }, ...sessions])
   }
@@ -264,6 +296,7 @@ export function useStudio(
     panel,
     chats,
     project,
+    location: record.location,
     drafts,
     sample,
     jobs,
@@ -271,6 +304,7 @@ export function useStudio(
     running,
     open,
     close,
+    lastClosed: closed.find(name => !tabs.includes(name)),
     tabs,
     tool,
     select,

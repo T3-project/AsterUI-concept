@@ -1,6 +1,6 @@
 import { useId, useRef } from "react"
 import {
-  Bell, Bot, CheckCheck, CircleAlert, CircleX, CodeXml, Folder, GitBranch, Globe, Minus,
+  Bell, Bot, CheckCheck, CircleAlert, CircleX, CodeXml, Folder, Globe, Minus,
   Plus, SquareTerminal, TriangleAlert,
 } from "lucide-react"
 import type { Studio } from "./useStudio"
@@ -65,10 +65,7 @@ export default function StatusBar({ command,studio:s, mode, project, editor, bro
         <button onClick={()=>s.open("Tasks")} title="Local AI demo · no live connection"><i className="status-dot" />{s.running>=0?"Working…":"AI Demo"}</button>
         {!!s.inbox.length && <button onClick={()=>s.panel("inbox")}>{s.inbox.length} pending</button>}
         <button className="status-extra" onClick={()=>command("permission")}>{s.options.permission}</button>
-        {project && project !== "No Project" && <>
-          <span className="status-project" title={project}><Folder /><span>{project}</span></span>
-          <span className="status-extra" title="Demo branch · no Git repository connected"><GitBranch />main</span>
-        </>}
+        <span className="status-project" title={s.location}><Folder /><span>{project}</span></span>
         {editor && <span className="status-secondary" title="Editor errors and warnings">
           <CircleX className={editor.errors ? "status-error" : ""} />{editor.errors}
           <TriangleAlert className={editor.warnings ? "status-warning" : ""} />{editor.warnings}
@@ -78,15 +75,17 @@ export default function StatusBar({ command,studio:s, mode, project, editor, bro
       <div key={mode} className="status-context">
         {mode==="Chat" && <ChatStats s={s}/>}
         {!["Chat","Browser","Files","Terminal"].includes(mode) && <span>{mode}</span>}
-        {mode === "Files" && (editor ? <>
-          <span title="Cursor position">Ln {editor.lineNumber}, Col {editor.column}</span>
+        {mode === "Files" && (s.drafts.article ?
+          <button title="Return to editing" onClick={()=>s.drafts.setReader(false)}>Reading · {s.drafts.file?.name.endsWith(".txt") ? "Text" : "Markdown"}</button>
+          : editor ? <>
+          <button title="Go to line or column" onClick={()=>command("gotoLine")}>Ln {editor.lineNumber}, Col {editor.column}</button>
           <span className="status-secondary" title="Text encoding">UTF-8</span>
           <span title="File language"><CodeXml />{editor.language}</span>
         </> : <span>No file open</span>)}
         {mode === "Browser" && <BrowserStats browser={browser} />}
         {mode === "Terminal" && <>
-          <span title={terminal.active.name}><SquareTerminal />Scratch</span>
-          <span className="status-secondary" title="Working directory">/scratch</span>
+          <span title={terminal.active.name}><SquareTerminal /><span className="status-terminal">{terminal.active.name}</span></span>
+          <span className="status-secondary status-path" title={s.location}>{s.location}</span>
           <span title="Last command status" className={exit ? "status-error" : ""}>
             {exit === null ? "Ready" : exit === 0 ? "Done · 0" : `Exit ${exit}`}
           </span>

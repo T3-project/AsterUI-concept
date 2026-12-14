@@ -163,3 +163,19 @@
 
 .prompt-menu { max-width: min(310px, 90vw); max-height: 45vh; overflow-y: auto; scrollbar-width: thin; }
 .prompt-menu .sidebar-menu-item svg { flex: none; }
+
+.prompt-shell[data-attach=true] { position: relative; }
+.prompt-drop {
+  position: absolute;
+  z-index: 6;
+  inset: 4px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--accent-2);
+  border-radius: 10px;
+  color: var(--link);
+  background: color-mix(in srgb, var(--tint) 94%, transparent);
+}

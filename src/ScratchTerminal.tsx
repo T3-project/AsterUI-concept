@@ -5,9 +5,9 @@ import type { Draft } from "./drafts"
 
 const help = "help · ls · cat <file> · echo · pwd · clear"
 
-function run(line: string, files: Draft[]) {
+function run(line: string, files: Draft[], location: string) {
   if (line === "help") return help
-  if (line === "pwd") return "/scratch"
+  if (line === "pwd") return location
   if (line === "ls") return files.map(f => f.name).join("\n")
   if (line.startsWith("echo ")) return line.slice(5)
   if (line.startsWith("cat ")) {
@@ -17,8 +17,8 @@ function run(line: string, files: Draft[]) {
   return { error: "Unknown command. Try help.", code: 127 }
 }
 
-export default function ScratchTerminal({ files, active, group }: { files: Draft[]; active: boolean; group: CanvasTabs }) {
-  const {log = "Scratch terminal\n" + help, commands} = group.active
+export default function ScratchTerminal({ files, active, group, location }: { location: string; files: Draft[]; active: boolean; group: CanvasTabs }) {
+  const {log = "Local demo · " + location + "\n" + help, commands} = group.active
   const cursor = useRef(commands.length)
   const input = useRef<HTMLInputElement>(null)
   const output = useSmoothScroll()
@@ -41,7 +41,7 @@ export default function ScratchTerminal({ files, active, group }: { files: Draft
           input.current!.value = ""
           const next = [...commands,line].slice(-200)
           cursor.current = next.length
-          const result = line === "clear" ? "" : run(line, files)
+          const result = line === "clear" ? "" : run(line, files, location)
           group.update({exitCode: typeof result === "string" ? 0 : result.code, commands: next,
             log: line === "clear" ? "" : [log, "$ " + line, typeof result === "string" ? result : result.error].filter(Boolean).join("\n").slice(-100000) })
         }}>

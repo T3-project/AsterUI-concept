@@ -17,7 +17,7 @@ import { binding, builtins, commands, type Profile } from "../commands"
 import type { Studio } from "../useStudio"
 import { agents } from "../agents"
 import { icons } from "../toolIcons"
-import { tools, type Tool } from "../work"
+import { isFilePanel, tools, type Tool } from "../work"
 import { read } from "../storage"
 import type { useNotifications } from "../useNotifications"
 import "./session-search.css"
@@ -67,7 +67,7 @@ export default function SessionSearch({
       title: c.title,
       hint: binding(c, profile),
       snippet: prefix === "?" ? c.scope : undefined,
-      Icon: tools.includes(c.id as Tool) ? icons[c.id as Tool] : prefix === "?" ? Keyboard : Command,
+      Icon: isFilePanel(c.id) ? icons[c.id] : tools.includes(c.id as Tool) ? icons[c.id as Tool] : prefix === "?" ? Keyboard : Command,
       run: () => run(c.id),
     }))
     const filter = (a: Result[]) =>

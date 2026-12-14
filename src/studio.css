@@ -208,15 +208,6 @@
   font-weight: 550;
   cursor: default;
 }
-#canvas-options {
-  max-height: calc(100dvh - 64px);
-  overflow: auto;
-  scrollbar-width: thin;
-  min-width: 184px;
-}
-.right-slot .island-resizer .sidebar-grip {
-  top: calc(50% - (var(--toolbar-height) + 28px + 2 * var(--row-gap)) / 2);
-}
 .canvas-columns[data-standard="false"] .island-slot {
   display: none;
 }
@@ -425,8 +416,45 @@
 .sidebar[data-rail="true"] > .sidebar-item span {
   display: none;
 }
-.sidebar-slot:has([data-rail="true"]) > :is(.sidebar-grip, .sidebar-resizer) {
+.sidebar-slot:is([data-floating="true"], :has([data-rail="true"])) > :is(.sidebar-grip, .sidebar-resizer) {
   display: none;
+}
+
+/* The slot stays one icon wide. Only the absolutely positioned sidebar expands. */
+.sidebar-slot[data-floating="true"]:not([inert]) {
+  overflow: visible;
+  z-index: 7;
+}
+.sidebar-slot[data-floating="true"] > .sidebar {
+  --label-opacity: 0;
+  --label-visibility: hidden;
+  padding: 6px 4px;
+  transition: width var(--motion-duration) cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow var(--motion-duration) ease;
+}
+.sidebar-slot[data-floating="true"]:not([inert]) > .sidebar {
+  left: 8px;
+  right: auto;
+}
+.sidebar-slot[data-floating="true"]:not([inert]) > .sidebar:is(
+  :hover, :has(:focus-visible, :popover-open), [data-menu-open="true"]
+) {
+  --label-opacity: 1;
+  --label-visibility: visible;
+  width: var(--floating-width);
+  box-shadow: 4px 6px 24px -6px rgb(0 0 0 / 18%);
+}
+.sidebar-slot[data-floating="true"] > .sidebar > :is(
+  .sidebar-section, .conversation-list, .archived-button, .draft-link
+) {
+  width: calc(var(--floating-width) - 10px);
+  visibility: var(--label-visibility);
+  opacity: var(--label-opacity);
+  transition: opacity var(--motion-duration), visibility var(--motion-duration);
+}
+.sidebar-slot[data-floating="true"] > .sidebar > .sidebar-item > span {
+  opacity: var(--label-opacity);
+  transition: opacity var(--motion-duration);
 }
 .scratch-terminal,
 .diff-line,
@@ -883,11 +911,4 @@
 .chart-editor label {
   display: grid;
   width: 58px;
-}
-#canvas-options {
-  width: max-content;
-  max-width: 90vw;
-}
-#canvas-options .sidebar-menu-item {
-  gap: 9px;
 }

@@ -6,9 +6,9 @@ function newTab(id: number) {
   return { id, name: "Terminal " + id, history: [""], index: 0, revision: 0, loaded: -1, zoom: 100, log: undefined as string | undefined, commands: [] as string[], viewport: 0, exitCode: null as number | null }
 }
 
-export function useCanvasTabs(key: string) {
-  const [tabs, setTabs] = useStored("aster.tabs."+key,[newTab(1)])
-  const [current, select] = useStored("aster.current."+key,1)
+export function useCanvasTabs(key: string, legacy?: string) {
+  const [tabs, setTabs] = useStored(key+".tabs",[newTab(1)],legacy && "aster.tabs."+legacy)
+  const [current, select] = useStored(key+".current",1, legacy && "aster.current."+legacy)
   const active = tabs.find(t => t.id === current) ?? tabs[0]
   const nextId = Math.max(...tabs.map(t=>t.id))+1
   const url = active.history[active.index]

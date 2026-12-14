@@ -7,14 +7,72 @@
 
 .chat-feed {
   position: relative;
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
   margin-bottom: 12px;
 }
 
+/* Keep the header outside the scrollable turns so map indexes stay aligned. */
+.chat-context {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 34px;
+  padding: 0 10px 0 13px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  background: var(--sidebar-bg);
+  color: var(--text-dim);
+  font-size: 12px;
+  white-space: nowrap;
+  animation: fade-in var(--motion-duration) ease;
+}
+.chat-breadcrumb, .chat-origin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.chat-breadcrumb { flex: 1; }
+.chat-context svg { flex: none; }
+.chat-project, .chat-title, .origin-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-project { flex: none; max-width: 48%; }
+.chat-breadcrumb .lucide-chevron-right { color: var(--text-faint); }
+.chat-title { color: var(--text); font-weight: 500; }
+.chat-origin {
+  max-width: 48%;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background var(--motion-duration), color var(--motion-duration);
+}
+.chat-origin:hover, .chat-origin:focus-visible { background: var(--hover); color: var(--link); }
+.chat-origin svg, .origin-title { color: var(--link); }
+.origin-turn { font-variant-numeric: tabular-nums; }
+@container chat-canvas (width < 540px) {
+  .chat-context { padding-inline: 9px 5px; gap: 6px; }
+  .chat-context:has(.chat-origin) .chat-project { max-width: calc(100% - 20px); }
+  .chat-context:has(.chat-origin) .chat-project ~ * { display: none; }
+  .chat-origin { max-width: 58%; }
+}
+@container chat-canvas (width < 400px) {
+  .origin-label { display: none; }
+  .chat-context { font-size: 11px; }
+  .chat-origin { max-width: 51%; }
+}
+
 .chat-history {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;

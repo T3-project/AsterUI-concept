@@ -25,6 +25,26 @@ Mở [Aster](http://localhost:5173/). Khi chiều rộng dưới 680 px, chat, s
 - Mở **Agents → Inbox** hoặc nhấn **Alt+J** để tới việc chờ duyệt. Chọn **Run now** trong Automations để thử ngay. Lịch chỉ chạy khi trang đang mở, theo giờ trên máy.
 - Dùng dấu **+** trên thanh tab để mở Overview, Artifacts, Context, Browser hoặc Terminal. Browser hỗ trợ chọn phần tử trên trang mẫu. Với URL ngoài, nhận xét gắn vào trang. Trang đích có thể chặn hiển thị trong iframe.
 
+### Project và workspace
+
+- Nhấp chuột phải vào logo Aster hoặc nhấn **Shift+F10** khi logo có tiêu điểm để chọn **Default**, **Icons Only** hoặc **Floating**. Với **Floating**, rê chuột lên dải icon hoặc dùng Tab để mở rộng sidebar phía trên chat. Cửa sổ hẹp dưới 680px vẫn dùng ngăn kéo.
+- **Conversations** là project mặc định. Đường dẫn `~/Documents/Aster` minh họa vị trí dự kiến trên Linux. Bản web không tự truy cập thư mục này.
+- Trong **Projects**, nhấn biểu tượng thư mục có dấu cộng. **Open Project…** nạp bản sao các file văn bản tối đa 1 MB mỗi file. **New Project** cho phép chọn thư mục cha và tạo thư mục con trên trình duyệt hỗ trợ. Để trống vị trí nếu chỉ muốn lưu trong trình duyệt.
+- **New Session** dùng project đang chọn. Dấu **+** cạnh **Conversations** mở chat trong project mặc định. Một project dùng chung bộ file, tab công cụ, tab file, Browser, Terminal, bố cục và Memory. Lịch sử, bản nháp prompt và ngữ cảnh đính kèm thuộc về từng chat.
+- Sau tin nhắn đầu tiên, thanh cố định trên khung chat hiển thị project và tên phiên. Với một nhánh chat, bấm **Forked from** để quay về đúng lượt đã tách nhánh trong phiên cha.
+- Tab công cụ nằm trên titlebar. Trong **Files**, hàng tab file nằm ngay trên đường dẫn cố định của trình soạn thảo. Đóng tab vẫn giữ file trong Explorer.
+- Dấu **+** trên titlebar mở thêm công cụ. Khi workspace đang ẩn, menu này hiển thị cả những tab đã mở và đánh dấu chúng. Dấu **⋮** quản lý tab và bố cục. Mỗi project có lịch sử tab đã đóng riêng.
+- **Ctrl+S** trong editor mở hộp thoại lưu file hoặc tải file xuống nếu trình duyệt không hỗ trợ chọn vị trí. Việc sửa, đổi tên và xóa trong Explorer chỉ tác động đến bản sao trong trình duyệt. Mở lại trang có thể cần chọn lại nơi lưu. Dung lượng project chịu giới hạn lưu trữ của trình duyệt.
+
+### Đọc và viết code
+
+- Trong **Files**, bốn nút ở đáy đảo bên phải chuyển giữa Explorer, Search, Source Control và Reviews. **Source Control** nhóm các thay đổi theo trạng thái và hỗ trợ commit mô phỏng. **Reviews** cho phép bình luận theo dòng, duyệt hoặc từ chối đề xuất. Mở **Changes** khi cần xem toàn bộ diff.
+- Bấm biểu tượng quyển sách trên hàng tab để chuyển **Edit** và **Read** riêng cho từng file. Markdown hiển thị theo định dạng tài liệu. Cỡ chữ, xuống dòng, số dòng, minimap và các tùy chọn hiển thị dùng chung với **Settings → Editor**.
+- Nút sao chép trên thanh đường dẫn lấy đường dẫn tương đối từ gốc project. Bấm chuột phải vào tab để sao chép cả nội dung, tìm file trong Explorer hoặc đóng một nhóm tab.
+- Kéo tab để sắp xếp. Kéo file từ Explorer vào hàng tab để chọn vị trí mở, hoặc vào prompt để đính kèm. Trong Explorer, giữ **Ctrl** hoặc **Alt** khi thả vào thư mục để tạo bản sao.
+- Thả vào giữa editor để mở file. Thả sát mép phải để mở bản chỉ đọc cạnh editor. Khi khung hẹp dưới 520px, thả sát mép dưới. Kéo đường chia để đổi kích thước, nhấp đúp để chia đều. File từ máy được nhập thành bản sao, tên trùng sẽ được đổi tự động.
+- Trong editor, dùng **Ctrl+G** hoặc bấm số dòng ở status bar để nhảy đến dòng và cột. **Alt+Z** bật tắt xuống dòng. Kéo vùng văn bản đã chọn để di chuyển trong file.
+
 ### Phạm vi demo
 
 Mô hình, agent, plugin, terminal và thao tác commit trong giao diện đều là mô phỏng. Agent tạo nội dung mẫu và đề xuất thêm dòng chú thích vào file. Thao tác review, chỉnh file, sửa tài liệu và lưu lịch sử diễn ra cục bộ trong trình duyệt. File đính kèm từ nút cộng trong prompt chỉ lưu tên. Trình duyệt tích hợp vẫn tải URL bên ngoài khi được yêu cầu.

@@ -1,9 +1,9 @@
 import {
   Archive, Check, ChevronDown, ChevronRight, EllipsisVertical, Files,
-  Folder, FolderPlus, GitBranch, Maximize, MessageSquareCheck, Minimize, PanelRight, Plus,
+  Folder, FolderPlus, FolderOpen, Minus, X, FilePlus2, GitFork, Maximize, MessageSquareCheck, Minimize, PanelRight, Plus,
   Search, SlidersHorizontal, SquareTerminal,
 } from "lucide-react"
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal, flushSync } from "react-dom"
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react"
 import { useNotifications } from "./useNotifications"
@@ -20,6 +20,8 @@ import ChatCanvas from "./chat/ChatCanvas"
 import ConversationList, { SidebarItemMenu } from "./chat/ConversationList"
 import { sessionsByProject, useChatSessions } from "./chat/sessions"
 import { FileBar } from "./EditorTools"
+import { EditorView } from "./EditorView"
+import { EditorDeck } from "./EditorDeck"
 import { Explorer } from "./Explorer"
 import { AddressBar, BrowserPages, TabList, TerminalName } from "./CanvasTabs"
 import { useCanvasTabs } from "./useCanvasTabs"
@@ -30,12 +32,16 @@ import "./editor.css"
 import { useStored, read, write } from "./storage"
 import { useCommands } from "./useCommands"
 import { useStudio } from "./useStudio"
-import type { Tool } from "./work"
-import { Checkpoint, ToolTabs, ToolMenu, Workbench } from "./Workbench"
+import { isFilePanel, type Tool, type FilePanel } from "./work"
+import { AsterLogo } from "./AsterLogo"
+import { WorkspaceTabs } from "./WorkspaceTabs"
+import { Checkpoint, Workbench, FilePanelView } from "./Workbench"
 import { icons } from "./toolIcons"
 import "./studio.css"
+import "./workspace.css"
+import { conversations as defaultProject, projectFor, projectPrefix } from "./projectModel"
 
-const CodeEditor = lazy(() => import("./CodeEditor"))
+import "./editor-view.css"
 
 const SIDEBAR_DEFAULT = 160
 const EXPLORER_DEFAULT = 192
@@ -64,16 +70,22 @@ function PanelRightIcon({ open }: { open: boolean }) {
 
 export default function App() {
   const chats = useChatSessions()
-  const prefix = "aster.layout."+chats.activeId+"."
+  const activeProject = chats.active && (chats.turns[0].prompt.project ?? defaultProject.name)
+  const projects = useProjects(activeProject)
+  const project = projectFor(activeProject ?? projects.selected, projects.items)
+  const currentProject = project.name
+  const scope = projectPrefix(project)
+  const prefix = scope+"layout."
+  const legacy = project.legacy && "aster.layout."+chats.activeId+"."
   const preferences = usePreferences()
   const { settings } = preferences
   const settingsDialog = useRef<HTMLDialogElement>(null)
-  const [desktopSidebar, setDesktopSidebar] = useStored(prefix+"sidebar",settings.sidebar)
-  const [preferredSidebar, setSidebarWidth] = useStored(prefix+"sideWidth",SIDEBAR_DEFAULT)
+  const [desktopSidebar, setDesktopSidebar] = useStored(prefix+"sidebar",settings.sidebar,legacy && legacy+"sidebar")
+  const [preferredSidebar, setSidebarWidth] = useStored(prefix+"sideWidth",SIDEBAR_DEFAULT,legacy && legacy+"sideWidth")
 
   const [inTools, setInTools] = useState(false)
   const [editorStatus, setEditorStatus] = useState<EditorStatus>()
-  const [rightView, setRightView] = useStored<"closed" | "split" | "expanded">(prefix+"view",settings.rightCanvas ? "split" : "closed")
+  const [rightView, setRightView] = useStored<"closed" | "split" | "expanded">(prefix+"view",settings.rightCanvas ? "split" : "closed",legacy && legacy+"view")
   const [bodyWidth, setBodyWidth] = useState(() => window.innerWidth)
   const compact = bodyWidth < 680
   const [mobilePanel, setMobilePanel] = useState<"chat" | "sidebar" | "tools">("chat")
@@ -81,7 +93,8 @@ export default function App() {
   const rightOpen = compact ? mobilePanel === "tools" : rightView !== "closed"
   const expanded = compact ? rightOpen : rightView === "expanded"
   const sidebarMax = Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, bodyWidth - MAIN_CANVAS_MIN - RIGHT_PANEL_MIN - 32))
-  const rail=settings.rail&&!compact
+  const floating = !compact && settings.sidebarMode === "Floating"
+  const rail = !compact && settings.sidebarMode !== "Default"
   const sidebarWidth = rail?46:compact ? Math.min(268, bodyWidth - 40) : Math.min(preferredSidebar, sidebarMax)
 
   function showChat() {
@@ -109,7 +122,7 @@ export default function App() {
     window.addEventListener("keydown", restore)
     return () => window.removeEventListener("keydown", restore)
   }, [expanded, compact, isSidebarOpen,setRightView])
-  const [preferredWidth, setPreferredWidth] = useStored<number | null>(prefix+"width",null)
+  const [preferredWidth, setPreferredWidth] = useStored<number | null>(prefix+"width",null,legacy && legacy+"width")
   const bodyRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const body = bodyRef.current!
@@ -127,7 +140,6 @@ export default function App() {
   const rightLabel = rightOpen ? "Ẩn canvas bên phải" : "Hiện canvas bên phải"
 
   const [isConversationsOpen, setIsConversationsOpen] = useState(true)
-  const projects = useProjects()
   const [archive,toggleArchive]=useState(false)
   const archived=chats.sessions.filter(x=>x.archived)
   const unsent=useMemo(()=>{
@@ -136,25 +148,28 @@ export default function App() {
       for(const key of Object.keys(localStorage)){
         if(!key.startsWith("aster.draft."))continue
         const id=key.slice("aster.draft.".length)
-        const data=read(key,{text:"",project:"No Project",attachment:""})
+        const data=read(key,{text:"",project:defaultProject.name,attachment:""})
         if(id!==chats.activeId&&!chats.sessions.some(s=>s.id===id))rows.push({id,title:data.text||data.attachment||"Context",project:data.project})
       }
     }catch { /* private browsing */ }
     return rows
   },[chats.sessions,chats.activeId])
   const projectList = useRef<HTMLDivElement>(null)
-  const currentProject = chats.turns.length ? chats.turns[0].prompt.project ?? "No Project" : projects.selected
   const { groups, conversations } = useMemo(
     () => sessionsByProject(chats.sessions.filter(x=>!x.archived).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)), projects.names), [chats.sessions, projects.names])
   const [collapsedProjects, setCollapsedProjects] = useState<string[]>([])
   function changeProject(name: string, next?: string) {
     if (name === next) return
-    for(const key of ["aster.memory.","aster.workspace."]) {
-      const data=read(key+name,null)
-      if(!next || write(key+next,data))write(key+name,undefined)
-    }
+    const destination = next ?? defaultProject.name
+    try {
+      for (const key of Object.keys(localStorage)) {
+        if (!key.startsWith("aster.draft.")) continue
+        const draft = read<{project?: string}>(key, {})
+        if (draft.project === name) write(key, {...draft, project: destination})
+      }
+    } catch { /* private browsing */ }
     projects.change(name, next)
-    chats.changeProject(name, next)
+    chats.changeProject(name, destination)
     setCollapsedProjects(old => old.flatMap(item => item !== name ? [item] : next ? [next] : []))
     if (!next && groups.get(name)?.length) setIsConversationsOpen(true)
   }
@@ -166,11 +181,30 @@ export default function App() {
   }
   const listProps = {patch:chats.patch, activeId: chats.activeId, onOpen: (id: string) => { showChat(); chats.open(id) }, onRename: chats.rename, onDelete: chats.remove }
   const chatJump = useRef<(index?: number) => void>(null)
-  function newSession() {
+  function openSessionAt(id: string, index?: number) {
+    flushSync(() => {
+      showChat()
+      revealGroup(chats.sessions.find(s => s.id === id)?.turns[0].prompt.project)
+      chats.open(id)
+    })
+    if (index !== undefined) chatJump.current?.(index)
+  }
+  function newSession(name = currentProject) {
     showChat()
-    projects.select("No Project")
+    projects.select(name)
     chats.start()
-    setIsConversationsOpen(true)
+    revealGroup(name)
+  }
+  function draftRows(name: string) {
+    const rows = unsent.filter(x => projectFor(x.project,projects.items).name === name)
+    if (!rows.length) return null
+    return <div className="conversation-list">
+      {rows.map(x=><button key={x.id} className="sidebar-item" onClick={()=>{
+        projects.select(name)
+        showChat()
+        chats.open(x.id)
+      }}><span>Draft · {x.title}</span></button>)}
+    </div>
   }
 
   const [isProjectsOpen, setIsProjectsOpen] = useState(true)
@@ -263,28 +297,32 @@ export default function App() {
       document.removeEventListener("keydown", handleKeyDown)
     }
   }, [isProjectMenuOpen])
-  const drafts = useDrafts(currentProject,chats.activeId)
-  const browser = useCanvasTabs("browser."+chats.activeId)
-  const terminal = useCanvasTabs("terminal."+chats.activeId)
+  const drafts = useDrafts(project,chats.activeId)
+  const browser = useCanvasTabs(scope+"browser",project.legacy && "browser."+chats.activeId)
+  const terminal = useCanvasTabs(scope+"terminal",project.legacy && "terminal."+chats.activeId)
   function revealSidebar(){
     flushSync(()=>{if(compact)setMobilePanel("sidebar");else{setDesktopSidebar(true);if(expanded)setRightView("split")}})
   }
-  const studio = useStudio(chats,currentProject,drafts,browser,terminal,settings.tool,showChat,showTools,chatJump,revealSidebar)
+  const [fileTool, setFileTool] = useStored<"files" | "search" | FilePanel>(scope+"fileTool","files")
+  // Keep the user's wide layout when switching between a narrow and a wide tool canvas.
+  const toolWidth = compact || expanded ? bodyWidth - 16 : rightWidth
+  const wideIsland = useStored(prefix+"island",true,legacy && legacy+"island")
+  const narrowIsland = useStored(prefix+"smallIsland",false,legacy && legacy+"smallIsland")
+  const [islandRequested, setIslandOpen] = toolWidth < 420 ? narrowIsland : wideIsland
+  function showFilePanel(panel: FilePanel) {
+    setFileTool(panel)
+    setIslandOpen(true)
+  }
+  const studio = useStudio(chats,project,projects.items,drafts,browser,terminal,settings.tool,showChat,showTools,chatJump,revealSidebar,showFilePanel)
   const notifications=useNotifications(studio.jobs)
   const canvasMode = studio.tool
   const ToolIcon = icons[canvasMode]
   const fileOrigin=chats.turns.findLastIndex(t=>t.work?.patches?.some(p=>p.path===drafts.file?.name&&["committed","accepted"].includes(p.state)))
   const standard = canvasMode==="Files" || canvasMode==="Browser" || canvasMode==="Terminal"
-  function closeTool(name:Tool){
-    if(!studio.close(name)) {showChat();setRightView("closed")}
+  function closeTool(...names:Tool[]){
+    if(!studio.close(names)) {showChat();setRightView("closed")}
   }
-  const [fileTool, setFileTool] = useState<"files" | "search">("files")
-  // Keep the user's wide layout when switching between a narrow and a wide tool canvas.
-  const toolWidth = expanded ? bodyWidth - 16 : rightWidth
-  const wideIsland = useStored(prefix+"island",true)
-  const narrowIsland = useStored(prefix+"smallIsland",false)
-  const [islandRequested, setIslandOpen] = toolWidth < 420 ? narrowIsland : wideIsland
-  const [islandSize, setIslandSize] = useStored(prefix+"explorer",EXPLORER_DEFAULT)
+  const [islandSize, setIslandSize] = useStored(prefix+"explorer",EXPLORER_DEFAULT,legacy && legacy+"explorer")
   const islandMax = Math.max(0, toolWidth - 8 - 64)
   const islandMin = 126
   const islandOpen = standard && islandRequested && islandMax >= islandMin
@@ -345,21 +383,30 @@ export default function App() {
 
   function showExplorer() {studio.open("Files");setIslandOpen(true);setFileTool("files")}
   function openProject(name:string){
-    if(chats.turns.length)chats.start()
+    if(chats.turns.length || name !== currentProject)chats.start()
     showChat()
     projects.select(name)
     revealGroup(name)
   }
-  const [focusLayout,setFocusLayout]=useStored<{side:boolean;view:typeof rightView}|null>(prefix+"focus",null)
+  const [focusLayout,setFocusLayout]=useStored<{side:boolean;view:typeof rightView}|null>(prefix+"focus",null,legacy && legacy+"focus")
   const keys=useCommands(studio,browser,terminal,{
     revealSidebar,
     settings:()=>settingsDialog.current?.showModal(),
-    new:newSession, newProject:()=>projects.dialog.current?.showModal(),
+    new:()=>newSession(), newProject:()=>projects.show("new"), openProject:()=>projects.show("open"),
     expand:()=>{if(!studio.tabs.length)studio.open(canvasMode);if(compact)setMobilePanel(rightOpen?"chat":"tools");else setRightView(expanded?"split":"expanded")},
     prompt:()=>{showChat();requestAnimationFrame(()=>studio.composer.current?.focus())},
-    explorer:()=>{if(canvasMode==="Files"&&rightOpen)setIslandOpen(!islandOpen);else showExplorer()},
+    explorer:()=>{if(canvasMode==="Files"&&rightOpen&&fileTool==="files")setIslandOpen(!islandOpen);else showExplorer()},
     showExplorer, projectSearch:()=>{showExplorer();setFileTool("search")},
-    rail:()=>preferences.change({rail:!settings.rail}),
+    toggleWrap:()=>preferences.change({wrap:!settings.wrap}),
+    toggleReader:()=>{
+      studio.open("Files")
+      if(drafts.file) drafts.setReader(!drafts.reading)
+    },
+    sideView:()=>{
+      studio.open("Files")
+      drafts.pin(drafts.reference ? undefined : drafts.file?.name)
+    },
+    rail:()=>preferences.change({sidebarMode: settings.sidebarMode === "Icons Only" ? "Default" : "Icons Only"}),
     close:()=>{if(rightOpen)closeTool(canvasMode)},
     terminal:()=>{if(canvasMode==="Terminal"&&rightOpen){showChat();setRightView("closed")}else studio.open("Terminal")},
     focus:()=>{
@@ -367,9 +414,10 @@ export default function App() {
       else {setFocusLayout({side:desktopSidebar,view:rightView});showChat();setDesktopSidebar(false);setRightView("closed")}
     },
     reset:()=>{
+      if(!compact && !studio.tabs.length)studio.open(canvasMode)
       setSidebarWidth(SIDEBAR_DEFAULT);setPreferredWidth(null);setIslandSize(EXPLORER_DEFAULT)
       wideIsland[1](true);narrowIsland[1](false);setDesktopSidebar(true);setRightView("split")
-      setFocusLayout(null);preferences.change({rail:false});setMobilePanel("chat")
+      setFocusLayout(null);preferences.change({sidebarMode:"Default"});setMobilePanel("chat")
     },
     model:()=>{showChat();requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(".picker-star")?.click())},
     permission:()=>{showChat();requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(".picker-shield")?.click())},
@@ -380,15 +428,15 @@ export default function App() {
   return (
     <>
       <section className="window" aria-label="Aster">
-        <header className="titlebar">
-          <button
-            type="button"
-            className="logo-button"
-            aria-label={
-              sidebarVisible ? "Ẩn thanh bên" : "Hiện thanh bên"
-            }
-            aria-pressed={sidebarVisible}
-            title={(sidebarVisible ? "Ẩn thanh bên" : "Hiện thanh bên")+" · "+keys.hint("sidebar")}
+        <header className="titlebar" data-tools={rightOpen}>
+          <button className="window-glyph" disabled title="Close window · desktop" aria-label="Close window"><X size={14} /></button>
+          <button className="window-glyph" disabled title="Minimize window · desktop" aria-label="Minimize window"><Minus size={14} /></button>
+          <AsterLogo sidebarVisible={sidebarVisible} mode={settings.sidebarMode}
+            shortcut={keys.hint("sidebar")}
+            onModeChange={sidebarMode => {
+              preferences.change({sidebarMode})
+              if (!sidebarVisible) revealSidebar()
+            }}
             onClick={() => {
               if (compact) setMobilePanel(sidebarVisible ? "chat" : "sidebar")
               else {
@@ -396,37 +444,13 @@ export default function App() {
                 setDesktopSidebar(!sidebarVisible)
               }
             }}
-          >
-            <img
-              className="titlebar-logo"
-              src="/aster-symbol.svg"
-              alt=""
-              width="20"
-              height="20"
-            />
-          </button>
+          />
           <SessionSearch s={studio} ref={keys.palette} profile={keys.profile} run={keys.run} showJob={keys.showJob}
-            alerts={notifications} names={projects.names} project={openProject}
-            showFolder={path=>{showExplorer();drafts.reveal(path);drafts.expand(old=>new Set([...old,path]))}} onSelect={(id, index) => {
-            flushSync(() => {
-              showChat()
-              revealGroup(chats.sessions.find(s => s.id === id)?.turns[0].prompt.project)
-              chats.open(id)
-            })
-            if(index!==undefined)chatJump.current?.(index)
-          }} />
-          <button
-            type="button"
-            className="canvas-more"
-            popoverTarget="canvas-options"
-            aria-label="Tùy chọn khác"
-            title="Tùy chọn khác"
-          >
-            <EllipsisVertical size={16} />
-          </button>
-          <div id="canvas-options" className="sidebar-menu" popover="auto" aria-label="Tùy chọn khác">
-            <ToolMenu s={studio} hint={keys.hint}/>
-          </div>
+            alerts={notifications} names={[defaultProject.name,...projects.names]} project={openProject}
+            showFolder={path=>{showExplorer();drafts.reveal(path);drafts.expand(old=>new Set([...old,path]))}}
+            onSelect={openSessionAt} />
+          <WorkspaceTabs s={studio} visible={rightOpen} compact={compact} focused={!!focusLayout}
+            close={closeTool} run={keys.run} hint={keys.hint} />
           {rightOpen && !compact && (
             <button
               type="button"
@@ -464,19 +488,24 @@ export default function App() {
           data-expanded={expanded}
           data-compact={compact}
           className={`window-body${resizeTarget ? " is-resizing" : ""}`}
-          style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
+          style={{
+            "--sidebar-width": `${sidebarWidth}px`,
+            "--floating-width": `${Math.max(224, Math.min(preferredSidebar, SIDEBAR_MAX))}px`,
+          } as CSSProperties}
         >
           <div
+            data-floating={floating}
             inert={expanded || !isSidebarOpen}
             className={`sidebar-slot${isSidebarOpen ? "" : " is-collapsed"}`}
           >
             <aside
-              className="sidebar" data-rail={rail} data-compact={settings.compact}
+              className="sidebar" data-rail={rail && !floating} data-compact={settings.compact}
+              data-menu-open={isProjectMenuOpen || isSortMenuOpen}
               aria-label="Thanh bên"
               aria-hidden={!isSidebarOpen}
               inert={!isSidebarOpen}
             >
-              <button type="button" className="sidebar-item" title={"New Session · "+keys.hint("new")} aria-label="New Session" onClick={newSession}>
+              <button type="button" className="sidebar-item" title={"New Session · "+keys.hint("new")} aria-label="New Session" onClick={()=>newSession()}>
                 <Plus />
                 <span>New Session</span>
               </button>
@@ -487,6 +516,7 @@ export default function App() {
                 <button
                   type="button"
                   className="sidebar-section-toggle"
+                  title={defaultProject.location}
                   aria-expanded={isConversationsOpen}
                   onClick={() => setIsConversationsOpen((open) => !open)}
                 >
@@ -498,17 +528,12 @@ export default function App() {
                   className="sidebar-add-button"
                   aria-label="New Session"
                   data-tooltip="New Session"
-                  onClick={newSession}
+                  onClick={()=>newSession(defaultProject.name)}
                 >
                   <Plus />
                 </button>
               </div>
-              {isConversationsOpen&&unsent.length>0&&<div className="conversation-list">
-                {unsent.map(x=><button key={x.id} className="sidebar-item" onClick={()=>{
-                  projects.select(x.project&&projects.names.includes(x.project)?x.project:"No Project")
-                  showChat();chats.open(x.id)
-                }}><span>Draft · {x.title}</span></button>)}
-              </div>}
+              {isConversationsOpen && draftRows(defaultProject.name)}
               {isConversationsOpen && (
                 <ConversationList sessions={conversations} {...listProps} />
               )}
@@ -525,9 +550,9 @@ export default function App() {
                 <div className="sidebar-section-actions" ref={projectMenuRef}>
                   <button
                     type="button"
-                    className="sidebar-icon-button sidebar-icon-button-reveal"
-                    aria-label="Create New Project"
-                    data-tooltip="Create New Project"
+                    className="sidebar-icon-button"
+                    aria-label="New or Open Project"
+                    data-tooltip="New or Open Project"
                     aria-haspopup="menu"
                     aria-expanded={isProjectMenuOpen}
                     onClick={(event) => {
@@ -590,30 +615,27 @@ export default function App() {
                   {sortedProjects.map(name => {
                     const sessions = groups.get(name)!
                     const open = !collapsedProjects.includes(name)
+                    const draftsInProject = draftRows(name)
                     return (
                       <div key={name}>
                         <div className="conversation-row">
-                          {sessions.length > 0 && (
+                          {(sessions.length > 0 || draftsInProject) && (
                             <button type="button" className="conversation-toggle" aria-expanded={open}
                               aria-label={`${open ? "Collapse" : "Expand"} ${name}`}
                               onClick={() => setCollapsedProjects(old => open ? [...old, name] : old.filter(n => n !== name))}>
                               <ChevronRight size={13} />
                             </button>
                           )}
-                          <button type="button" title={name} className="sidebar-item"
-                            aria-current={!chats.turns.length && name === currentProject ? "true" : undefined}
-                            onClick={() => {
-                              if (chats.turns.length) chats.start()
-                              showChat()
-                              projects.select(name)
-                              revealGroup(name)
-                            }}>
+                          <button type="button" title={projectFor(name,projects.items).location} className="sidebar-item"
+                            aria-current={name === currentProject ? "true" : undefined}
+                            onClick={() => openProject(name)}>
                             <Folder /><span>{name}</span>
                           </button>
                           <SidebarItemMenu title={name} projectNames={projects.names}
                             memory={()=>{flushSync(()=>openProject(name));studio.open("Memory")}}
                             rename={next => changeProject(name, next)} remove={() => changeProject(name)} />
                         </div>
+                        {open && draftsInProject}
                         {open && sessions.length > 0 && (
                           <ConversationList label={name} sessions={sessions} {...listProps} />
                         )}
@@ -671,7 +693,7 @@ export default function App() {
             style={{ "--chat-font": settings.chatSize + "px" } as CSSProperties}
             onFocusCapture={() => setInTools(false)} onPointerDownCapture={() => setInTools(false)}>
             <ChatCanvas onFirst={revealGroup} studio={studio} projects={projects} ref={chatJump} key={chats.activeId} smoke={settings.smoke && !isSidebarOpen && !rightOpen} showMap={settings.turnMap}
-              turns={chats.turns} onUpdate={turns => {
+              onOpenSession={openSessionAt} turns={chats.turns} onUpdate={turns => {
                 if (!chats.turns.length) revealGroup(turns[0].prompt.project)
                 chats.update(turns)
               }} onFork={index => {
@@ -712,17 +734,19 @@ export default function App() {
                 setPreferredWidth(Math.min(rightMax, Math.max(rightMin, rightWidth + delta)))
               }}
             />
-            <ToolTabs s={studio} close={closeTool}/>
             <div className="window-content canvas-toolbar">
               {!standard&&<div className="tool-title"><ToolIcon size={15}/>{canvasMode}</div>}
               {canvasMode==="Terminal"&&<button className="mini" onClick={()=>studio.attach(studio.terminalSource)}>Send output</button>}
               {canvasMode==="Files"&&fileOrigin>=0&&!studio.selection&&<button className="mini" title="Jump to request" onClick={()=>studio.reveal(fileOrigin)}>↖ #{fileOrigin+1}</button>}
-              {canvasMode==="Files"&&studio.selection&&<button className="mini" title="Send selection to prompt" onClick={()=>studio.attach(studio.selection!)}>Add to chat</button>}
-              {canvasMode === "Files" && <FileBar key={drafts.file?.name} drafts={drafts} />}
+              {canvasMode==="Files"&&!drafts.article&&studio.selection&&<button className="mini" title="Send selection to prompt" onClick={()=>studio.attach(studio.selection!)}>Add to chat</button>}
+              {canvasMode === "Files" && <>
+                <FileBar key={project.id} drafts={drafts} showExplorer={showExplorer}/>
+                <EditorView drafts={drafts} preferences={preferences}/>
+              </>}
               {canvasMode === "Browser" && (
-                <AddressBar group={browser} key={browser.active.id + ":" + browser.active.index} />
+                <AddressBar group={browser} key={project.id + ":" + browser.active.id + ":" + browser.active.index} />
               )}
-              {canvasMode === "Terminal" && <TerminalName group={terminal} key={terminal.active.id} />}
+              {canvasMode === "Terminal" && <TerminalName group={terminal} key={project.id+":"+terminal.active.id} />}
               <button
                 type="button"
                 className="logo-button right-toggle"
@@ -740,16 +764,23 @@ export default function App() {
               <div className="window-content">
                 {!standard && <Workbench s={studio}/>}
                 <div className="mode-page" hidden={canvasMode !== "Files"}>
-                  <Suspense fallback={<span className="editor-loading">Loading editor…</span>}>
-                    {drafts.file ? (
-                      <CodeEditor key={currentProject+chats.activeId} onSelection={studio.setSelection} preferences={settings} onStatus={setEditorStatus} file={drafts.file} files={drafts.files} jump={drafts.jump} onEdit={drafts.edit} />
-                    ) : <span className="editor-loading">No file open</span>}
-                  </Suspense>
+                  <EditorDeck key={project.id} drafts={drafts} settings={settings} line={editorStatus?.lineNumber}
+                    onStatus={setEditorStatus} onSelection={studio.setSelection}>
+                      <div className="empty-editor">
+                        <FolderOpen size={25} strokeWidth={1.4}/>
+                        <strong>{currentProject}</strong>
+                        <span title={project.location}>{project.location}</span>
+                        <button type="button" onClick={() => keys.run(drafts.files.length ? "open" : "file")}>
+                          {drafts.files.length ? <Search size={14}/> : <FilePlus2 size={14}/>}
+                          {drafts.files.length ? "Open file" : "Create file"}
+                        </button>
+                      </div>
+                  </EditorDeck>
                 </div>
                 <div className="mode-page" hidden={canvasMode !== "Browser"}>
-                  <BrowserPages key={chats.activeId+":"+browser.active.id+":"+browser.active.revision} group={browser} studio={studio} />
+                  <BrowserPages key={project.id+":"+browser.active.id+":"+browser.active.revision} group={browser} studio={studio} />
                 </div>
-                <ScratchTerminal group={terminal} key={chats.activeId+":"+terminal.active.id} files={drafts.files}
+                <ScratchTerminal location={project.location} group={terminal} key={project.id+":"+terminal.active.id} files={drafts.files}
                   active={canvasMode === "Terminal" && rightOpen} />
               </div>
               <div
@@ -785,24 +816,29 @@ export default function App() {
                 </div>
                 <div className="window-content" inert={!islandOpen}>
                   <div className="mode-page" hidden={canvasMode !== "Files"}>
-                    <Explorer root={currentProject==="No Project"?"Scratch":currentProject} key={currentProject} drafts={drafts} search={fileTool === "search"} closeSearch={() => setFileTool("files")} />
+                    <div className="mode-page" hidden={isFilePanel(fileTool)}>
+                      <Explorer root={currentProject} key={project.id} drafts={drafts} search={fileTool === "search"} closeSearch={() => setFileTool("files")} />
+                    </div>
+                    {canvasMode === "Files" && isFilePanel(fileTool) && (
+                      <FilePanelView key={studio.id} s={studio} panel={fileTool} />
+                    )}
                     <div className="island-tools">
                       {([
-                        [Files, "Files"],
-                        [Search, "Search"],
-                        [GitBranch, "Source Control"],
-                        [MessageSquareCheck, "Reviews"],
-                      ] as const).map(([Icon, label]) => (
+                        [Files, "Files", "files"],
+                        [Search, "Search", "search"],
+                        [GitFork, "Source Control", "Source Control"],
+                        [MessageSquareCheck, "Reviews", "Reviews"],
+                      ] as const).map(([Icon, label, value]) => (
                         <button key={label} type="button" title={label} aria-label={label}
-                          aria-pressed={label === "Search" ? fileTool === "search" : label === "Files" && fileTool !== "search"}
-                          onClick={() => label==="Files"||label==="Search"?setFileTool(label==="Search"?"search":"files"):studio.open(label)}>
+                          aria-pressed={fileTool === value}
+                          onClick={() => isFilePanel(value) ? studio.open(value) : setFileTool(value)}>
                           <Icon size={16} />
                         </button>
                       ))}
                     </div>
                   </div>
                   {standard && canvasMode !== "Files" && (
-                    <TabList browser={canvasMode === "Browser"}
+                    <TabList key={project.id+canvasMode} browser={canvasMode === "Browser"}
                       group={canvasMode === "Browser" ? browser : terminal} />
                   )}
                 </div>
@@ -821,6 +857,9 @@ export default function App() {
       {studio.restore!==undefined&&<Checkpoint s={studio}/>}
       <Settings profile={keys.profile} save={keys.save} dialog={settingsDialog} {...preferences} />
       <ProjectDialog projects={projects} onCreated={() => {
+        chats.start()
+        if(compact) setMobilePanel("tools")
+        setInTools(true)
         setIsProjectsOpen(true)
         if (projectList.current) projectList.current.scrollTop = 0
       }} />
@@ -831,8 +870,8 @@ export default function App() {
             ref={projectMenuPanelRef}
             className="sidebar-menu"
             role="menu"
-            aria-label="Create New Project"
-            style={{ top: projectMenuPosition.top, left: projectMenuPosition.left }}
+            aria-label="New or Open Project"
+            style={{ top: Math.min(projectMenuPosition.top, window.innerHeight - 122), left: projectMenuPosition.left }}
           >
             <button
               type="button"
@@ -842,11 +881,20 @@ export default function App() {
                 setIsProjectMenuOpen(false)
                 setProjectMenuPosition(null)
                 setSshTipPosition(null)
-                projects.dialog.current?.showModal()
+                projects.show("new")
               }}
             >
               <FolderPlus />
               <span className="sidebar-menu-label">New Project</span>
+            </button>
+            <button type="button" role="menuitem" className="sidebar-menu-item" onClick={() => {
+              setIsProjectMenuOpen(false)
+              setProjectMenuPosition(null)
+              setSshTipPosition(null)
+              projects.show("open")
+            }}>
+              <FolderOpen />
+              <span className="sidebar-menu-label">Open Project…</span>
             </button>
             <button
               type="button"

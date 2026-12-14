@@ -5,13 +5,17 @@ import {
   advance,
   applyPatch,
   busy,
+  closeToolTabs,
   defaultOptions,
   finish,
   inspect,
+  isFilePanel,
   pending,
   permissions,
+  restoreToolTabs,
   startTurn,
   suggest,
+  tools,
 } from "../src/work.ts"
 import { binding, commands, combination, conflict, parseProfile, preset } from "../src/commands.ts"
 import { makeSession, readSessions, saveSession } from "../src/chat/sessions.ts"
@@ -32,6 +36,34 @@ const job = (mode = "Ask", permission = permissions[0], sources = []) =>
     tree,
   )
 const command = (id) => commands.find((c) => c.id === id)
+
+test("Closing workspace tabs preserves selection and prioritizes the active tool for reopening", () => {
+  const tabs = ["Files", "Browser", "Terminal"]
+  assert.deepEqual(closeToolTabs(tabs, "Browser", ["Browser"], []), {
+    active: "Files", remaining: ["Files", "Terminal"], history: ["Browser"],
+  })
+  assert.deepEqual(closeToolTabs(tabs, "Browser", ["Files", "Terminal"], ["Changes"]), {
+    active: "Browser", remaining: ["Browser"], history: ["Files", "Terminal", "Changes"],
+  })
+  assert.deepEqual(closeToolTabs(tabs, "Browser", tabs, ["Changes"]), {
+    active: undefined, remaining: [], history: ["Browser", "Files", "Terminal", "Changes"],
+  })
+})
+
+test("Files panels remain commands and migrate old workspace tabs without duplicating Files", () => {
+  for (const name of ["Reviews", "Source Control"]) {
+    assert.ok(command(name))
+    assert.ok(isFilePanel(name))
+    assert.ok(!tools.includes(name))
+  }
+  assert.deepEqual(restoreToolTabs(["Files", "Reviews", "Browser", "Source Control"], "Reviews"), [
+    "Files",
+    "Browser",
+  ])
+  assert.deepEqual(restoreToolTabs(["Browser", "Source Control"], "Source Control"), ["Browser", "Files"])
+  assert.deepEqual(restoreToolTabs(["Browser", "Reviews"], "Browser"), ["Browser"])
+  assert.deepEqual(restoreToolTabs([], "Files"), [])
+})
 
 test("Plan waits for approval, tracks proposed files and refuses stale or repeated edits", () => {
   const plan = finish(job("Plan", permissions[0], [{ kind: "Folder", name: "src", text: "" }]))

@@ -29,7 +29,7 @@ function validTurn(turn: Turn) {
 
 export function makeSession(id: string, turns: Turn[], updatedAt = Date.now(), branch?: Branch): Session {
   const { text, attachment } = turns[branch ? branch.at - 1 : 0].prompt
-  const title = (branch ? `Fork ${branch.number} · ` : "") + (text.trim().replace(/\s+/g, " ") || attachment)
+  const title = text.trim().replace(/\s+/g, " ") || attachment
   return { id, title, updatedAt, turns, branch }
 }
 
@@ -66,7 +66,9 @@ export function readSessions(storage: Storage) {
         const validBranch = typeof branch?.parentId === "string" && Number.isInteger(branch.number)
           && Number.isInteger(branch.at) && branch.at > 0 && branch.at <= turns.length
         const session = makeSession(key.slice(prefix.length), turns, updatedAt, validBranch ? branch : undefined)
-        if (typeof title === "string" && title.trim()) session.title = title
+        // Only replace an exact match for the old generated title, preserving custom names.
+        const legacyTitle = session.branch && `Fork ${session.branch.number} · ${session.title}`
+        if (typeof title === "string" && title.trim() && title !== legacyTitle) session.title = title
         if (pinned) session.pinned = true
         if (archived) session.archived = true
         sessions.push(session)
@@ -82,10 +84,9 @@ export function readSessions(storage: Storage) {
 
 export function moveProjectSessions(sessions: Session[], name: string, project?: string) {
   return sessions.map(session => {
-    const [first, ...rest] = session.turns
-    if (first.prompt.project !== name) return session
-    const prompt = { ...first.prompt, project }
-    return { ...session, turns: [{ ...first, prompt }, ...rest] }
+    if (session.turns[0].prompt.project !== name) return session
+    const turns = session.turns.map(turn => ({ ...turn, prompt: { ...turn.prompt, project } }))
+    return { ...session, turns }
   })
 }
 

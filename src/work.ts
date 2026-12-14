@@ -8,22 +8,39 @@ export const modes = ["Ask", "Plan", "Edit"]
 export const models = ["Gemini 4 Hydrogen", "OpenAI · GPT", "Anthropic · Claude", "Local · Qwen"]
 export const permissions = ["Ask before edits", "Read only", "Allow draft edits"]
 export const efforts = ["Medium", "Low", "High"]
-export const tools = [
-  "Files",
-  "Browser",
-  "Terminal",
-  "Overview",
-  "Tasks",
-  "Changes",
-  "Reviews",
-  "Source Control",
-  "Artifacts",
-  "Sources",
-  "Context",
-  "Memory",
-  "Compare",
+export const toolGroups = [
+  ["Files", "Browser", "Terminal"],
+  ["Overview", "Tasks", "Changes", "Artifacts", "Compare"],
+  ["Sources", "Context", "Memory"],
 ] as const
+export const tools = toolGroups.flat()
 export type Tool = (typeof tools)[number]
+export type FilePanel = "Reviews" | "Source Control"
+export type Destination = Tool | FilePanel
+export function isFilePanel(name: string): name is FilePanel {
+  return name === "Reviews" || name === "Source Control"
+}
+
+// Older projects could store side panels as top-level tabs. Keep the Files
+// position if it already exists, and only reopen Files for an active panel.
+export function restoreToolTabs(saved: Destination[], active: Destination) {
+  const tabs = saved.filter((name): name is Tool => !isFilePanel(name))
+  if (isFilePanel(active) && !tabs.includes("Files")) tabs.push("Files")
+  return tabs
+}
+
+export function closeToolTabs(tabs: Tool[], active: Tool, closing: Tool[], history: Tool[]) {
+  const remaining = tabs.filter(name => !closing.includes(name))
+  const removed = tabs.filter(name => closing.includes(name))
+  // Reopen the previously active tab first after closing a group.
+  const recent = removed.includes(active) ? [active, ...removed.filter(name => name !== active)] : removed
+  return {
+    remaining,
+    active: remaining.includes(active) ? active : remaining[Math.max(0, tabs.indexOf(active) - 1)],
+    history: [...new Set([...recent, ...history])],
+  }
+}
+
 export type Source = { kind: string; name: string; text: string; id?: string; index?: number }
 export type Options = {
   mode: string

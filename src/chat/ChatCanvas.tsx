@@ -2,6 +2,8 @@ import { memo, useImperativeHandle, useEffect, useRef, useState } from "react"
 import {
   ArrowDown,
   Check,
+  ChevronRight,
+  Folder,
   Pencil,
   Bookmark,
   Columns2,
@@ -227,6 +229,49 @@ const ChatTurn = memo(function ChatTurn({
   )
 })
 
+type OpenSession = (id: string, index?: number) => void
+
+function ChatContext({ studio: s, onOpen }: { studio: Studio; onOpen: OpenSession }) {
+  const session = s.chats.active
+  // Before the first message the composer already shows the project picker.
+  if (!session) return null
+  const { branch, title } = session
+  const parent = branch && s.chats.sessions.find((item) => item.id === branch.parentId)
+  const turn = branch && parent?.turns[branch.at - 1] ? branch.at : undefined
+  const source = parent && `Forked from ${parent.title}${turn ? " · Message #" + turn : ""}`
+
+  return (
+    <header className="chat-context" aria-label="Conversation details">
+      <div className="chat-breadcrumb">
+        <Folder size={14} />
+        <span className="chat-project" title={s.project + " · " + s.location} dir="auto">
+          {s.project}
+        </span>
+        <ChevronRight size={12} />
+        <span className="chat-title" title={title} dir="auto">
+          {title}
+        </span>
+      </div>
+      {parent && (
+        <button
+          type="button"
+          className="chat-origin"
+          title={source}
+          aria-label={source}
+          onClick={() => onOpen(parent.id, turn ? turn - 1 : undefined)}
+        >
+          <GitFork size={14} />
+          <span className="origin-label">Forked from</span>
+          <span className="origin-title" dir="auto">
+            {parent.title}
+          </span>
+          {turn && <span className="origin-turn">#{turn}</span>}
+        </button>
+      )}
+    </header>
+  )
+}
+
 export default function ChatCanvas({
   onFirst,
   studio: s,
@@ -234,6 +279,7 @@ export default function ChatCanvas({
   ref,
   smoke,
   showMap,
+  onOpenSession,
   turns,
   onUpdate,
   onFork,
@@ -244,6 +290,7 @@ export default function ChatCanvas({
   ref: React.Ref<(index?: number) => void>
   smoke: boolean
   showMap: boolean
+  onOpenSession: OpenSession
   turns: Turn[]
   onUpdate: (turns: Turn[]) => void
   onFork: (index: number) => void
@@ -266,6 +313,7 @@ export default function ChatCanvas({
     <>
       <PixelSmokeBackground visible={smoke} />
       <div className="chat-feed">
+        <ChatContext studio={s} onOpen={onOpenSession} />
         <div
           className="chat-history"
           ref={history}
