@@ -16,6 +16,7 @@ import { useSmoothScroll } from "./useSmoothScroll"
 
 type Operation = { kind: "file" | "folder" | "rename" | "delete"; path: string }
 type ExplorerProps = {
+  root:string
   drafts: DraftController
   search: boolean
   closeSearch: () => void
@@ -36,7 +37,7 @@ function matches(tree: Workspace, query: string) {
   return hits
 }
 
-export function Explorer({ drafts, search, closeSearch }: ExplorerProps) {
+export function Explorer({ root,drafts, search, closeSearch }: ExplorerProps) {
   const { workspace, selected, select, expand, expanded, replace, open } = drafts
   const [operation, setOperation] = useState<Operation | null>(null)
   const [menu, setMenu] = useState<MenuData | null>(null)
@@ -282,9 +283,9 @@ export function Explorer({ drafts, search, closeSearch }: ExplorerProps) {
   return (
     <>
       <div className="island-tools island-header">
-        <button className="draft-caption" aria-expanded={!collapsed} aria-label="Scratch" title="Scratch"
+        <button className="draft-caption" aria-expanded={!collapsed} aria-label={root} title={root}
           onClick={() => { closeSearch(); select(""); setCollapsed(search ? false : !collapsed) }}>
-          <ChevronRight size={13} /><span>Scratch</span>
+          <ChevronRight size={13} /><span>{root}</span>
         </button>
         {tools.map(([Icon, label, act]) => (
           <button key={label} type="button" title={label} aria-label={label} onClick={act}>
@@ -316,7 +317,7 @@ export function Explorer({ drafts, search, closeSearch }: ExplorerProps) {
         {operation && (
           <div className="explorer-operation">
             <span title={operation.path}>{operation.kind === "delete" ? "Delete " + operation.path + "?" :
-              operation.kind === "rename" ? "Rename" : "New " + operation.kind + " in " + (operation.path || "Scratch")}</span>
+              operation.kind === "rename" ? "Rename" : "New " + operation.kind + " in " + (operation.path || root)}</span>
             <form onSubmit={event => { event.preventDefault(); finish() }}
               onKeyDown={event => {
                 if (event.key === "Escape") { event.stopPropagation(); setOperation(null); setError("") }

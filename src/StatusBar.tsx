@@ -19,6 +19,7 @@ export type EditorStatus = {
 }
 
 type Props = {
+  command:(id:string)=>void
   studio: Studio
   mode: Tool | "Chat"
   project?: string
@@ -56,14 +57,14 @@ function BrowserStats({ browser }: { browser: CanvasTabs }) {
   </>
 }
 
-export default function StatusBar({ studio:s, mode, project, editor, browser, terminal, notifications, warning }: Props) {
+export default function StatusBar({ command,studio:s, mode, project, editor, browser, terminal, notifications, warning }: Props) {
   const exit = terminal.active.exitCode
   return (
     <footer className="statusbar" aria-label="Thanh trạng thái">
       <div className="status-left">
         <button onClick={()=>s.open("Tasks")} title="Local AI demo · no live connection"><i className="status-dot" />{s.running>=0?"Working…":"AI Demo"}</button>
-        {!!s.inbox.length && <button onClick={()=>document.querySelector<HTMLButtonElement>(".agents-trigger")?.click()}>{s.inbox.length} pending</button>}
-        <button className="status-extra" onClick={()=>document.querySelector<HTMLButtonElement>(".picker-shield")?.click()}>{s.options.permission}</button>
+        {!!s.inbox.length && <button onClick={()=>s.panel("inbox")}>{s.inbox.length} pending</button>}
+        <button className="status-extra" onClick={()=>command("permission")}>{s.options.permission}</button>
         {project && project !== "No Project" && <>
           <span className="status-project" title={project}><Folder /><span>{project}</span></span>
           <span className="status-extra" title="Demo branch · no Git repository connected"><GitBranch />main</span>

@@ -1,5 +1,5 @@
 import type { Studio } from "./useStudio"
-import { useId, useState, useEffect } from "react"
+import { useId, useState, useEffect, useEffectEvent } from "react"
 import { CalendarClock, Clock, Plus, X } from "lucide-react"
 import "./sidebar-panel.css"
 import "./automations.css"
@@ -49,16 +49,17 @@ export default function Automations({studio:s}:{studio:Studio}) {
     s.runAutomation(item.name,item.prompt||item.name,item.target)
     save(items.map(x=>x===item?{...x,last:now.toDateString(),history:[stamp,...(x.history??[])].slice(0,20)}:x))
   }
-  useEffect(()=>{
-    const timer=setInterval(()=>{
+  const tick=useEffectEvent(()=>{
       const d=new Date()
       const day=d.toLocaleDateString("en-US",{weekday:"long"})
       const due=items.find(x=>x.enabled&&x.last!==d.toDateString()&&d.toTimeString().slice(0,5)===x.time&&
         (x.schedule==="Daily"||x.schedule==="Every "+day||(x.schedule==="Weekdays"&&d.getDay()>0&&d.getDay()<6)))
       if(due)run(due)
-    },5000)
-    return ()=>clearInterval(timer)
   })
+  useEffect(()=>{
+    const timer=setInterval(tick,5000)
+    return ()=>clearInterval(timer)
+  },[])
   return <>
     <button type="button" className="sidebar-item sidebar-panel-trigger automations-trigger" aria-label="Automations" title="Automations" popoverTarget={id} aria-haspopup="dialog">
       <Clock />

@@ -86,13 +86,13 @@ export default function App() {
 
   function showChat() {
     if (compact) setMobilePanel("chat")
-    else if (expanded) setRightView("split")
+    else setRightView(view=>view==="expanded"?"split":view)
     setInTools(false)
   }
 
   function showTools() {
     if (compact) setMobilePanel("tools")
-    else if (!rightOpen) setRightView("split")
+    else setRightView(view=>view==="closed"?"split":view)
     setInTools(true)
   }
 
@@ -175,7 +175,17 @@ export default function App() {
 
   const [isProjectsOpen, setIsProjectsOpen] = useState(true)
   const [isSortMenuOpen, setIsSortMenuOpen] = useState(false)
-  const [sortBy, setSortBy] = useState<SortOption>("created")
+  const [sortBy, setSortBy] = useStored<SortOption>("aster.sort","created")
+  const sortedProjects=[...projects.names]
+  if(sortBy!=="created"){
+    const time=(name:string)=>{
+      const items=groups.get(name)??[]
+      if(!items.length)return 0
+      const times=items.map(x=>x.updatedAt)
+      return sortBy==="first-modified"?Math.min(...times):Math.max(...times)
+    }
+    sortedProjects.sort((a,b)=>time(b)-time(a))
+  }
   const sortMenuRef = useRef<HTMLDivElement>(null)
   const sortMenuPanelRef = useRef<HTMLDivElement>(null)
   const [sortMenuPosition, setSortMenuPosition] = useState<{
@@ -256,10 +266,14 @@ export default function App() {
   const drafts = useDrafts(currentProject,chats.activeId)
   const browser = useCanvasTabs("browser."+chats.activeId)
   const terminal = useCanvasTabs("terminal."+chats.activeId)
-  const studio = useStudio(chats,currentProject,drafts,browser,terminal,settings.tool,showChat,showTools,chatJump)
+  function revealSidebar(){
+    flushSync(()=>{if(compact)setMobilePanel("sidebar");else{setDesktopSidebar(true);if(expanded)setRightView("split")}})
+  }
+  const studio = useStudio(chats,currentProject,drafts,browser,terminal,settings.tool,showChat,showTools,chatJump,revealSidebar)
   const notifications=useNotifications(studio.jobs)
   const canvasMode = studio.tool
   const ToolIcon = icons[canvasMode]
+  const fileOrigin=chats.turns.findLastIndex(t=>t.work?.patches?.some(p=>p.path===drafts.file?.name&&["committed","accepted"].includes(p.state)))
   const standard = canvasMode==="Files" || canvasMode==="Browser" || canvasMode==="Terminal"
   function closeTool(name:Tool){
     if(!studio.close(name)) {showChat();setRightView("closed")}
@@ -336,11 +350,12 @@ export default function App() {
     projects.select(name)
     revealGroup(name)
   }
-  const [focusLayout,setFocusLayout]=useState<{side:boolean;view:typeof rightView}>()
+  const [focusLayout,setFocusLayout]=useStored<{side:boolean;view:typeof rightView}|null>(prefix+"focus",null)
   const keys=useCommands(studio,browser,terminal,{
-    revealSidebar:()=>flushSync(()=>{if(compact)setMobilePanel("sidebar");else{setDesktopSidebar(true);if(expanded)setRightView("split")}}),
+    revealSidebar,
+    settings:()=>settingsDialog.current?.showModal(),
     new:newSession, newProject:()=>projects.dialog.current?.showModal(),
-    expand:()=>{if(compact)setMobilePanel(rightOpen?"chat":"tools");else setRightView(expanded?"split":"expanded")},
+    expand:()=>{if(!studio.tabs.length)studio.open(canvasMode);if(compact)setMobilePanel(rightOpen?"chat":"tools");else setRightView(expanded?"split":"expanded")},
     prompt:()=>{showChat();requestAnimationFrame(()=>studio.composer.current?.focus())},
     explorer:()=>{if(canvasMode==="Files"&&rightOpen)setIslandOpen(!islandOpen);else showExplorer()},
     showExplorer, projectSearch:()=>{showExplorer();setFileTool("search")},
@@ -348,13 +363,13 @@ export default function App() {
     close:()=>{if(rightOpen)closeTool(canvasMode)},
     terminal:()=>{if(canvasMode==="Terminal"&&rightOpen){showChat();setRightView("closed")}else studio.open("Terminal")},
     focus:()=>{
-      if(focusLayout){setDesktopSidebar(focusLayout.side);setRightView(focusLayout.view);setFocusLayout(undefined)}
+      if(focusLayout){setDesktopSidebar(focusLayout.side);setRightView(focusLayout.view);setFocusLayout(null)}
       else {setFocusLayout({side:desktopSidebar,view:rightView});showChat();setDesktopSidebar(false);setRightView("closed")}
     },
     reset:()=>{
       setSidebarWidth(SIDEBAR_DEFAULT);setPreferredWidth(null);setIslandSize(EXPLORER_DEFAULT)
       wideIsland[1](true);narrowIsland[1](false);setDesktopSidebar(true);setRightView("split")
-      setFocusLayout(undefined);preferences.change({rail:false});setMobilePanel("chat")
+      setFocusLayout(null);preferences.change({rail:false});setMobilePanel("chat")
     },
     model:()=>{showChat();requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(".picker-star")?.click())},
     permission:()=>{showChat();requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(".picker-shield")?.click())},
@@ -398,7 +413,7 @@ export default function App() {
               revealGroup(chats.sessions.find(s => s.id === id)?.turns[0].prompt.project)
               chats.open(id)
             })
-            chatJump.current?.(index)
+            if(index!==undefined)chatJump.current?.(index)
           }} />
           <button
             type="button"
@@ -410,7 +425,7 @@ export default function App() {
             <EllipsisVertical size={16} />
           </button>
           <div id="canvas-options" className="sidebar-menu" popover="auto" aria-label="Tùy chọn khác">
-            <ToolMenu s={studio}/>
+            <ToolMenu s={studio} hint={keys.hint}/>
           </div>
           {rightOpen && !compact && (
             <button
@@ -572,7 +587,7 @@ export default function App() {
               </div>
               {isProjectsOpen && projects.names.length > 0 && (
                 <div className="conversation-list project-list" ref={projectList} role="group" aria-label="Projects">
-                  {projects.names.map(name => {
+                  {sortedProjects.map(name => {
                     const sessions = groups.get(name)!
                     const open = !collapsedProjects.includes(name)
                     return (
@@ -701,6 +716,8 @@ export default function App() {
             <div className="window-content canvas-toolbar">
               {!standard&&<div className="tool-title"><ToolIcon size={15}/>{canvasMode}</div>}
               {canvasMode==="Terminal"&&<button className="mini" onClick={()=>studio.attach(studio.terminalSource)}>Send output</button>}
+              {canvasMode==="Files"&&fileOrigin>=0&&!studio.selection&&<button className="mini" title="Jump to request" onClick={()=>studio.reveal(fileOrigin)}>↖ #{fileOrigin+1}</button>}
+              {canvasMode==="Files"&&studio.selection&&<button className="mini" title="Send selection to prompt" onClick={()=>studio.attach(studio.selection!)}>Add to chat</button>}
               {canvasMode === "Files" && <FileBar key={drafts.file?.name} drafts={drafts} />}
               {canvasMode === "Browser" && (
                 <AddressBar group={browser} key={browser.active.id + ":" + browser.active.index} />
@@ -768,7 +785,7 @@ export default function App() {
                 </div>
                 <div className="window-content" inert={!islandOpen}>
                   <div className="mode-page" hidden={canvasMode !== "Files"}>
-                    <Explorer drafts={drafts} search={fileTool === "search"} closeSearch={() => setFileTool("files")} />
+                    <Explorer root={currentProject==="No Project"?"Scratch":currentProject} key={currentProject} drafts={drafts} search={fileTool === "search"} closeSearch={() => setFileTool("files")} />
                     <div className="island-tools">
                       {([
                         [Files, "Files"],
@@ -794,7 +811,7 @@ export default function App() {
           </div>
         </div>
 
-        <StatusBar studio={studio} mode={rightOpen && !compact && (expanded || inTools) ? canvasMode : "Chat"}
+        <StatusBar command={keys.run} studio={studio} mode={rightOpen && (expanded || inTools) ? canvasMode : "Chat"}
           project={currentProject} editor={drafts.file ? editorStatus : undefined}
           browser={browser} terminal={terminal} turns={chats.turns} notifications={notifications}
           warning={[projects.memoryOnly && "Projects", chats.memoryOnly && "Chat history",

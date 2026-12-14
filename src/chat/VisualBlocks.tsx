@@ -3,11 +3,10 @@ import { useId, useState } from "react"
 import { FileText, Folder, Layers } from "lucide-react"
 import "./visual-blocks.css"
 
-type VisualBlockProps = { kind: "chart" | "media" | "diagram"; seed: number }
+type VisualBlockProps = { kind: "chart" | "media" | "diagram"; seed: number; values?:number[] }
 
-function Chart({ variant }: { variant: number }) {
+function Chart({ variant,values=series[variant] }: { variant: number; values?:number[] }) {
   const fill = useId()
-  const values = series[variant]
   const [selected, select] = useState(values.length - 1)
   const points = values.map((value, i) => `${i * 25},${100 - value}`).join(" ")
 
@@ -112,11 +111,11 @@ function Landscape({ variant }: { variant: number }) {
   )
 }
 
-export function VisualBlock({ kind, seed }: VisualBlockProps) {
+export function VisualBlock({ kind, seed,values }: VisualBlockProps) {
   const variant = Math.abs(Math.trunc(seed)) % 3
   return (
     <figure className={`chat-visual chat-visual-${kind}`}>
-      {kind === "chart" && <Chart variant={variant} />}
+      {kind === "chart" && <Chart variant={variant} values={values} />}
       {kind === "media" && <Landscape variant={variant} />}
       {kind === "diagram" && <Diagram variant={variant} />}
     </figure>

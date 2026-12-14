@@ -1,8 +1,11 @@
 import { useLayoutEffect, useState } from "react"
 
 export function read<T>(key: string, initial: T): T {
-  try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? initial }
-  catch { return initial }
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null") ?? initial
+  } catch {
+    return initial
+  }
 }
 
 export function write(key: string, value: unknown) {
@@ -10,7 +13,9 @@ export function write(key: string, value: unknown) {
     if (value === undefined) localStorage.removeItem(key)
     else localStorage.setItem(key, JSON.stringify(value))
     return true
-  } catch { return false }
+  } catch {
+    return false
+  }
 }
 
 // Read synchronously when the active conversation changes. Never write the
@@ -24,8 +29,8 @@ export function useStored<T>(key: string, initial: T) {
     set(read(key, initial))
   }
   useLayoutEffect(() => {
-    const failed=!write(key,value)
-    if(failed!==unsaved)queueMicrotask(()=>warn(failed))
-  }, [key, value,unsaved])
+    const failed = !write(key, value)
+    if (failed !== unsaved) queueMicrotask(() => warn(failed))
+  }, [key, value, unsaved])
   return [value, set, unsaved] as const
 }
