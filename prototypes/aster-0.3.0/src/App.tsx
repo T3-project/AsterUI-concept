@@ -535,7 +535,7 @@ export default function App() {
                   type="button"
                   className="sidebar-add-button"
                   aria-label={tr("New Session")}
-                  data-tooltip={tr("New Session")}
+                  data-tooltip="New Session"
                   onClick={()=>newSession(defaultProject.name)}
                 >
                   <Plus />
