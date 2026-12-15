@@ -1,7 +1,7 @@
 import { tr, projectLabel, tabLabel, locale } from "./i18n"
 import { useId, useRef } from "react"
 import {
-  Bell, Bot, CheckCheck, CircleAlert, CircleX, CodeXml, Folder, Globe, Minus,
+  Bell, Bot, Cpu, CheckCheck, CircleAlert, CircleX, CodeXml, Folder, Globe, Minus,
   Plus, SquareTerminal, TriangleAlert,
 } from "lucide-react"
 import type { Studio } from "./useStudio"
@@ -64,6 +64,9 @@ export default function StatusBar({ command,studio:s, mode, project, editor, bro
     <footer className="statusbar" aria-label={tr("Thanh trạng thái")}>
       <div className="status-left">
         <button onClick={()=>s.open("Tasks")} title={tr("Local AI demo · no live connection")}><i className="status-dot" />{tr(s.running>=0?"Working…":"AI Demo")}</button>
+        <button onClick={()=>s.ai.open()} title={tr("AI Resources")} aria-label={tr("AI Resources")}>
+          <Cpu /><span className="status-extra">{tr(s.ai.policy.enabled ? "Auto routing" : "AI Resources")}</span>
+        </button>
         {!!s.inbox.length && <button onClick={()=>s.panel("inbox")}>{s.inbox.length} {tr("pending")}</button>}
         <button className="status-extra" onClick={()=>command("permission")}>{tr(s.options.permission)}</button>
         <span className="status-project" title={tr(s.location)}><Folder /><span>{projectLabel(project ?? "")}</span></span>

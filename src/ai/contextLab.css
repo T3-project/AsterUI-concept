@@ -1,0 +1,134 @@
+.ai-context-lab {
+  container-type: inline-size;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ai-context-lab .acl-head,
+.ai-context-lab .acl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.ai-context-lab .acl-head strong {
+  font-size: 15px;
+}
+.ai-context-lab .acl-head span {
+  color: var(--link);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ai-context-lab p,
+.ai-context-lab small,
+.ai-context-lab .acl-empty {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.ai-context-lab p {
+  margin: 4px 0 14px;
+}
+.ai-context-lab .acl-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  gap: 14px;
+}
+.ai-context-lab .acl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ai-context-lab .acl-empty {
+  min-height: 72px;
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  background: var(--soft);
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+.ai-context-lab button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 7px;
+  padding: 7px 9px;
+  font-size: 12px;
+  color: var(--text-dim);
+  background: none;
+  cursor: pointer;
+}
+.ai-context-lab button:enabled:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.ai-context-lab button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ai-context-lab .acl-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  background: var(--soft);
+  border-radius: 8px;
+}
+.ai-context-lab .acl-entry[data-selected="true"] {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.ai-context-lab .acl-entry button:first-child {
+  justify-content: start;
+  text-align: left;
+  color: var(--text);
+}
+.ai-context-lab .acl-entry svg {
+  flex: none;
+  color: var(--text-dim);
+}
+.ai-context-lab .acl-entry span,
+.ai-context-lab .acl-entry small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-context-lab .acl-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ai-context-lab :is(select, textarea) {
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  background: var(--sidebar-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+.ai-context-lab textarea {
+  resize: vertical;
+  min-height: 86px;
+}
+.ai-context-lab .acl-actions button:first-child {
+  margin-right: auto;
+}
+.ai-context-lab .acl-actions .acl-save {
+  background: var(--tint);
+  color: var(--link);
+  font-weight: 600;
+}
+@container (width < 530px) {
+  .ai-context-lab .acl-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}

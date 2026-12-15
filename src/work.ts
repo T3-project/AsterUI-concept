@@ -1,3 +1,4 @@
+import type { Route } from "./ai/routing"
 import type { Turn, Session } from "./chat/sessions"
 import type { Prompt } from "./PromptComposer"
 import type { Workspace } from "./fileTree"
@@ -78,6 +79,7 @@ export function addedLine(p:Patch){
   return p.after.split("\n",p.line)[p.line-1]??""
 }
 export type Work = {
+  route?: Route
   id: string
   phase: "running" | "queued" | "paused" | "plan" | "permission" | "review" | "stopped" | "done"
   due: number
@@ -97,6 +99,7 @@ export type Work = {
 }
 export const busy = (t: Turn) => ["running", "paused", "queued"].includes(t.work?.phase ?? "")
 export const pending = (t: Turn) =>
+  (t.work?.phase === "paused" && !!t.work.route?.wait) ||
   ["plan", "permission", "review"].includes(t.work?.phase ?? "") ||
   !!t.work?.patches?.some((p) => p.notes.some((n) => n.sent && !n.resolved)) ||
   (t.work?.phase === "done" && !!t.work.automation && !t.work.dismissed)
@@ -221,9 +224,13 @@ export function finish(turn: Turn): Turn {
 }
 
 export function advance(turns: Turn[], now: number) {
-  let next = turns.map((t) => (t.work?.phase === "running" && t.work.due <= now ? finish(t) : t))
+  let next = turns.map((t) => (t.work?.phase === "running" && (!t.work.route || t.work.route.active) && t.work.due <= now ? finish(t) : t))
   if (!next.some((t) => ["running", "paused"].includes(t.work?.phase ?? ""))) {
-    const i = next.findIndex((t) => t.work?.phase === "queued")
+    // Select the highest waiting priority without reordering conversation history.
+    const i = next.reduce((first,t,i) => {
+      if(t.work?.phase !== "queued") return first
+      return first < 0 || (t.work.route?.priority ?? 0) > (next[first].work?.route?.priority ?? 0) ? i : first
+    }, -1)
     if (i >= 0)
       next = next.map((t, j) => (j === i ? { ...t, work: { ...t.work!, phase: "running", due: now + 4000 } } : t))
   }

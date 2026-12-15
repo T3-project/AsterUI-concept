@@ -1,3 +1,4 @@
+import { useResources } from "./ai/useResources"
 import { conversations, emptyWorkspace, projectFor, projectPrefix, type Project } from "./projectModel"
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import { createReplySampler } from "./chat/replies"
@@ -57,6 +58,7 @@ export function useStudio(
   rightOpen: boolean,
 ) {
   const { activeId: id, turns, sessions } = chats
+  const ai = useResources(chats, record)
   const project = record.name
   const workspaceId = chats.active?.workspaceId
   const view = workspaceProject(record, workspaceId)
@@ -363,12 +365,28 @@ export function useStudio(
     showChat()
     requestAnimationFrame(() => composer.current?.focus())
   }
+  const snapshots = () => ai.items.map(item => ({...item, kind:"Snapshot"}))
+  function handoff(index: number, agent: string, brief: string) {
+    const source = turns[index]
+    if (!ai.policy.enabled || source?.work?.phase !== "done" || !brief.trim()) return
+    const mode = agent === "Coding Agent" ? "Edit" : agent === "Planning Agent" ? "Plan" : "Ask"
+    const permission = [source.prompt.options?.permission, options.permission].includes("Read only")
+      ? "Read only" : "Ask before edits"
+    const next = startTurn({
+      text: brief.trim(), attachment: "", project, sources: snapshots(),
+      options: {...options, permission, agent, mode},
+    }, sample(), workspace, turns.some(busy))
+    chats.update([...turns, ai.prepare(next, record, index, source.work.route)])
+    ai.setItems([])
+    ai.open("Sessions", turns.length)
+  }
   function send(prompt: Prompt, parallel = false) {
     if (!parallel) {
       const included = (automatic ? [automatic] : sources).filter(
         (_, i) => !state.excluded.includes("draft" + i),
       )
-      prompt = { ...prompt, sources: included.map(snapshot) }
+      prompt = { ...prompt, sources: [...included.map(snapshot), ...(ai.policy.enabled ? snapshots() : [])] }
+      if (ai.policy.enabled && ai.items.length) ai.setItems([])
       ignore("")
       setContext({ ...state, excluded: state.excluded.filter((x) => !x.startsWith("draft")) })
     }
@@ -387,7 +405,7 @@ export function useStudio(
       workspace,
       !parallel && turns.some(busy),
     )
-    chats.update([...turns, job])
+    chats.update([...turns, ai.prepare(job)])
     if (!parallel) {
       setSources(storedSources.filter((x) => x.pinned))
       if (options.agent !== "Aster") configure({ ...options, agent: "Aster" })
@@ -414,13 +432,16 @@ export function useStudio(
       project: projectName,
       options: { ...defaultOptions, agent: "Research Agent" },
     }
-    const turn = startTurn(prompt, sample(), snapshot, false, name)
+    const turn = ai.prepare(startTurn(prompt, sample(), snapshot, false, name), projectFor(projectName, projects))
     if (dest) chats.patch(dest.id, { turns: [...dest.turns, turn], updatedAt: Date.now() })
     else chats.replaceAll([{ ...makeSession(crypto.randomUUID(), [turn]), title: name }, ...sessions])
   }
   function patch(i: number, data: Partial<Work>, session = id) {
     const dest = sessions.find((s) => s.id === session)
     if (!dest) return
+    const route = dest.turns[i]?.work?.route
+    if (route?.wait && data.phase === "running") return
+    if (route && data.phase === "stopped") data = {...data, route: {...route, active:undefined, wait:undefined}}
     const next = dest.turns.map((t, j) => (j === i ? { ...t, work: { ...t.work!, ...data } } : t))
     chats.patch(session, { turns: advance(next, Date.now()) })
   }
@@ -545,6 +566,8 @@ export function useStudio(
   return {
     id,
     panel,
+    ai,
+    handoff,
     chats,
     project,
     location: record.location,

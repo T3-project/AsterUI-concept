@@ -116,6 +116,11 @@ const ChatTurn = memo(function ChatTurn({
             {tr(prompt.options?.agent ?? "Aster")}
           </span>
           {prompt.options && <small>{tr(prompt.options.mode)}</small>}
+          {(work?.route || (s.ai.policy.enabled && work?.phase==="done")) &&
+            <button type="button" className="route-summary" title={tr("Work session")}
+              onClick={() => s.ai.open("Sessions", index)}>
+              {work?.route?.attempts.length ? prompt.options?.model : tr("Work session")}
+            </button>}
           {regenerate && (
             <button
               type="button"
@@ -143,8 +148,11 @@ const ChatTurn = memo(function ChatTurn({
           {!working && work?.phase==="done" && work.command && <CommandBlock s={s} command={work.command}/>}
           {working ? (
             <div className="actions" role="status">
-              <LoaderCircle size={15} />
-              {tr(work!.phase)}
+              {work?.route?.wait ? (
+                <button className="primary" onClick={()=>s.ai.open("Sessions",index)}>
+                  {tr(work.route.wait==="approval" ? "Review destination" : "Check resources")}
+                </button>
+              ) : <>{work?.phase==="running" && <LoaderCircle size={15} />}{tr(work!.phase)}</>}
               <button onClick={() => s.patch(index, { phase: "stopped" })}>{tr("Stop")}</button>
             </div>
           ) : work?.phase === "stopped" ? (
@@ -310,7 +318,11 @@ export default function ChatCanvas({
 
   function regenerate() {
     if (!latest) return
-    onUpdate([...turns.slice(0, -1), startTurn(latest.prompt, s.sample(), s.drafts.workspace)])
+    const prompt = latest.work?.route && !s.ai.policy.enabled
+      ? { ...latest.prompt, options: { ...s.options, ...latest.prompt.options, model: s.options.model } }
+      : latest.prompt
+    const retry = s.ai.prepare(startTurn(prompt, s.sample(), s.drafts.workspace, turns.some(busy)))
+    onUpdate([...(latest.work?.route ? turns : turns.slice(0, -1)), retry])
   }
 
   return (

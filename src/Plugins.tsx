@@ -56,6 +56,7 @@ export default function Plugins({studio:s}:{studio:Studio}) {
           <X size={15} />
         </button>
       </header>
+      <div className="actions"><button onClick={() => s.ai.open("Plugins")}>{tr("Project plugins")}</button></div>
       <ul>
         {catalog.map(({ id, name, description, Icon }) => {
           const data=config[id]??{access:"Ask every time",workspace:""}

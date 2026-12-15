@@ -34,9 +34,16 @@ export function makeSession(id: string, turns: Turn[], updatedAt = Date.now(), b
   return { id, title, updatedAt, turns, branch }
 }
 
+// A copied transcript is history. It must never start or bill a second live job.
+function historicalTurn(turn: Turn): Turn {
+  const w = turn.work
+  if (!w?.route || !["queued","running","paused"].includes(w.phase)) return turn
+  return { ...turn, work: { ...w, phase: "stopped", route: { ...w.route, active: undefined, wait: undefined } } }
+}
+
 export function forkSession(parent: Session, index: number, number: number) {
   const at = index + 1
-  return makeSession(crypto.randomUUID(), parent.turns.slice(0, at), Date.now(), {
+  return makeSession(crypto.randomUUID(), parent.turns.slice(0, at).map(historicalTurn), Date.now(), {
     parentId: parent.id, at, number,
   })
 }
@@ -87,7 +94,10 @@ export function readSessions(storage: Storage) {
 export function moveProjectSessions(sessions: Session[], name: string, project?: string) {
   return sessions.map(session => {
     if (session.turns[0].prompt.project !== name) return session
-    const turns = session.turns.map(turn => ({ ...turn, prompt: { ...turn.prompt, project } }))
+    const turns = session.turns.map(turn => ({
+      ...(!project || project===defaultProject.name ? historicalTurn(turn) : turn),
+      prompt: { ...turn.prompt, project },
+    }))
     const moved={ ...session, turns }
     if (!project || project===defaultProject.name) delete moved.workspaceId
     return moved
@@ -184,7 +194,7 @@ export function useChatSessions() {
     const siblings = sessions.filter(s => s.branch?.parentId === active.id)
     const child = forkSession(active, index, 1 + Math.max(0, ...siblings.map(s => s.branch!.number)))
     if (workspaceId) child.workspaceId = workspaceId
-    if (alternate) child.turns[index] = alternate
+    if (alternate) child.turns[index] = historicalTurn(alternate)
     commit(child)
   }
 

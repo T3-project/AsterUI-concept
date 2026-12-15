@@ -364,6 +364,9 @@ function Tasks({ s }: Props) {
         </label>
       ))}
       <div className="actions">
+        {work.route && <button onClick={()=>s.ai.open("Sessions",index)}>
+          {tr(work.route.wait==="approval"?"Review destination":work.route.wait?"Check resources":"Work session")}
+        </button>}
         {["plan", "permission"].includes(work.phase) && (
           <>
             <button className="primary" onClick={() => s.approve(index)}>

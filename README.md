@@ -20,6 +20,16 @@ Mở [Aster](http://localhost:5173/). Khi chiều rộng dưới 680 px, chat, s
 - `npm run build` tạo thư mục `dist`. Dùng `npm run preview` để kiểm tra bản build.
 - `npm run standalone` tạo `release/Aster.html` với mã, phông chữ, biểu tượng và worker của trình soạn thảo được nhúng trong một tệp. Mở bằng trình duyệt hiện đại. Trình duyệt có thể giới hạn lưu dữ liệu khi mở tệp trực tiếp.
 
+## Thử điều phối AI
+
+Xem [định hướng sản phẩm và các phương án cần kiểm chứng](docs/PRODUCT.md). Tài khoản, điểm, phản hồi và hạn mức đều là dữ liệu mô phỏng. Không nhập thông tin đăng nhập thật.
+
+1. Mở **Tài nguyên AI** trên thanh trạng thái, trong menu chọn mô hình hoặc qua **Alt+K**. Chế độ mặc định vẫn dùng mô hình chọn tay.
+2. Mở **Điều phối** để xem kết quả theo năng lực, ngân sách và thứ tự ưu tiên. Bật **Điều phối tự động** cho dự án hiện tại khi muốn thử gửi. Mô phỏng trong thẻ này không trừ token.
+3. Gửi một câu hỏi ngắn. Trong **Tài nguyên**, bấm trạng thái kết nối của Gemini Flash rồi của Gemini 4 Hydrogen thuộc tài khoản Studio. Nếu việc đã xong, gửi thêm một câu. Mở **Phiên làm việc** để xem lần chuyển kết nối, dữ liệu đi kèm và quyết định có cho đổi tài khoản hoặc nhà cung cấp hay không. Bấm lại trạng thái để khôi phục kết nối.
+4. Với việc đã hoàn thành, chọn một tác nhân khác, ghi chỉ dẫn và thêm bản chụp trong **Ngữ cảnh** trước khi bàn giao. Thử **Tiện ích** để cấp quyền chạy mẫu theo dự án và thêm kết quả. Xem **Mức dùng** để đối chiếu chi phí từng lần phân công.
+5. Dùng **⋮** trên thanh tiêu đề để tập trung vào công cụ hoặc chat. Chế độ chia đôi giữ nguyên nội dung và bố cục của dự án.
+
 ## Thử giao diện agent
 
 - Nhấn **Alt+K** để mở bảng lệnh, **Alt+S** để tìm trong lịch sử và **Alt+N** để mở hội thoại mới. Trong thanh tìm kiếm, dùng `>` cho lệnh, `@` cho file, `#` cho project, `:` cho agent, `!` cho Inbox và thông báo, `*` cho bookmark hoặc `?` để tra phím.

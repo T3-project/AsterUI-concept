@@ -168,3 +168,19 @@
   .chat-turn { padding-top: 10px; }
   .chat-canvas .prompt-editor .prompt-input { min-height: 32px; max-height: 50px; }
 }
+
+.chat-author .route-summary {
+  color: var(--link);
+  min-width: 0;
+  padding: 2px 5px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--tint);
+}
+.chat-author .route-summary:hover { text-decoration: underline; }

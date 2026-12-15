@@ -19,6 +19,7 @@ import { icons } from "./toolIcons"
 type Props = {
   s: Studio
   visible: boolean
+  expanded: boolean
   compact: boolean
   focused: boolean
   close: (...names: Tool[]) => void
@@ -26,7 +27,7 @@ type Props = {
   hint: (id: string) => string
 }
 
-export function WorkspaceTabs({ s, visible, compact, focused, close, run, hint }: Props) {
+export function WorkspaceTabs({ s, visible, compact, expanded, focused, close, run, hint }: Props) {
   const groups = toolGroups
     .map((group) => group.filter((name) => !visible || !s.tabs.includes(name)))
     .filter((group) => group.length)
@@ -154,6 +155,14 @@ export function WorkspaceTabs({ s, visible, compact, focused, close, run, hint }
               label={focused ? "Exit Chat Focus" : "Focus on Chat"}
               shortcut={hint("focus")}
               action={() => run("focus")}
+            />
+          )}
+          {!compact && !focused && (
+            <Item
+              icon={PanelsTopLeft}
+              label={expanded ? "Show split view" : "Focus on tools"}
+              shortcut={hint("expand")}
+              action={() => run("expand")}
             />
           )}
           <Item icon={RotateCcw} label="Reset Layout" shortcut={hint("reset")} action={() => run("reset")} />

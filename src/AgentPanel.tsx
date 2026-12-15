@@ -44,7 +44,7 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
               {tr("Open")}
             </button>
           )}
-          {(active || paused) && (
+          {(active || (paused && !work.route?.wait)) && (
             <button
               type="button"
               onClick={() =>
@@ -88,6 +88,7 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
           </button>
         </header>
         <div className="actions">
+          <button onClick={() => s.ai.open("Sessions")}>{tr("Work session")}</button>
           {["Agents", "Activity", "Inbox"].map((name) => (
             <button
               key={name}
@@ -157,7 +158,7 @@ export default function AgentPanel({ studio: s, showJob }: { studio: Studio; sho
             }}
           >
             <strong>{tr(agent.name)}</strong>
-            <small>{tr("Runs in this conversation ·")} {tr(s.options.model)}</small>
+            <small>{tr("Runs in this conversation ·")} {tr(s.ai.policy.enabled ? "Auto routing" : s.options.model)}</small>
             <textarea
               className="job-input"
               rows={3}

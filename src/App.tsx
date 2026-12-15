@@ -6,7 +6,7 @@ import {
   Folder, FolderPlus, FolderOpen, FilePlus2, GitFork, Maximize, MessageSquareCheck, Minimize, PanelRight, Plus,
   Search, SlidersHorizontal, SquareTerminal,
 } from "lucide-react"
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal, flushSync } from "react-dom"
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react"
 import { useNotifications } from "./useNotifications"
@@ -49,6 +49,16 @@ import { conversations as defaultProject, projectFor, projectPrefix } from "./pr
 
 import "./editor-view.css"
 import "./window-decoration.css"
+
+const AIManager = lazy(() => import("./ai/AIManager"))
+
+// Delay the first editor/preview mount. Keep the mounted view when switching
+// tools so an editor's undo stack and a preview's page state survive.
+function OnFirstShow({ visible, children }: { visible: boolean; children: React.ReactNode }) {
+  const [seen, setSeen] = useState(visible)
+  if (visible && !seen) setSeen(true)
+  return seen || visible ? children : null
+}
 
 const SIDEBAR_DEFAULT = 160
 const EXPLORER_DEFAULT = 192
@@ -400,6 +410,7 @@ export default function App() {
   const [focusLayout,setFocusLayout]=useStored<{side:boolean;view:typeof rightView}|null>(prefix+"focus",null,legacy && legacy+"focus")
   const keys=useCommands(studio,browser,terminal,{
     revealSidebar,
+    resources:()=>studio.ai.open(),
     settings:()=>settingsDialog.current?.showModal(),
     new:()=>newSession(), newProject:()=>projects.show("new"), openProject:()=>projects.show("open"),
     expand:()=>{if(!studio.tabs.length)studio.open(canvasMode);if(compact)setMobilePanel(rightOpen?"chat":"tools");else setRightView(expanded?"split":"expanded")},
@@ -457,7 +468,7 @@ export default function App() {
             alerts={notifications} names={[defaultProject.name,...projects.names]} project={openProject}
             showFolder={path=>{showExplorer();drafts.reveal(path);drafts.expand(old=>new Set([...old,path]))}}
             onSelect={openSessionAt} />
-          <WorkspaceTabs s={studio} visible={rightOpen} compact={compact} focused={!!focusLayout}
+          <WorkspaceTabs s={studio} visible={rightOpen} compact={compact} expanded={expanded} focused={!!focusLayout}
             close={closeTool} run={keys.run} hint={keys.hint} />
           {rightOpen && !compact && (
             <button
@@ -768,21 +779,25 @@ export default function App() {
               <div className="window-content">
                 {!standard && <Workbench s={studio}/>}
                 <div className="mode-page" hidden={canvasMode !== "Files"}>
-                  <EditorDeck studio={studio} key={project.id} drafts={drafts} settings={settings} line={editorStatus?.lineNumber}
-                    onStatus={setEditorStatus} onSelection={studio.setSelection}>
-                      <div className="empty-editor">
-                        <FolderOpen size={25} strokeWidth={1.4}/>
-                        <strong>{projectLabel(currentProject)}</strong>
-                        <span title={tr(project.location)}>{tr(project.location)}</span>
-                        <button type="button" onClick={() => keys.run(drafts.files.length ? "open" : "file")}>
-                          {drafts.files.length ? <Search size={14}/> : <FilePlus2 size={14}/>}
-                          {tr(drafts.files.length ? "Open file" : "Create file")}
-                        </button>
-                      </div>
-                  </EditorDeck>
+                  <OnFirstShow key={project.id} visible={rightOpen && canvasMode==="Files"}>
+                    <EditorDeck studio={studio} drafts={drafts} settings={settings} line={editorStatus?.lineNumber}
+                      onStatus={setEditorStatus} onSelection={studio.setSelection}>
+                        <div className="empty-editor">
+                          <FolderOpen size={25} strokeWidth={1.4}/>
+                          <strong>{projectLabel(currentProject)}</strong>
+                          <span title={tr(project.location)}>{tr(project.location)}</span>
+                          <button type="button" onClick={() => keys.run(drafts.files.length ? "open" : "file")}>
+                            {drafts.files.length ? <Search size={14}/> : <FilePlus2 size={14}/>}
+                            {tr(drafts.files.length ? "Open file" : "Create file")}
+                          </button>
+                        </div>
+                    </EditorDeck>
+                  </OnFirstShow>
                 </div>
                 <div className="mode-page" hidden={canvasMode !== "Browser"}>
-                  <BrowserPages key={project.id+":"+browser.active.id+":"+browser.active.revision} group={browser} studio={studio} />
+                  {studio.tabs.includes("Browser") && <OnFirstShow key={project.id} visible={rightOpen && canvasMode==="Browser"}>
+                    <BrowserPages key={project.id+":"+browser.active.id+":"+browser.active.revision} group={browser} studio={studio} />
+                  </OnFirstShow>}
                 </div>
                 <ScratchTerminal studio={studio} location={project.location} group={terminal} key={project.id+":"+terminal.active.id} files={drafts.files}
                   active={canvasMode === "Terminal" && rightOpen} />
@@ -858,6 +873,7 @@ export default function App() {
             drafts.memoryOnly && "Files"].filter(Boolean).join(", ")} />
       </section>
 
+      {studio.ai.view && <Suspense fallback={null}><AIManager s={studio}/></Suspense>}
       {studio.forkRequest && <ForkDialog s={studio} onDone={() => {
         revealGroup(currentProject)
         if (!compact) setDesktopSidebar(true)

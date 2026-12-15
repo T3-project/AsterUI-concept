@@ -60,7 +60,9 @@ function Picker({
   options,
   selected,
   choose,
+  manage,
 }: {
+  manage?: () => void
   selected?: string
   choose?: (value: string) => void
   icon?: keyof typeof icons
@@ -144,6 +146,9 @@ function Picker({
               {option === value && <Icon name="check" />}
             </button>
           ))}
+          {manage && <button className="sidebar-menu-item" type="button" role="menuitem" onClick={manage}>
+            <Icon name="star" />{tr("AI Resources")}
+          </button>}
         </div>,
         document.body,
       )}
@@ -423,6 +428,12 @@ export default function PromptComposer({
         </div>
         <div className="prompt-editor">
           <div className="chips">
+            {s.ai.policy.enabled && s.ai.items.length>0 && (
+              <button type="button" className="prompt-file" title={s.ai.items.map(x=>x.name).join(" · ")}
+                onClick={()=>s.ai.open("Context")}>
+                <span>{tr("Snapshot")} · {s.ai.items.length}</span>
+              </button>
+            )}
             {attachment && (
               <button className="prompt-file" title={tr("Remove attachment")} onClick={() => setAttachment("")}>
                 <span>{attachment}</span>
@@ -487,13 +498,17 @@ export default function PromptComposer({
               selected={options.mode}
               choose={(mode) => configure({ ...options, mode })}
             />
-            <Picker
+            {s.ai.policy.enabled ? <button type="button" className="prompt-picker picker-star"
+              title={tr("Auto routing")} aria-label={tr("Auto routing")} onClick={()=>s.ai.open("Orchestration")}>
+              <Icon name="star"/><span>{tr("Auto")}</span><Icon name="down"/>
+            </button> : <Picker
+              manage={()=>s.ai.open()}
               icon="star"
               label="Model"
               options={models}
               selected={options.model}
               choose={(model) => configure({ ...options, model })}
-            />
+            />}
             <Picker
               icon="effort"
               label="Reasoning"

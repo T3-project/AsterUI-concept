@@ -32,7 +32,8 @@ export function useCommands(
       if (job.work.automation) s.patch(job.index, { dismissed: true }, job.session.id)
       s.chats.open(job.session.id)
     })
-    if (job.work.patches) s.open("Reviews", job.index)
+    if (job.work.route?.wait) s.ai.open("Sessions", job.index)
+    else if (job.work.patches) s.open("Reviews", job.index)
     else if (!job.work.automation) s.open("Tasks", job.index)
     else s.reveal(job.index)
   }

@@ -79,6 +79,7 @@ export const commands = [
   cmd("clear", "Clear Terminal", "", "Ctrl+L", "Terminal"),
   cmd("interrupt", "Interrupt Terminal", "Ctrl+C", undefined, "Terminal"),
   cmd("output", "Send Output to Prompt"),
+  cmd("resources", "AI Resources"),
   cmd("agents", "Agents", "Ctrl+Alt+A"),
   cmd("inbox", "Agent Inbox"),
   cmd("automations", "Automations", "", "Ctrl+Alt+T"),
